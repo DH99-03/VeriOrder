@@ -8,3 +8,8 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Environment variables and secrets (commit only .env.example)
+.env
+.env.*
+!.env.example
