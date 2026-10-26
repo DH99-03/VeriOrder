@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주문 메일 처리 흐름</title>
+<style>
+:root{--bg:#faf9f5;--s1:#f1efe8;--s2:#ffffff;--tx:#2c2c2a;--tx2:#5f5e5a;--bd:#d3d1c7;--ac-bg:#e6f1fb;--ac-tx:#0c447c;--ac-bd:#85b7eb;--wn-bg:#faeeda;--wn-tx:#633806;--dg-bg:#fcebeb;--dg-tx:#791f1f;--ok-bg:#eaf3de;--ok-tx:#27500a}
+@media (prefers-color-scheme:dark){:root{--bg:#1f1e1c;--s1:#2c2c2a;--s2:#333230;--tx:#f1efe8;--tx2:#b4b2a9;--bd:#5f5e5a;--ac-bg:#0c447c;--ac-tx:#b5d4f4;--ac-bd:#378add;--wn-bg:#633806;--wn-tx:#fac775;--dg-bg:#791f1f;--dg-tx:#f7c1c1;--ok-bg:#27500a;--ok-tx:#c0dd97}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif;line-height:1.6;padding:24px 16px}
+.wrap{max-width:860px;margin:0 auto}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+.sub{font-size:14px;color:var(--tx2);margin:0 0 16px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:0 0 16px}
+.rule{background:var(--s2);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;font-size:13px}
+.rule b{font-weight:500;display:block;margin-bottom:4px;font-size:14px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.pill{border:1px solid var(--bd);background:transparent;color:var(--tx2);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.pill.on{background:var(--ac-bg);color:var(--ac-tx);border-color:var(--ac-bd)}
+.bd{display:inline-block;font-size:12px;padding:2px 8px;border-radius:8px;margin:0 6px 4px 0}
+.ui{background:var(--ok-bg);color:var(--ok-tx)}
+.bot{background:var(--wn-bg);color:var(--wn-tx)}
+.ai{background:var(--ac-bg);color:var(--ac-tx)}
+.code{background:var(--s1);color:var(--tx2);border:1px solid var(--bd)}
+.human{background:var(--wn-bg);color:var(--wn-tx)}
+.panel{background:var(--s1);border-radius:12px;padding:14px}
+.card{background:var(--s2);border:1px solid var(--bd);border-radius:12px;padding:12px 14px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.lbl{font-size:12px;color:var(--tx2);margin:0 0 6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--bd);font-size:13px}
+.row:first-of-type{border-top:none}
+table{width:100%;font-size:13px;border-collapse:collapse}
+td,th{padding:6px 4px;border-top:1px solid var(--bd);text-align:left;font-weight:400}
+th{color:var(--tx2);font-size:12px;border-top:none}
+mark{background:var(--wn-bg);color:var(--wn-tx);padding:0 2px;border-radius:3px}
+.bub{padding:8px 12px;border-radius:12px;font-size:13px;margin:6px 0;max-width:94%}
+.u{background:var(--ac-bg);color:var(--ac-tx);margin-left:auto}
+.b{background:var(--s1);border:1px solid var(--bd)}
+.note{font-size:12px;color:var(--tx2);margin:10px 0 0}
+button.act{font-family:inherit;font-size:13px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);border-radius:8px;padding:6px 12px;cursor:pointer}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;color:var(--tx2)}
+.neg{background:var(--dg-bg);color:var(--dg-tx)}
+body{font-size:16px}
+.rule,.row,td,th,.bub,button.act,.pill{font-size:14px}
+.note,.lbl,.bd,.nav,.sub{font-size:13px}
+.sub{font-size:14px}
+th{font-size:13px}
+td:nth-child(n),th:nth-child(n){word-break:keep-all}
+@media print{.pill,button.act{display:none}body{padding:0}}
+@page{size:A4;margin:14mm}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>주문 메일 처리 흐름</h1>
+<p class="sub">영업지원 담당자가 화면에서 보게 될 장면 (식자재 유통 가상 예시, 팀 논의용 스케치)</p>
+<div class="rules">
+<div class="rule"><b>UI 화면에서만 하는 일</b><span class="bd ui">UI</span>접수, 확인·수정, 수정 반영, <u>주문 등록</u>, <u>메일 발송 승인</u>, 회사 설정</div>
+<div class="rule"><b>챗봇이 하는 일</b><span class="bd bot">챗봇</span>과거 거래 조회, 질문 메일 초안 작성(승인 대기함까지). <u>등록·발송·수정은 못 함</u></div>
+</div>
+<div class="steps" id="steps"></div>
+<div id="who" style="margin:0 0 8px"></div>
+<div class="panel" id="panel"></div>
+<div class="nav"><button class="act" id="prev">이전</button><span>가상 예시 화면 · 숫자와 문구는 모두 만든 것</span><button class="act" id="next">다음</button></div>
+</div>
+<script>
+var S=[
+{t:'1 접수',ch:'ui',who:[['human','담당자: 메일 파일 업로드'],['ai','AI: 주문인지 분류'],['code','코드: 중복 수신 확인']],
+h:'<div class="card"><div class="row"><b style="font-weight:500">접수함 · 오늘 3건</b><button class="act">메일 업로드 (.eml)</button></div><div class="row"><span>대형마트 본사 · 엑셀 발주서</span><span class="bd human">확인 필요</span></div><div class="row"><span>프랜차이즈 본사 · PDF 발주서</span><span class="bd human">확인 필요</span></div><div class="row"><span>식품 제조사 · 메일 본문</span><span class="bd neg">단위 누락</span></div></div>'},
+{t:'2 확인',ch:'ui',who:[['ai','AI: 읽기, 상품 맞추기'],['code','코드: 단위·단가 검증'],['human','담당자: 원문 보고 확인']],
+h:'<div class="g2"><div class="card"><p class="lbl">원문 (식품 제조사 메일)</p><p style="font-size:13px;margin:0;line-height:1.8">안녕하세요, 이번 주 주문입니다.<br>양파 <mark>10</mark><br>밀가루 20포<br>식용유 3말</p></div><div class="card"><p class="lbl">추출 결과</p><table><tr><th>원문</th><th>우리 상품</th><th>수량</th><th>단위</th></tr><tr><td>양파</td><td>양파(국산) 망</td><td>10</td><td><span class="bd neg">없음</span></td></tr><tr><td>밀가루</td><td>중력 25kg 포</td><td>20</td><td>포</td></tr><tr><td>식용유</td><td>18L 말통</td><td>3</td><td>말통</td></tr></table></div></div><p class="note">노란 표시는 추출한 값의 원문 근거입니다. 단위가 없는 줄은 자동으로 채우지 않고 비워 둡니다.</p>'},
+{t:'3 질문 승인',ch:'ui',who:[['ai','AI·챗봇: 질문 메일 초안'],['human','담당자: UI에서 승인해야 발송']],
+h:'<div class="card"><p class="lbl">승인 대기함 · 거래처로 나가는 메일</p><table><tr><th>받는 사람</th><th>내용</th><th>작성</th><th>상태</th></tr><tr><td>식품 제조사</td><td>양파 10의 단위 확인 (kg / 망 / 박스)</td><td><span class="bd ai">AI</span></td><td><span class="bd human">승인 대기</span></td></tr><tr><td>프랜차이즈 본사</td><td>납품 희망일 확인</td><td><span class="bd bot">챗봇</span></td><td><span class="bd human">승인 대기</span></td></tr></table><div style="display:flex;gap:8px;margin-top:10px"><button class="act">내용 수정</button><button class="act">승인 후 발송</button></div></div><p class="note">AI가 만든 초안이든 챗봇이 만든 초안이든 같은 대기함에 쌓이고, 담당자가 이 화면에서 승인해야만 발송됩니다.</p>'},
+{t:'4 수정 메일',ch:'ui',who:[['code','코드: 메일 답장 정보로 주문 찾기'],['ai','AI: 바뀐 부분 해석'],['human','담당자: 변경 확인']],
+h:'<div class="g2"><div class="card"><p class="lbl">거래처 회신</p><p style="font-size:13px;margin:0;line-height:1.7">양파는 10망으로 해 주시고, 식용유는 3말에서 2말로 줄여 주세요.</p></div><div class="card"><p class="lbl">주문 #1042에 연결됨 · 변경 전후</p><table><tr><th>항목</th><th>전</th><th>후</th></tr><tr><td>양파 단위</td><td>없음</td><td>망</td></tr><tr><td>식용유 수량</td><td><s>3말</s></td><td>2말</td></tr></table></div></div><p class="note">새 주문이 아니라 기존 주문의 수정으로 판단하고, 바뀐 칸만 보여 줍니다.</p>'},
+{t:'5 등록',ch:'ui',who:[['human','담당자: 등록 버튼'],['code','코드: 중복 없이 등록, 이력 저장']],
+h:'<div class="card"><p class="lbl">주문 #1042</p><table><tr><th>상품</th><th>수량</th><th>단위</th></tr><tr><td>양파(국산)</td><td>10</td><td>망</td></tr><tr><td>밀가루 중력</td><td>20</td><td>포</td></tr><tr><td>식용유</td><td>2</td><td>말통</td></tr></table><div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="act">확인하고 등록</button><span class="note" style="margin:0">등록은 이 버튼으로만 됩니다 · 버전 2 · 변경 이력 1건</span></div></div>'},
+{t:'6 챗봇 조회',ch:'bot',who:[['ai','AI: 저장된 값 조회'],['code','코드: 등록·발송·수정 호출 차단']],
+h:'<div class="g2"><div class="card"><p class="lbl">챗봇 (옆 패널)</p><div class="bub u">식품 제조사 식용유 최종 수량이 몇 말로 정해졌지?</div><div class="bub b">2말입니다. 처음 주문은 3말이었고, 수정 요청 메일에서 줄었습니다. 근거: 수정 요청 메일 · 주문 #1042 보기</div><div class="bub u">양파 단위 확인 메일 하나 써 줘</div><div class="bub b">초안을 승인 대기함에 올렸습니다. 발송은 승인 화면에서 해 주세요.</div><div class="bub u">이 주문 지금 등록해 줘</div><div class="bub b">등록은 주문 화면에서 담당자가 확인하고 눌러야 해요. 주문 #1042 보기</div></div><div class="card"><p class="lbl">챗봇 권한</p><table><tr><td>과거 거래 조회</td><td><span class="bd ui">가능</span></td></tr><tr><td>질문 메일 초안 작성</td><td><span class="bd ui">가능 (승인 대기함까지)</span></td></tr><tr><td>메일 발송</td><td><span class="bd neg">불가</span></td></tr><tr><td>주문 등록·수정</td><td><span class="bd neg">불가</span></td></tr></table><p class="note">서버에서 호출 자체를 막습니다. 화면에서 버튼만 숨기는 것으로는 부족합니다.</p></div></div>'}
+];
+var cur=0;
+var CH={ui:['ui','화면(UI)'],bot:['bot','챗봇']};
+function render(){
+  var st=document.getElementById('steps');st.innerHTML='';
+  S.forEach(function(s,i){var b=document.createElement('button');b.className='pill'+(i===cur?' on':'');b.textContent=s.t;b.onclick=function(){cur=i;render()};st.appendChild(b)});
+  var c=CH[S[cur].ch];
+  document.getElementById('who').innerHTML='<span class="bd '+c[0]+'">'+c[1]+'</span>'+S[cur].who.map(function(w){return '<span class="bd '+w[0]+'">'+w[1]+'</span>'}).join('');
+  document.getElementById('panel').innerHTML=S[cur].h;
+}
+document.getElementById('prev').onclick=function(){cur=(cur+S.length-1)%S.length;render()};
+document.getElementById('next').onclick=function(){cur=(cur+1)%S.length;render()};
+render();
+if(location.search.indexOf('all')>-1){
+  document.getElementById('steps').style.display='none';
+  document.getElementById('who').style.display='none';
+  document.querySelector('.nav').style.display='none';
+  var out='';
+  S.forEach(function(s){var c=CH[s.ch];
+    out+='<section style="break-inside:avoid;margin:0 0 18px"><h2 style="font-size:18px;font-weight:500;margin:0 0 8px">'+s.t+'</h2><div style="margin:0 0 8px"><span class="bd '+c[0]+'">'+c[1]+'</span>'+s.who.map(function(w){return '<span class="bd '+w[0]+'">'+w[1]+'</span>'}).join('')+'</div><div class="panel">'+s.h+'</div></section>';});
+  var p=document.getElementById('panel');p.innerHTML=out;p.style.background='none';p.style.padding='0';
+}
+</script>
+</body>
+</html>
