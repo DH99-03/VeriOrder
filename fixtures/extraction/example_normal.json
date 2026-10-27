@@ -1,0 +1,110 @@
+{
+  "_fixture": "가상(시험 자료). 정상 주문(본문 텍스트, 거래처 C001). 값은 원문 그대로의 문자열이고 변환은 코드가 한다. 대파의 단가는 원문에 없어 null이다.",
+  "sender_address": {
+    "value": "order@gasang-sikdang.example",
+    "source": {
+      "kind": "header",
+      "location": "From"
+    },
+    "ambiguous": false
+  },
+  "po_number": {
+    "value": "PO-20261030-001",
+    "source": {
+      "kind": "body",
+      "location": "1번째 문장"
+    },
+    "ambiguous": false
+  },
+  "ship_to": {
+    "value": "가상시 가상구 샘플로 1",
+    "source": {
+      "kind": "body",
+      "location": "2번째 문장"
+    },
+    "ambiguous": false
+  },
+  "desired_date": {
+    "value": "2026-10-30",
+    "source": {
+      "kind": "body",
+      "location": "3번째 문장"
+    },
+    "ambiguous": false
+  },
+  "currency": {
+    "value": "원",
+    "source": {
+      "kind": "body",
+      "location": "4번째 문장"
+    },
+    "ambiguous": false
+  },
+  "lines": [
+    {
+      "product_name": {
+        "value": "양파",
+        "source": {
+          "kind": "body",
+          "location": "4번째 문장"
+        },
+        "ambiguous": false
+      },
+      "quantity": {
+        "value": "100",
+        "source": {
+          "kind": "body",
+          "location": "4번째 문장"
+        },
+        "ambiguous": false
+      },
+      "unit": {
+        "value": "kg",
+        "source": {
+          "kind": "body",
+          "location": "4번째 문장"
+        },
+        "ambiguous": false
+      },
+      "unit_price": {
+        "value": "1,200원",
+        "source": {
+          "kind": "body",
+          "location": "4번째 문장"
+        },
+        "ambiguous": false
+      }
+    },
+    {
+      "product_name": {
+        "value": "대파",
+        "source": {
+          "kind": "body",
+          "location": "5번째 문장"
+        },
+        "ambiguous": false
+      },
+      "quantity": {
+        "value": "40",
+        "source": {
+          "kind": "body",
+          "location": "5번째 문장"
+        },
+        "ambiguous": false
+      },
+      "unit": {
+        "value": "단",
+        "source": {
+          "kind": "body",
+          "location": "5번째 문장"
+        },
+        "ambiguous": false
+      },
+      "unit_price": {
+        "value": null,
+        "source": null,
+        "ambiguous": false
+      }
+    }
+  ]
+}

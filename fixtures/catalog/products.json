@@ -1,0 +1,26 @@
+{
+  "_fixture": "가상(시험 자료). 상품 20개(식자재 유통). 단가와 단위 환산 값은 모두 지어낸 것이며 실제 현업 값과 다를 수 있다. units는 '기본 단위 1에 대한 배수'다(예: 양파 1망 = 15kg은 가정).",
+  "currency": "KRW",
+  "products": [
+    { "id": "P001", "name": "양파", "aliases": ["양파", "국산양파", "햇양파"], "category": "채소", "base_unit": "kg", "units": { "kg": 1, "망": 15, "박스": 20 }, "contract_price": 1200 },
+    { "id": "P002", "name": "대파", "aliases": ["대파", "파"], "category": "채소", "base_unit": "kg", "units": { "kg": 1, "단": 1, "박스": 10 }, "contract_price": 2800 },
+    { "id": "P003", "name": "감자", "aliases": ["감자", "수미감자"], "category": "채소", "base_unit": "kg", "units": { "kg": 1, "망": 10, "박스": 20 }, "contract_price": 1500 },
+    { "id": "P004", "name": "당근", "aliases": ["당근"], "category": "채소", "base_unit": "kg", "units": { "kg": 1, "박스": 20 }, "contract_price": 1400 },
+    { "id": "P005", "name": "깐마늘", "aliases": ["깐마늘", "마늘"], "category": "양념채소", "base_unit": "kg", "units": { "kg": 1, "박스": 10 }, "contract_price": 7500 },
+    { "id": "P006", "name": "청양고추", "aliases": ["청양고추", "고추"], "category": "양념채소", "base_unit": "kg", "units": { "kg": 1, "박스": 5 }, "contract_price": 6000 },
+    { "id": "P007", "name": "배추", "aliases": ["배추", "김장배추"], "category": "채소", "base_unit": "kg", "units": { "kg": 1, "포기": 2.5, "박스": 15 }, "contract_price": 1100 },
+    { "id": "P008", "name": "무", "aliases": ["무", "알타리무"], "category": "채소", "base_unit": "kg", "units": { "kg": 1, "개": 1.5, "박스": 18 }, "contract_price": 900 },
+    { "id": "P009", "name": "양배추", "aliases": ["양배추"], "category": "채소", "base_unit": "kg", "units": { "kg": 1, "개": 2, "박스": 15 }, "contract_price": 1000 },
+    { "id": "P010", "name": "오이", "aliases": ["오이", "백오이"], "category": "채소", "base_unit": "kg", "units": { "kg": 1, "박스": 10 }, "contract_price": 2500 },
+    { "id": "P011", "name": "애호박", "aliases": ["애호박", "호박"], "category": "채소", "base_unit": "kg", "units": { "kg": 1, "개": 0.4, "박스": 8 }, "contract_price": 2200 },
+    { "id": "P012", "name": "시금치", "aliases": ["시금치"], "category": "채소", "base_unit": "kg", "units": { "kg": 1, "단": 0.5, "박스": 4 }, "contract_price": 4500 },
+    { "id": "P013", "name": "청상추", "aliases": ["청상추", "상추"], "category": "채소", "base_unit": "kg", "units": { "kg": 1, "박스": 4 }, "contract_price": 7000 },
+    { "id": "P014", "name": "토마토", "aliases": ["토마토", "완숙토마토"], "category": "과채", "base_unit": "kg", "units": { "kg": 1, "박스": 5 }, "contract_price": 3800 },
+    { "id": "P015", "name": "파프리카", "aliases": ["파프리카"], "category": "과채", "base_unit": "kg", "units": { "kg": 1, "박스": 5 }, "contract_price": 5500 },
+    { "id": "P016", "name": "브로콜리", "aliases": ["브로콜리"], "category": "채소", "base_unit": "kg", "units": { "kg": 1, "박스": 5 }, "contract_price": 4000 },
+    { "id": "P017", "name": "느타리버섯", "aliases": ["느타리버섯", "느타리"], "category": "버섯", "base_unit": "kg", "units": { "kg": 1, "박스": 2 }, "contract_price": 5000 },
+    { "id": "P018", "name": "계란", "aliases": ["계란", "달걀"], "category": "축산", "base_unit": "개", "units": { "개": 1, "판": 30, "박스": 180 }, "contract_price": 230 },
+    { "id": "P019", "name": "두부", "aliases": ["두부", "판두부"], "category": "가공", "base_unit": "모", "units": { "모": 1, "박스": 10 }, "contract_price": 1800 },
+    { "id": "P020", "name": "콩나물", "aliases": ["콩나물"], "category": "채소", "base_unit": "kg", "units": { "kg": 1, "봉": 1, "박스": 5 }, "contract_price": 2000 }
+  ]
+}
