@@ -1,0 +1,8 @@
+From: 가상식당 구매팀 <purchase@sample-restaurant.example>
+To: orders@sample-supplier.example
+Subject: 본문이 비어 있습니다
+Message-ID: <broken-empty-0001@sample-restaurant.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+

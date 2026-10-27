@@ -1,0 +1,12 @@
+From: 가상식당 구매팀 <purchase@sample-restaurant.example>
+To: orders@sample-supplier.example
+Subject: 급한 주문입니다
+Date: Tue, 12 May 2026 08:30:00 +0900
+Message-ID: <order-missing-0001@sample-restaurant.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+안녕하세요. 급하게 주문 드립니다.
+양파 10 부탁드립니다.
+대파도 같이 보내 주세요.
