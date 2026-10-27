@@ -15,6 +15,7 @@
 | 반려는 사유 필수 | 함수가 `reject_reason`이 비면 거부, `check` 제약으로 이중 확인 |
 | 한 건은 한 담당자만(spec Q-3) | 승인 때 `update ... where status = 'requested'`를 쓰고 바뀐 줄이 1이 아니면 두 번째 승인을 거부한다 |
 | 결과 없이 완료 불가 | `done`으로 바꿀 때 `orders`가 있는지 함수가 확인 |
+| 처리 중 등록 실패(spec Q-2) | **제안(한솔)**: 별도 함수 `record_processing_failure`가 맡는다. 상태는 `processing`에 그대로 두고 `requests.failure_reason`을 채우며, `request_events`에 `from_status = to_status = processing`, `reason`에 실패 사유로 한 줄을 더한다. 재시도는 같은 함수와 `transition_request`(처리 중→완료)로 한다. 허용 전이표(`transition_request`)에는 `processing→processing`을 넣지 않고 이 함수만 쓴다 |
 | 반려·완료는 다시 열지 않음 | 두 상태에서 나가는 전이가 허용표에 없다 |
 | 바뀔 때마다 기록 | 함수가 같은 거래 안에서 `request_events`에 한 줄을 더한다 |
 | 기록은 추가만 | `request_events`에 `insert`만 허용하고 `update`·`delete` 정책을 만들지 않는다 |
@@ -67,7 +68,7 @@
 | 1 | 접수함이 회사 공용인지 사용자별인지 | **공용**(PRD "한 건을 한 담당자만"). 메일 연결자는 `mail_connections`로 추적 | 팀 |
 | 2 | 관리자가 메일 내용을 볼 수 있나 | 점검용 읽기(PRD 10.1) | 팀 |
 | 3 | 메일 토큰 암호화 방식 | 미결정(`mail_connection_secrets.refresh_token_encrypted`) | 동현 |
-| 4 | 추출 JSON 형식 | 확정 전이라 `extractions.raw_json`에 원본 보관, `request_lines`는 칸별 근거를 `evidence`에 | 동현·한솔 |
+| 4 | 추출 JSON 형식 | **확정**(`fixtures/extraction/extraction.schema.json`, PR #47). `extractions.raw_json`에 그대로 보관, 헤더 값은 `requests.header`(제안), 줄은 `request_lines`와 칸별 근거 `evidence`에 둔다 | 동현·한솔 |
 | 5 | 기준가 일수, 허용 오차 값 | 시험은 3일·10% 가정 | 팀 |
 | 6 | 같은 날짜 시세가 두 번 올 때 | 한 줄만 남김(어느 값을 쓸지 미결정) | 팀 |
 | 7 | 메일 원문을 Storage에 둘지 DB에 둘지 | Storage(`raw_path`) | 동현 |

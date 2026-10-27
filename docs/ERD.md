@@ -94,14 +94,14 @@ erDiagram
 | 칸 | 형 | 뜻 |
 |---|---|---|
 | `id` | uuid PK | |
-| `message_id` | text **U** | 메일의 `Message-ID`. 같은 메일을 두 번 접수하지 않는다(FR-002) |
+| `message_id` | text **U** | 메일의 `Message-ID`. 같은 메일을 두 번 접수하지 않는다(FR-002). **`<`와 `>`를 뗀 형태로 저장**한다(도메인 파서가 이렇게 읽는다) |
 | `source` | enum `upload` `gmail` | `.eml` 업로드 또는 Gmail 수신 |
 | `connection_id` | FK N | Gmail이면 어느 연결에서 왔는지 |
 | `from_address`, `subject` | text | **메일 헤더에서** 읽은 값(추출 모델이 아니다) |
 | `in_reply_to` | text N | 수정 메일 판정에 쓰는 회신 헤더(FR-016) |
 | `body_text` | text | 화면에 보일 본문 텍스트 |
 | `raw_path` | text | 원문 `.eml`을 둔 저장소 경로(Supabase Storage) |
-| `received_at`, `created_at` | 시각 | 메일 받은 시각, 접수 시각 |
+| `received_at`, `created_at` | 시각 | `received_at`은 메일 `Date` 헤더의 시각(없거나 읽을 수 없으면 null), `created_at`은 우리가 접수한 시각 |
 
 **`mail_attachments`** (첨부, 확정)
 
@@ -126,6 +126,8 @@ erDiagram
 | `approved_by` | FK→`profiles` N | 승인·반려한 사람(일반) |
 | `reject_reason` | text N | 반려 사유. 반려이면 **필수**(FR-012) |
 | `failure_reason` | text N | 처리 중 등록 실패 사유(상태는 `processing`에 둠, spec Q-2) |
+| `header` | jsonb N | **제안(한솔)**: 확인 화면의 헤더 값 넷(`po_number`, `ship_to`, `desired_date`, `currency`). 추출 JSON의 헤더 칸과 **같은 모양** `{ value, source, ambiguous }`이고 값은 원문 그대로의 문자열이다. 승인 전에 담당자가 고치는 값이 들어갈 곳이 없어서 더한다. 고치기 전 값은 `extractions.raw_json`에 남는다. 날짜·통화 코드로 바꾼 값은 등록할 때 `orders`에 들어간다. 발신 주소는 `mail_messages.from_address`가 있어 넣지 않는다 |
+| `header_edited_by` | FK→`profiles` N | **제안(한솔)**: 헤더 값을 고친 사람(`request_lines.edited_by`와 같은 뜻) |
 | `created_at`, `updated_at` | 시각 | |
 
 **`request_events`** (요청 기록, 확정, **추가만**)
@@ -136,6 +138,7 @@ erDiagram
 | `request_id` | FK | |
 | `from_status`, `to_status` | enum | 바뀌기 전과 후(처음 접수는 `from_status`가 null) |
 | `actor_id` | FK→`profiles` N | 바꾼 사람. 시스템이 바꾸면 null |
+| `actor_role` | enum `general` `admin` `executive` `system` | **제안(한솔, 우선순위 낮음)**: 바꾼 **당시의** 역할. 나중에 역할이 바뀌어도 그때 누가 했는지 남는다. 시스템이 바꾸면 `system`. spec이 요구한 것은 아니라서 필요 없다고 판단하면 뺀다 |
 | `reason` | text N | 사유(반려 사유, 실패 사유) |
 | `detail` | jsonb N | 주문 번호, 메일 ID 같은 부가 정보 |
 | `created_at` | 시각 | |
