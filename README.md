@@ -1,0 +1,26 @@
+# 주문 메일 처리 + 거래 메일 조회 챗봇
+
+팀 프로젝트 저장소. 기획 문서는 `docs/`(PRD, IA, spec, plan)에 있다.
+
+## 구조
+- `app/` — Next.js 화면 (TypeScript)
+- `api/` — Vercel 서버 함수 (Python). 예: `api/health.py`
+- `src/vibecoding_project/` — Python 업무 규칙. `domain/`은 DB·프레임워크를 모르고, `adapters/`가 외부와 닿는다
+- `tests/` — Python 시험 (표준 `unittest`)
+
+## 실행
+```bash
+npm install
+npm run dev          # http://localhost:3000
+```
+
+## 시험
+```bash
+uv sync
+uv run python -m unittest discover tests
+```
+
+`npm run dev`는 `api/*.py`를 서빙하지 않는다. Python 함수는 시험으로 확인하고, 배포 환경에서의 동작은 Vercel에 올린 뒤 확인한다(아직 미확인).
+
+## 환경변수
+`.env.example`을 복사해 `.env`를 만들고 값을 직접 넣는다. 키는 커밋하지 않는다.
