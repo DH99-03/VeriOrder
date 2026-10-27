@@ -14,6 +14,14 @@ wheels/
 .env.*
 !.env.example
 
+# 구글 OAuth 클라이언트 비밀, 토큰, 감지 기준 (프로젝트 폴더 밖에 두는 것이 원칙, 실수로 들어와도 막는다)
+client_secret*.json
+gmail_token*.json
+gmail_state.json
+token*.json
+.secrets/
+secrets/
+
 # Node / Next.js
 /node_modules
 /.next/
