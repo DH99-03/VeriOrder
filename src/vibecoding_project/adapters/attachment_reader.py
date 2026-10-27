@@ -6,11 +6,9 @@ from pypdf import PdfReader
 
 from vibecoding_project.domain.extraction import SourceRef
 from vibecoding_project.domain.mail import Attachment
-from vibecoding_project.domain.source_text import TextChunk
+from vibecoding_project.domain.source_text import AttachmentReadError, TextChunk
 
-
-class AttachmentReadError(ValueError):
-    """위치(파일 이름)·원인·해결 힌트를 함께 담은 첨부 읽기 오류."""
+__all__ = ["AttachmentReadError", "read_attachment"]
 
 
 def read_attachment(attachment: Attachment) -> list[TextChunk]:

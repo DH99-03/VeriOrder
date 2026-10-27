@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Protocol
 
 from vibecoding_project.domain.extraction import (
@@ -24,19 +25,31 @@ class OrderTextModel(Protocol):
     def extract(self, sources: list[tuple[str, str]]) -> dict: ...
 
 
+@dataclass(frozen=True)
+class ExtractionOutcome:
+    order: ExtractedOrder
+    ok: bool  # 모델이 쓸 수 있는 답을 줬는가(실패·빈 메일이면 False, 값은 비어 있음)
+
+
 def extract_order(
     mail: ParsedMail, attachment_chunks: Sequence[TextChunk], model: OrderTextModel
 ) -> ExtractedOrder:
+    return extract_order_checked(mail, attachment_chunks, model).order
+
+
+def extract_order_checked(
+    mail: ParsedMail, attachment_chunks: Sequence[TextChunk], model: OrderTextModel
+) -> ExtractionOutcome:
     sender = ExtractedField(mail.sender_address, SourceRef("header", "From"))
     chunks = _body_chunks(mail) + list(attachment_chunks)
     if not chunks:
-        return _empty_order(sender)
+        return ExtractionOutcome(_empty_order(sender), ok=False)
     ids = {f"S{number}": chunk for number, chunk in enumerate(chunks, start=1)}
     try:
         answer = model.extract([(source_id, chunk.text) for source_id, chunk in ids.items()])
-        return _to_order(sender, answer, ids)
+        return ExtractionOutcome(_to_order(sender, answer, ids), ok=True)
     except (ModelUnavailableError, KeyError, TypeError, AttributeError, ValueError):
-        return _empty_order(sender)
+        return ExtractionOutcome(_empty_order(sender), ok=False)
 
 
 def _body_chunks(mail: ParsedMail) -> list[TextChunk]:

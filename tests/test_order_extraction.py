@@ -2,7 +2,11 @@ import unittest
 
 from vibecoding_project.domain.extraction import SourceRef
 from vibecoding_project.domain.mail import ParsedMail
-from vibecoding_project.domain.order_extraction import ModelUnavailableError, extract_order
+from vibecoding_project.domain.order_extraction import (
+    ModelUnavailableError,
+    extract_order,
+    extract_order_checked,
+)
 from vibecoding_project.domain.source_text import TextChunk
 
 BODY = "안녕하세요.\n발주번호는 PO-1입니다.\n양파 50kg 2박스, 단가 1,200원/kg 입니다."
@@ -113,6 +117,17 @@ class ExtractOrderTest(unittest.TestCase):
         answer = {**GOOD_ANSWER, "ship_to": field("서울", "S4")}
         order = extract_order(make_mail(), [chunk], FakeModel(answer))
         self.assertEqual(order.ship_to.source, SourceRef("xlsx", "주문!B2"))
+
+    def test_checked_variant_reports_whether_the_model_answered(self):
+        ok = extract_order_checked(make_mail(), [], FakeModel(GOOD_ANSWER))
+        self.assertTrue(ok.ok)
+        self.assertEqual(ok.order.po_number.value, "PO-1")
+        failed = extract_order_checked(make_mail(), [], FakeModel(error=ModelUnavailableError("x")))
+        self.assertFalse(failed.ok)
+        malformed = extract_order_checked(make_mail(), [], FakeModel({"po_number": "x"}))
+        self.assertFalse(malformed.ok)
+        empty = extract_order_checked(make_mail(body=""), [], FakeModel(GOOD_ANSWER))
+        self.assertFalse(empty.ok)
 
     def test_empty_mail_does_not_call_model(self):
         model = FakeModel(GOOD_ANSWER)

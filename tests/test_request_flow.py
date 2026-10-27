@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from vibecoding_project.adapters.memory_request_store import MemoryRequestStore
+from vibecoding_project.adapters.memory_request_repository import MemoryRequestRepository
 from vibecoding_project.domain.request import AiStage, IntakeRequest, RequestStatus
 from vibecoding_project.domain.request_flow import (
     ConcurrentChangeError,
@@ -119,8 +119,8 @@ class ProcessingFailureTest(unittest.TestCase):
 
 class StoreTest(unittest.TestCase):
     def test_full_flow_records_one_history_line_per_change(self):
-        store = MemoryRequestStore()
-        store.create(make_request(), at=T0)
+        store = MemoryRequestRepository()
+        store.add(make_request(), at=T0)
         change_status(store, "req-1", RequestStatus.APPROVED, actor=GENERAL, at=T0 + timedelta(minutes=1))
         change_status(store, "req-1", RequestStatus.PROCESSING, actor=SYSTEM, at=T0 + timedelta(minutes=2))
         change_status(
@@ -134,8 +134,8 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(store.get("req-1").order_number, "SO-9")
 
     def test_second_approval_is_refused_and_leaves_one_approval_line(self):
-        store = MemoryRequestStore()
-        store.create(make_request(), at=T0)
+        store = MemoryRequestRepository()
+        store.add(make_request(), at=T0)
         change_status(store, "req-1", RequestStatus.APPROVED, actor=GENERAL, at=T0)
         with self.assertRaises(TransitionError):
             change_status(store, "req-1", RequestStatus.APPROVED, actor=OTHER_GENERAL, at=T0)
@@ -143,8 +143,8 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(len(approvals), 1)
 
     def test_stale_write_is_refused(self):
-        store = MemoryRequestStore()
-        store.create(make_request(), at=T0)
+        store = MemoryRequestRepository()
+        store.add(make_request(), at=T0)
         stale = store.get("req-1")
         change_status(store, "req-1", RequestStatus.APPROVED, actor=GENERAL, at=T0)
         result = transition(stale, RequestStatus.REJECTED, actor=OTHER_GENERAL, at=T0, reason="동시 처리")
@@ -153,8 +153,8 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(store.get("req-1").status, RequestStatus.APPROVED)
 
     def test_ai_stage_change_does_not_block_a_status_change_or_get_overwritten(self):
-        store = MemoryRequestStore()
-        store.create(make_request(), at=T0)
+        store = MemoryRequestRepository()
+        store.add(make_request(), at=T0)
         stale = store.get("req-1")
         store.update_ai_stage("req-1", AiStage.EXTRACTED)
         result = transition(stale, RequestStatus.APPROVED, actor=GENERAL, at=T0)
@@ -164,13 +164,13 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(saved.ai_stage, AiStage.EXTRACTED)
 
     def test_history_returned_to_callers_cannot_change_the_record(self):
-        store = MemoryRequestStore()
-        store.create(make_request(), at=T0)
+        store = MemoryRequestRepository()
+        store.add(make_request(), at=T0)
         self.assertIsInstance(store.history("req-1"), tuple)
 
     def test_unknown_request_raises(self):
         with self.assertRaises(KeyError):
-            change_status(MemoryRequestStore(), "nope", RequestStatus.APPROVED, actor=GENERAL, at=T0)
+            change_status(MemoryRequestRepository(), "nope", RequestStatus.APPROVED, actor=GENERAL, at=T0)
 
 
 if __name__ == "__main__":

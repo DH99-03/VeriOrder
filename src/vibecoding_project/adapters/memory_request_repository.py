@@ -3,18 +3,35 @@ from datetime import datetime
 
 from vibecoding_project.domain.request import AiStage, IntakeRequest
 from vibecoding_project.domain.request_flow import ConcurrentChangeError, HistoryEntry
+from vibecoding_project.domain.request_repository import (
+    AttachmentOutcome,
+    DuplicateMessageError,
+    ExtractionRecord,
+)
 from vibecoding_project.domain.roles import Role
 
 
-class MemoryRequestStore:
-    """시험·시연용 메모리 저장소. 기록은 추가만 되고 고치거나 지우는 메서드가 없다."""
+class MemoryRequestRepository:
+    """시험·시연용 메모리 저장소. 실제 DB 어댑터(조각 22)는 같은 약속(RequestRepository)을 지킨다.
+
+    요청 기록은 추가만 되고 고치거나 지우는 메서드가 없다."""
 
     def __init__(self) -> None:
         self._requests: dict[str, IntakeRequest] = {}
+        self._by_message_id: dict[str, str] = {}
         self._history: dict[str, list[HistoryEntry]] = {}
+        self._extractions: dict[str, list[ExtractionRecord]] = {}
+        self._attachments: dict[str, tuple[AttachmentOutcome, ...]] = {}
 
-    def create(self, request: IntakeRequest, *, at: datetime) -> None:
+    def find_by_message_id(self, message_id: str) -> IntakeRequest | None:
+        request_id = self._by_message_id.get(message_id)
+        return self._requests[request_id] if request_id else None
+
+    def add(self, request: IntakeRequest, *, at: datetime) -> None:
+        if request.message_id in self._by_message_id:
+            raise DuplicateMessageError(request.message_id)
         self._requests[request.request_id] = request
+        self._by_message_id[request.message_id] = request.request_id
         self._history[request.request_id] = [
             HistoryEntry(request.request_id, None, request.status, "system", Role.SYSTEM, at, "접수")
         ]
@@ -22,11 +39,28 @@ class MemoryRequestStore:
     def get(self, request_id: str) -> IntakeRequest:
         return self._requests[request_id]
 
+    def all(self) -> list[IntakeRequest]:
+        return list(self._requests.values())
+
     def history(self, request_id: str) -> tuple[HistoryEntry, ...]:
         return tuple(self._history[request_id])
 
     def update_ai_stage(self, request_id: str, stage: AiStage) -> None:
         self._requests[request_id] = replace(self._requests[request_id], ai_stage=stage)
+
+    def save_extraction(self, request_id: str, record: ExtractionRecord) -> None:
+        self.get(request_id)  # 없으면 KeyError
+        self._extractions.setdefault(request_id, []).append(record)
+
+    def extractions(self, request_id: str) -> tuple[ExtractionRecord, ...]:
+        return tuple(self._extractions.get(request_id, []))
+
+    def save_attachments(self, request_id: str, outcomes: tuple[AttachmentOutcome, ...]) -> None:
+        self.get(request_id)
+        self._attachments[request_id] = outcomes
+
+    def attachments(self, request_id: str) -> tuple[AttachmentOutcome, ...]:
+        return self._attachments.get(request_id, ())
 
     def save_transition(
         self, before: IntakeRequest, after: IntakeRequest, entry: HistoryEntry
