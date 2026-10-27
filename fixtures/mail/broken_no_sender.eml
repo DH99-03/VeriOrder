@@ -1,0 +1,8 @@
+To: orders@sample-supplier.example
+Subject: 보낸 사람이 없는 메일
+Message-ID: <broken-no-sender-0001@sample-restaurant.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+발신 주소가 비어 있는 망가진 메일이다.
