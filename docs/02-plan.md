@@ -36,6 +36,7 @@
 | DB·배포 선택 조사와 이유(PRD 10.4), API 키 신청, 강사 확인 질문 전달, 배포 실행, 강사 collaborator 추가와 제출 직전 점검 | 권동현 |
 | 권한 규칙 서버 확인의 최종 소유(`/admin` 차단, 읽기 전용 경영 역할, 요청 상태 DB 차단) | 권동현 |
 | 역할 모델 정리와 PRD 반영, `spec.md`, 실제 사람 1명 인터뷰, `prd.md`↔`01-prd.md`·`plan.md`↔`02-plan.md` 동기화 | 이한솔 |
+| `GLOSSARY.md`, `decisions.md`, `collab.md`, `retro.md`, `harness.md` (강사가 만들라고 확정, 한솔이 모두 맡음) | 이한솔 |
 | `ERD.md`, `data-source.md`, `fixtures/`·`test-data.md`, `03-data-or-automation.md`, `04-test-report.md`, `qa.md`·QA List 시트·`coverage.md`(협력 이한솔) | 권동현 |
 | `IA.md`, `uj.md`, `README.md`, `references.md`·`references/`, `skills.md`·팀 스킬 | 송지현 |
 | `debug-note.md`, `review.md`, `발표/index.html` 취합 | 팀 전원 공동 |
@@ -90,7 +91,7 @@
 | DB·배포 선택, API 키 신청, 배포 실행, 제출 직전 점검, 권한 서버 확인 최종 소유 | 미정 | 권동현 |
 
 - **열린 것:** 일차 재조정(2일차 한솔 조각 4개 등), 권한 인터페이스(역할 모델 한솔, 서버 확인 동현, 화면 지현), 공통 항목의 기한, 역할 이름과 승인 권한(`IA.md` 10장 ★과 PRD 14장)
-- **미정으로 남긴 것:** `GLOSSARY`·`collab`·`decisions`·`harness`·`retro` 파일 담당(강사가 5개 모두 만들라고 확정, 담당은 미정)
+- **미정으로 남긴 것:** `GLOSSARY`·`collab`·`decisions`·`harness`·`retro` 파일 담당(강사가 5개 모두 만들라고 확정, 담당은 이한솔이 모두 맡기로 함)
 
 ### 2026-10-27 Gmail 수신 핵심 격상과 S-10 조각 추가
 
@@ -111,4 +112,4 @@
 
 - **결정:** 강사가 (1) 승인·반려는 일반(영업지원팀)이 한다, (2) Gmail 새 메일 수신은 실시간 데이터로 인정한다, (3) 기간은 4일이다, (4) 제출 파일 `GLOSSARY`·`collab`·`decisions`·`harness`·`retro` 5개도 만들어야 한다고 확정했다(한솔 전달).
 - **영향:** 승인 권한·Gmail 격상은 현재 문서대로 확정. 5개 파일은 `CLAUDE.md` 7장의 "만들지 않는다"를 고쳐야 하고 담당과 작성 시점을 정해야 한다.
-- **열린 것:** 5개 파일 담당, 마감·발표 시각, 웹앱 여부, 경락 시세를 바깥 값으로 인정하는가(PRD 14장)
+- **열린 것:** 5개 파일 위치와 작성 시점(담당은 한솔), 마감·발표 시각, 웹앱 여부, 경락 시세를 바깥 값으로 인정하는가(PRD 14장)

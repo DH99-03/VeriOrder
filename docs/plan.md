@@ -38,6 +38,7 @@
 | DB·배포 선택 조사와 이유(PRD 10.4), API 키 신청, 강사 확인 질문 전달, 배포 실행, 강사 collaborator 추가와 제출 직전 점검 | 권동현 |
 | 권한 규칙 서버 확인의 최종 소유(`/admin` 차단, 읽기 전용 경영 역할, 요청 상태 DB 차단) | 권동현 |
 | 역할 모델 정리와 PRD 반영, `spec.md`, 실제 사람 1명 인터뷰, `prd.md`↔`01-prd.md`·`plan.md`↔`02-plan.md` 동기화 | 이한솔 |
+| `GLOSSARY.md`, `decisions.md`, `collab.md`, `retro.md`, `harness.md` (강사가 만들라고 확정, 한솔이 모두 맡음) | 이한솔 |
 | `ERD.md`, `data-source.md`, `fixtures/`·`test-data.md`, `03-data-or-automation.md`, `04-test-report.md`, `qa.md`·QA List 시트·`coverage.md`(협력 이한솔) | 권동현 |
 | `IA.md`, `uj.md`, `README.md`, `references.md`·`references/`, `skills.md`·팀 스킬 | 송지현 |
 | `debug-note.md`, `review.md`, `발표/index.html` 취합 | 팀 전원 공동 |
