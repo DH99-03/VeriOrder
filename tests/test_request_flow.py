@@ -26,7 +26,7 @@ def make_request(status: RequestStatus = RequestStatus.APPLIED, **changes) -> In
         message_id="m1@sample.example",
         sender_address="buyer@sample.example",
         subject="주문",
-        received_at=T0,
+        accepted_at=T0,
         status=RequestStatus.APPLIED,
         ai_stage=AiStage.CLASSIFIED,
         raw_eml=b"raw",
@@ -151,6 +151,17 @@ class StoreTest(unittest.TestCase):
         with self.assertRaises(ConcurrentChangeError):
             store.save_transition(stale, result.request, result.entry)
         self.assertEqual(store.get("req-1").status, RequestStatus.APPROVED)
+
+    def test_ai_stage_change_does_not_block_a_status_change_or_get_overwritten(self):
+        store = MemoryRequestStore()
+        store.create(make_request(), at=T0)
+        stale = store.get("req-1")
+        store.update_ai_stage("req-1", AiStage.EXTRACTED)
+        result = transition(stale, RequestStatus.APPROVED, actor=GENERAL, at=T0)
+        store.save_transition(stale, result.request, result.entry)
+        saved = store.get("req-1")
+        self.assertEqual(saved.status, RequestStatus.APPROVED)
+        self.assertEqual(saved.ai_stage, AiStage.EXTRACTED)
 
     def test_history_returned_to_callers_cannot_change_the_record(self):
         store = MemoryRequestStore()

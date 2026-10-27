@@ -50,10 +50,11 @@ def receive_mail(
         message_id=mail.message_id,
         sender_address=mail.sender_address,
         subject=mail.subject,
-        received_at=now,
+        accepted_at=now,
         status=RequestStatus.APPLIED,
         ai_stage=AiStage.CLASSIFIED,
         raw_eml=raw_eml,
+        mail_date=mail.mail_date,
     )
     try:
         repo.add(request)

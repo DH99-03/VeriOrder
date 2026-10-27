@@ -36,7 +36,8 @@ class ReceiveMailTest(unittest.TestCase):
         self.assertEqual(request.ai_stage, AiStage.CLASSIFIED)
         self.assertEqual(request.message_id, "order-normal-0001@sample-restaurant.example")
         self.assertEqual(request.sender_address, "purchase@sample-restaurant.example")
-        self.assertEqual(request.received_at, NOW)
+        self.assertEqual(request.accepted_at, NOW)
+        self.assertEqual(request.mail_date, datetime(2026, 5, 11, 0, 10, tzinfo=timezone.utc))
         self.assertEqual(request.raw_eml, raw)
         self.assertEqual(len(repo.all()), 1)
 

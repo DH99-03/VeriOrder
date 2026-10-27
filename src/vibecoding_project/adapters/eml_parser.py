@@ -1,7 +1,8 @@
+from datetime import datetime
 from email import policy
 from email.message import EmailMessage
 from email.parser import BytesParser
-from email.utils import parseaddr
+from email.utils import parseaddr, parsedate_to_datetime
 
 from vibecoding_project.domain.mail import Attachment, ParsedMail
 
@@ -34,7 +35,18 @@ def parse_eml(raw: bytes) -> ParsedMail:
         body_text=_body_text(message),
         in_reply_to=in_reply_to,
         attachments=tuple(_attachments(message)),
+        mail_date=_mail_date(message),
     )
+
+
+def _mail_date(message: EmailMessage) -> datetime | None:
+    raw = message.get("Date")
+    if not raw:
+        return None
+    try:
+        return parsedate_to_datetime(str(raw))
+    except (TypeError, ValueError):
+        return None
 
 
 def _body_text(message: EmailMessage) -> str:

@@ -4,34 +4,61 @@ from enum import Enum
 
 
 class RequestStatus(str, Enum):
-    """요청 상태는 이 다섯 가지뿐이다(CLAUDE.md 6-2). AI 단계와 섞지 않는다."""
+    """요청 상태는 이 다섯 가지뿐이다(CLAUDE.md 6-2). 값은 ERD의 코드(requests.status)이고 한국어는 label이다."""
 
-    APPLIED = "신청"
-    APPROVED = "승인"
-    REJECTED = "반려"
-    PROCESSING = "처리 중"
-    COMPLETED = "완료"
+    APPLIED = "requested"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    PROCESSING = "processing"
+    COMPLETED = "done"
+
+    @property
+    def label(self) -> str:
+        return _STATUS_LABELS[self]
 
 
 class AiStage(str, Enum):
-    """AI 파이프라인 내부 단계. 요청 상태와 별도 필드다."""
+    """AI 파이프라인 내부 단계(requests.ai_stage). 요청 상태와 별도 필드다."""
 
-    CLASSIFIED = "분류됨"
-    EXTRACTED = "추출됨"
-    NEEDS_REVIEW = "확인 필요"
-    WAITING_FOR_ANSWER = "보완 질문 대기"
+    CLASSIFIED = "classified"
+    EXTRACTED = "extracted"
+    NEEDS_REVIEW = "needs_review"
+    WAITING_FOR_ANSWER = "awaiting_reply"
+
+    @property
+    def label(self) -> str:
+        return _STAGE_LABELS[self]
+
+
+_STATUS_LABELS = {
+    RequestStatus.APPLIED: "신청",
+    RequestStatus.APPROVED: "승인",
+    RequestStatus.REJECTED: "반려",
+    RequestStatus.PROCESSING: "처리 중",
+    RequestStatus.COMPLETED: "완료",
+}
+_STAGE_LABELS = {
+    AiStage.CLASSIFIED: "분류됨",
+    AiStage.EXTRACTED: "추출됨",
+    AiStage.NEEDS_REVIEW: "확인 필요",
+    AiStage.WAITING_FOR_ANSWER: "보완 질문 대기",
+}
 
 
 @dataclass(frozen=True)
 class IntakeRequest:
-    """주문 메일 한 통이 접수되어 생긴 요청 카드."""
+    """주문 메일 한 통이 접수되어 생긴 요청 카드.
+
+    accepted_at은 우리가 접수한 시각(ERD created_at), mail_date는 메일 Date 헤더의 시각(ERD received_at)이다.
+    """
 
     request_id: str
     message_id: str
     sender_address: str
     subject: str
-    received_at: datetime
+    accepted_at: datetime
     status: RequestStatus
     ai_stage: AiStage
     raw_eml: bytes
     order_number: str | None = None
+    mail_date: datetime | None = None

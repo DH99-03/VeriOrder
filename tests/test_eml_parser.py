@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from vibecoding_project.adapters.eml_parser import MailParseError, parse_eml
@@ -19,6 +20,18 @@ class ParseEmlTest(unittest.TestCase):
         self.assertIn("양파 50kg 2박스", mail.body_text)
         self.assertIsNone(mail.in_reply_to)
         self.assertEqual(mail.attachments, ())
+
+    def test_mail_date_comes_from_date_header_with_timezone(self):
+        mail = parse_eml(read("order_normal.eml"))
+        self.assertEqual(mail.mail_date, datetime(2026, 5, 11, 9, 10, tzinfo=timezone(timedelta(hours=9))))
+
+    def test_missing_or_broken_date_header_gives_none(self):
+        self.assertIsNone(parse_eml(read("broken_empty_body.eml")).mail_date)
+        raw = (
+            b"From: a@sample-restaurant.example\nMessage-ID: <d1@sample-restaurant.example>\n"
+            b"Date: not a date\nSubject: s\n\nbody\n"
+        )
+        self.assertIsNone(parse_eml(raw).mail_date)
 
     def test_revised_mail_keeps_reply_header(self):
         mail = parse_eml(read("order_revised.eml"))
