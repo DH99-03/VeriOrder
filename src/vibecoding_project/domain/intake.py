@@ -1,24 +1,12 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
 
 from vibecoding_project.domain.mail import ParsedMail
 from vibecoding_project.domain.request import AiStage, IntakeRequest, RequestStatus
+from vibecoding_project.domain.request_repository import DuplicateMessageError, RequestRepository
 
 DUPLICATE_NOTICE = "이미 접수된 메일입니다. 새 접수 건을 만들지 않았습니다."
-
-
-class DuplicateMessageError(Exception):
-    """같은 Message-ID가 이미 저장되어 있다(동시에 들어온 요청 포함)."""
-
-
-class IntakeRepository(Protocol):
-    def find_by_message_id(self, message_id: str) -> IntakeRequest | None: ...
-
-    def add(self, request: IntakeRequest) -> None:
-        """같은 Message-ID가 이미 있으면 DuplicateMessageError를 낸다."""
-        ...
 
 
 @dataclass(frozen=True)
@@ -30,7 +18,7 @@ class IntakeResult:
 
 def receive_mail(
     raw_eml: bytes,
-    repo: IntakeRepository,
+    repo: RequestRepository,
     *,
     now: datetime,
     new_id: Callable[[], str],
@@ -57,7 +45,7 @@ def receive_mail(
         mail_date=mail.mail_date,
     )
     try:
-        repo.add(request)
+        repo.add(request, at=now)
     except DuplicateMessageError:
         # 조회 직후 다른 요청이 먼저 저장한 경우
         winner = repo.find_by_message_id(mail.message_id)
