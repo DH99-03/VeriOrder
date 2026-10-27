@@ -1,6 +1,7 @@
 from dataclasses import replace
 from datetime import datetime
 
+from vibecoding_project.domain.matching import normalize_key
 from vibecoding_project.domain.request import AiStage, IntakeRequest
 from vibecoding_project.domain.request_flow import ConcurrentChangeError, HistoryEntry
 from vibecoding_project.domain.request_repository import (
@@ -35,6 +36,16 @@ class MemoryRequestRepository:
         self._history[request.request_id] = [
             HistoryEntry(request.request_id, None, request.status, "system", Role.SYSTEM, at, "접수")
         ]
+
+    def find_by_po_number(self, sender_address: str, po_number: str) -> tuple[IntakeRequest, ...]:
+        sender, wanted = normalize_key(sender_address), normalize_key(po_number)
+        found = []
+        for request in self._requests.values():
+            records = [r for r in self._extractions.get(request.request_id, []) if r.status == "ok"]
+            value = records[-1].raw_json["po_number"]["value"] if records else None
+            if normalize_key(request.sender_address) == sender and value and normalize_key(value) == wanted:
+                found.append(request)
+        return tuple(found)
 
     def get(self, request_id: str) -> IntakeRequest:
         return self._requests[request_id]

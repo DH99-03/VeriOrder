@@ -42,6 +42,10 @@ class RequestRepository(Protocol):
         같은 Message-ID가 이미 있으면 DuplicateMessageError."""
         ...
 
+    def find_by_po_number(self, sender_address: str, po_number: str) -> tuple[IntakeRequest, ...]:
+        """같은 발신 주소에서 온 요청 중, 가장 최근에 성공한 추출의 발주번호가 같은 것(공백·대소문자 무시)."""
+        ...
+
     def get(self, request_id: str) -> IntakeRequest:
         """없으면 KeyError."""
         ...
