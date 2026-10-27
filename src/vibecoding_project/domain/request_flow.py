@@ -75,10 +75,10 @@ def _check_rules(
     order_number: str | None,
 ) -> dict:
     """규칙을 어기면 TransitionError. 통과하면 요청에 반영할 변경 값을 돌려준다."""
-    where = f"요청 {request.request_id}의 상태 변경({request.status.value}→{to_status.value})"
+    where = f"요청 {request.request_id}의 상태 변경({request.status.label}→{to_status.label})"
     if request.status in _CLOSED:
         raise TransitionError(
-            f"{where}을 거부했습니다. 원인: {request.status.value}된 요청은 다시 열 수 없습니다. "
+            f"{where}을 거부했습니다. 원인: {request.status.label}된 요청은 다시 열 수 없습니다. "
             "해결: 새로 신청해 주세요."
         )
     allowed_roles = _ALLOWED.get((request.status, to_status))
@@ -89,7 +89,7 @@ def _check_rules(
         )
     if actor.role not in allowed_roles:
         raise TransitionError(
-            f"{where}을 거부했습니다. 원인: {actor.role.value} 역할은 이 변경을 할 권한이 없습니다. "
+            f"{where}을 거부했습니다. 원인: {actor.role.label} 역할은 이 변경을 할 권한이 없습니다. "
             "해결: 영업지원팀(일반) 계정으로 진행해 주세요."
         )
     changes: dict = {"status": to_status}
