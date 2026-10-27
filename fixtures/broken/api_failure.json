@@ -1,0 +1,9 @@
+{
+  "item": "양파(가상)",
+  "source": "가상(시험 자료)",
+  "unit": "원/kg",
+  "status": "못 읽음",
+  "fetched_at": null,
+  "points": [],
+  "last_known": { "date": "2026-10-25", "price": 1200, "fetched_at": "2026-10-25T09:00:00+09:00" }
+}

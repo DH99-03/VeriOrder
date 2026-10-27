@@ -1,0 +1,31 @@
+{
+  "_fixture": "가상(시험 자료). metalcharts 응답 모양에서 구리(HG)와 알루미늄(ALI)만 남겼다. 값은 단위 환산 시험을 위해 지은 것이다: HG = 14 USD/kg, ALI = 3 USD/kg.",
+  "success": true,
+  "count": 2,
+  "source": "fixture",
+  "isStale": false,
+  "timestamp": "2026-10-26T09:00:00.000Z",
+  "currency": "USD",
+  "data": {
+    "HG": {
+      "symbol": "HG",
+      "price": 6.35029318,
+      "exchange": "COMEX",
+      "marketType": "futures",
+      "timestamp": "2026-10-26T09:00:00.000Z",
+      "stale": false,
+      "currency": "USD",
+      "unit": "lb"
+    },
+    "ALI": {
+      "symbol": "ALI",
+      "price": 3000,
+      "exchange": "LME",
+      "marketType": "futures",
+      "timestamp": "2026-10-26T09:00:00.000Z",
+      "stale": false,
+      "currency": "USD",
+      "unit": "mt"
+    }
+  }
+}
