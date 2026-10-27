@@ -1,0 +1,76 @@
+{
+  "_fixture": "가상(시험 자료). 엑셀 첨부의 외화(USD) 단가 주문(EC-14, 거래처 C003 형식을 엑셀로 가정). 근거 위치는 시트와 칸 주소. 영문 품명을 상품에 맞추는 일은 추출이 아니라 코드의 매칭 단계다. 근거를 못 댄 값 하나(납기)는 ambiguous가 true다.",
+  "sender_address": {
+    "value": "buy@gasang-import.example",
+    "source": {
+      "kind": "header",
+      "location": "From"
+    },
+    "ambiguous": false
+  },
+  "po_number": {
+    "value": "GI-2026-0042",
+    "source": {
+      "kind": "xlsx",
+      "location": "주문!B1"
+    },
+    "ambiguous": false
+  },
+  "ship_to": {
+    "value": "가상시 항만구 물류로 303",
+    "source": {
+      "kind": "xlsx",
+      "location": "주문!B2"
+    },
+    "ambiguous": false
+  },
+  "desired_date": {
+    "value": "2026-11-02",
+    "source": null,
+    "ambiguous": true
+  },
+  "currency": {
+    "value": "USD",
+    "source": {
+      "kind": "xlsx",
+      "location": "주문!E5"
+    },
+    "ambiguous": false
+  },
+  "lines": [
+    {
+      "product_name": {
+        "value": "Garlic (peeled)",
+        "source": {
+          "kind": "xlsx",
+          "location": "주문!A6"
+        },
+        "ambiguous": false
+      },
+      "quantity": {
+        "value": "200",
+        "source": {
+          "kind": "xlsx",
+          "location": "주문!B6"
+        },
+        "ambiguous": false
+      },
+      "unit": {
+        "value": "kg",
+        "source": {
+          "kind": "xlsx",
+          "location": "주문!C6"
+        },
+        "ambiguous": false
+      },
+      "unit_price": {
+        "value": "5.4",
+        "source": {
+          "kind": "xlsx",
+          "location": "주문!D6"
+        },
+        "ambiguous": false
+      }
+    }
+  ]
+}

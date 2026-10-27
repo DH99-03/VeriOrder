@@ -1,0 +1,32 @@
+{
+  "_fixture": "가상(시험 자료). 거래처 3곳. 상호, 주소, 발신 주소는 모두 지어낸 것이다. 발신 주소는 예약된 도메인(.example)을 써서 실제 메일이 나가지 않는다.",
+  "customers": [
+    {
+      "id": "C001",
+      "name": "가상식당",
+      "aliases": ["가상식당", "(주)가상식당"],
+      "sender_addresses": ["order@gasang-sikdang.example"],
+      "order_format": "본문 텍스트",
+      "currency": "KRW",
+      "delivery_address": "가상시 가상구 샘플로 1"
+    },
+    {
+      "id": "C002",
+      "name": "가상급식센터",
+      "aliases": ["가상급식센터", "가상급식"],
+      "sender_addresses": ["purchase@gasang-cafeteria.example"],
+      "order_format": "엑셀 첨부(xlsx)",
+      "currency": "KRW",
+      "delivery_address": "가상시 샘플구 급식로 22"
+    },
+    {
+      "id": "C003",
+      "name": "가상수입식품",
+      "aliases": ["가상수입식품", "Gasang Import"],
+      "sender_addresses": ["buy@gasang-import.example"],
+      "order_format": "PDF 첨부(텍스트형)",
+      "currency": "USD",
+      "delivery_address": "가상시 항만구 물류로 303"
+    }
+  ]
+}
