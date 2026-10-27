@@ -1,0 +1,99 @@
+import unittest
+from datetime import datetime, timezone
+from itertools import count
+from pathlib import Path
+
+from vibecoding_project.adapters.eml_parser import MailParseError, parse_eml
+from vibecoding_project.adapters.memory_intake_repository import MemoryIntakeRepository
+from vibecoding_project.domain.intake import receive_mail
+from vibecoding_project.domain.request import AiStage, RequestStatus
+
+MAIL_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "mail"
+NOW = datetime(2026, 5, 11, 9, 30, tzinfo=timezone.utc)
+
+
+def read(name: str) -> bytes:
+    return (MAIL_DIR / name).read_bytes()
+
+
+def ids():
+    numbers = count(1)
+    return lambda: f"req-{next(numbers)}"
+
+
+def receive(raw: bytes, repo, new_id=None):
+    return receive_mail(raw, repo, now=NOW, new_id=new_id or ids(), parse=parse_eml)
+
+
+class ReceiveMailTest(unittest.TestCase):
+    def test_new_mail_becomes_request_in_application_status(self):
+        repo = MemoryIntakeRepository()
+        raw = read("order_normal.eml")
+        result = receive(raw, repo)
+        request = result.request
+        self.assertFalse(result.duplicate)
+        self.assertEqual(request.status, RequestStatus.APPLIED)
+        self.assertEqual(request.ai_stage, AiStage.CLASSIFIED)
+        self.assertEqual(request.message_id, "order-normal-0001@sample-restaurant.example")
+        self.assertEqual(request.sender_address, "purchase@sample-restaurant.example")
+        self.assertEqual(request.received_at, NOW)
+        self.assertEqual(request.raw_eml, raw)
+        self.assertEqual(len(repo.all()), 1)
+
+    def test_same_message_id_creates_no_new_request(self):
+        repo = MemoryIntakeRepository()
+        new_id = ids()
+        first = receive(read("order_normal.eml"), repo, new_id)
+        second = receive(read("order_duplicate.eml"), repo, new_id)
+        self.assertTrue(second.duplicate)
+        self.assertEqual(second.request.request_id, first.request.request_id)
+        self.assertIn("이미 접수", second.notice)
+        self.assertEqual(len(repo.all()), 1)
+
+    def test_revised_mail_with_new_message_id_is_a_separate_request(self):
+        repo = MemoryIntakeRepository()
+        new_id = ids()
+        receive(read("order_normal.eml"), repo, new_id)
+        result = receive(read("order_revised.eml"), repo, new_id)
+        self.assertFalse(result.duplicate)
+        self.assertEqual(len(repo.all()), 2)
+
+    def test_same_input_gives_same_result(self):
+        first = receive(read("order_normal.eml"), MemoryIntakeRepository())
+        second = receive(read("order_normal.eml"), MemoryIntakeRepository())
+        self.assertEqual(first, second)
+
+    def test_unreadable_mail_raises_and_stores_nothing(self):
+        repo = MemoryIntakeRepository()
+        with self.assertRaises(MailParseError):
+            receive(read("broken_no_sender.eml"), repo)
+        self.assertEqual(repo.all(), [])
+
+    def test_empty_body_mail_is_still_received(self):
+        repo = MemoryIntakeRepository()
+        result = receive(read("broken_empty_body.eml"), repo)
+        self.assertFalse(result.duplicate)
+
+    def test_concurrent_duplicate_is_reported_as_duplicate(self):
+        class RacyRepository(MemoryIntakeRepository):
+            """find가 비어 있다고 답한 직후 다른 요청이 먼저 저장한 상황."""
+
+            def __init__(self):
+                super().__init__()
+                self.first_lookup = True
+
+            def find_by_message_id(self, message_id):
+                if self.first_lookup:
+                    self.first_lookup = False
+                    receive(read("order_normal.eml"), self)  # 끼어든 요청
+                    return None
+                return super().find_by_message_id(message_id)
+
+        repo = RacyRepository()
+        result = receive(read("order_duplicate.eml"), repo)
+        self.assertTrue(result.duplicate)
+        self.assertEqual(len(repo.all()), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
