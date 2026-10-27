@@ -20,6 +20,7 @@
 | 바뀔 때마다 기록 | 함수가 같은 거래 안에서 `request_events`에 한 줄을 더한다 |
 | 기록은 추가만 | `request_events`에 `insert`만 허용하고 `update`·`delete` 정책을 만들지 않는다 |
 | 같은 주문 요청을 두 번 보내도 한 건 | `orders.idempotency_key` 유일 제약 |
+| 합의 사실은 값을 고칠 수 없다(**제안**, B-13) | `agreements`는 `record_agreement` 함수(일반만)로만 쓴다. 같은 거래처·상품·종류의 유효한 줄을 "대체됨"으로 바꾸고 새 줄을 더한다. 트리거가 값 수정·삭제·되살리기를 막고, 부분 유일 색인이 유효한 줄을 하나로 지킨다 |
 
 ## 6. 권한 (RLS)
 
@@ -35,6 +36,7 @@
 | `orders`, `order_versions`, `order_items` | 읽·쓰 | 읽(점검) | 읽기 전용 뷰만 |
 | `outbound_mails` | 읽·승인 | 읽(점검) | 없음 |
 | `company_settings`, `customers`, `customer_senders`, `products`, `product_*` | 읽·쓰 | 읽 | 읽기 전용 뷰만 |
+| `agreements` | 읽 (**쓰기는 `record_agreement`, 일반만**) | 읽(점검) | 없음 |
 | `market_readings` | 읽 | 읽 | 읽 |
 
 - **경영은 분석 화면(S-09)만 본다**(FR-028). 단가 카드에 필요한 주문 이력과 상품 이름은 표를 직접 열지 않고 **읽기 전용 뷰**(예: `price_card_view`)로 준다. 주소를 직접 쳐도 다른 화면은 서버가 막는다.
@@ -53,6 +55,7 @@
 | `customer_senders.address`, `product_aliases.alias` | 유일 |
 | `quantity`, `unit_price`, `contract_price`, `factor` | 0 이상(음수 거부) |
 | `requests.reject_reason` | `status = 'rejected'`이면 비어 있지 않음 |
+| `agreements` | 유효한 줄은 (거래처, 상품, 종류)마다 하나, 단가·수량 0 이상, 근거 메일 필수, 단가·수량·납기는 값 필수 |
 | 색인 | `requests(status, created_at)`, `request_events(request_id, created_at)`, `market_readings(source, item_code, as_of desc)` |
 
 ## 8. 시작 자료와 이후 작업
@@ -75,9 +78,10 @@
 | 8 | 챗봇 대화 저장 | 이번 범위 밖(`spec.md` 5장)이라 표 없음 | 팀 |
 | 9 | 원문 보관 기간·삭제 정책 | 미정(NFR-005) | 팀 |
 | 10 | 상태 값을 영어 코드로 저장하는 것 | 화면에서 한국어로 보임 | 팀 |
+| 11 | 합의 사실을 저장하는 화면 위치와 AI의 "합의 후보 제안" | 화면은 S-03 안의 버튼(제안), 후보 제안은 범위 밖(`spec.md` Q-13) | 팀 |
 
 ## 10. 문서 연결
 
 - `spec.md` 3-10(핵심 개체)의 개체를 모두 이 표로 옮겼다. 개체 → 표: 회원 `profiles`, 접수 건 `requests`, 요청 기록 `request_events`, 메일 원문·추출값 `mail_messages`·`extractions`·`request_lines`, 주문·항목·버전 `orders`·`order_versions`·`order_items`, 거래처·상품·별칭 `customers`·`products`·`product_aliases`, 회사 설정 `company_settings`, 시세 값 `market_readings`, 승인 대기 메일 `outbound_mails`.
-- 이 ERD에서 새로 더한 표: `mail_connections`·`mail_connection_secrets`(Gmail 연결, B안 제안), `product_units`·`product_market_map`(단위 환산·시세 매핑, F10).
+- 이 ERD에서 새로 더한 표: `mail_connections`·`mail_connection_secrets`(Gmail 연결, B안 제안), `product_units`·`product_market_map`(단위 환산·시세 매핑, F10), `agreements`(합의 사실, B-13 제안).
 - 합의되면 PRD 표 이름과 `spec.md` 3-10의 개체 이름을 이 문서에 맞춘다.
