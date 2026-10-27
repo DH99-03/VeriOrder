@@ -21,3 +21,14 @@ gmail_state.json
 token*.json
 .secrets/
 secrets/
+
+# Node / Next.js
+/node_modules
+/.next/
+/out/
+/coverage
+npm-debug.log*
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
