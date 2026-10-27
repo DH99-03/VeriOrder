@@ -131,11 +131,11 @@ Claude Code는 작업을 시작하기 전에 이 파일을 읽고, 아래 규칙
   - 확인: `test-data`, `qa`, `debug-note`, `coverage`, `review.md`
   - 평가표 네 파일: `01-prd`, `02-plan`, `03-data-or-automation`, `04-test-report` (없으면 해당 항목이 0점이 되거나 테스트가 최대 3점으로 제한된다)
 - PRD는 `docs/prd.md`에 쓰고 평가표용 `docs/01-prd.md`와 같게 유지한다. `docs/plan.md`의 조각 표도 `docs/02-plan.md`와 같게 유지한다. 한쪽을 고치면 다른 쪽도 같이 고친다.
-- 팀원별 기여(맡은 조각, PR 번호, 리뷰한 PR, 만든 스킬·문서)는 발표 자료에 넣는다. 기록은 GitHub PR과 `docs/plan.md` 조각 표에 남는다. 가이드 제출 목록의 `collab.md`는 강사가 만들라고 확정했다(2026-10-27). 담당과 작성 시점은 `[확인 필요: 팀 합의]`다.
+- 팀원별 기여(맡은 조각, PR 번호, 리뷰한 PR, 만든 스킬·문서)는 발표 자료에 넣는다. 기록은 GitHub PR과 `docs/plan.md` 조각 표에 남는다. 가이드 제출 목록의 `collab.md`는 강사가 만들라고 확정했다(2026-10-27). 담당은 한솔이다. 위치는 `docs/`, 작성 시점은 `[확인 필요: 팀 합의]`다.
 - 머지 뒤 생긴 오류는 `docs/debug-note.md`에 남긴다.
 - 레퍼런스 이미지를 보여 주고 만들었다면 `docs/references.md`에 한 줄 더한다.
 - 계획을 바꾼 결정과 이유는 `docs/02-plan.md`에 덧붙인다(예전 기록은 지우지 않는다).
-- `GLOSSARY.md`, `decisions.md`, `collab.md`, `retro.md`, `harness.md`는 강사가 모두 만들라고 확정했다(2026-10-27, 가이드 5-3과 8장 제출 목록). 위치와 담당은 `[확인 필요: 팀 합의]`이고, 정해질 때까지는 만들지 않는다.
+- `GLOSSARY.md`, `decisions.md`, `collab.md`, `retro.md`, `harness.md`는 강사가 모두 만들라고 확정했다(2026-10-27, 가이드 5-3과 8장 제출 목록). 담당은 한솔이 모두 맡는다(`docs/plan.md`). 위치는 `docs/`로 두고, 작성 시점은 `[확인 필요: 팀 합의]`다.
 
 ## 8. 팀 스킬
 
