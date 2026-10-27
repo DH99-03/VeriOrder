@@ -1,0 +1,9 @@
+[
+  {
+    "_fixture": "가상(시험 자료). 실제 환율이 아니다. Frankfurter v2 응답 모양.",
+    "date": "2026-10-26",
+    "base": "USD",
+    "quote": "KRW",
+    "rate": 1400.0
+  }
+]
