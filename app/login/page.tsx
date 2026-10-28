@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { landingFor, ROLE_LABEL, type Role } from "@/web/domain/access";
+import { landingFor, type Role } from "@/web/domain/access";
 import { isMobileClient } from "@/web/infra/device";
 import { isDevLoginEnabled } from "@/web/data/devSession";
 import { getRole } from "@/web/data/session";
@@ -49,10 +49,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         {isDevLoginEnabled() && (
           <form action={signInAs}>
             <p className="chip chip-test">시험 자료 · 개발용 로그인</p>
-            <p className="muted">개발·시연용이에요. 실제 로그인은 위의 Google 로그인이에요. 시험할 역할을 고르세요.</p>
+            <p className="muted">개발·시연용이에요. 실제 로그인은 위의 Google 로그인이에요.</p>
             {DEMO_ROLES.map((r) => (
               <button key={r} type="submit" name="role" value={r} className={r === "general" && !googleReady ? "button button-wide" : "button-quiet button-wide"}>
-                {ROLE_LABEL[r]}으로 들어가기
+                임시용 로그인
               </button>
             ))}
           </form>
