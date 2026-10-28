@@ -6,7 +6,7 @@ import { GlobalKeys } from "@/web/components/GlobalKeys";
 import { Icon } from "@/web/components/Icon";
 import { Nav } from "@/web/components/Nav";
 import { PageSearch } from "@/web/components/PageSearch";
-import { SidebarToggle } from "@/web/components/SidebarToggle";
+import { SidebarHandle } from "@/web/components/SidebarHandle";
 import { Wordmark } from "@/web/components/Wordmark";
 import { ChatDrawer } from "@/web/features/chat/ChatDrawer";
 import { getInboxItems } from "@/web/data/mockInbox";
@@ -28,11 +28,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const isGeneral = role === "general";
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-sidebar="closed">
       <a className="skip" href="#main">본문으로 건너뛰기</a>
-      <aside className="sidebar">
+      <SidebarHandle />
+      <aside id="sidebar" className="sidebar" aria-label="사이드바">
         <Wordmark href={firstScreen(role)} />
-        <SidebarToggle />
         <Nav items={items} />
         <div className="sidebar-foot">
           <span className="chip chip-test">시험 자료</span>
