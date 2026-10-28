@@ -16,7 +16,7 @@ from vibecoding_project.entrypoints.chat import ChatDependencies
 from vibecoding_project.entrypoints.http import HttpError, Setting
 from vibecoding_project.entrypoints.decide import DecideDependencies
 from vibecoding_project.entrypoints.register import RegisterDependencies
-from vibecoding_project.entrypoints.upload import UploadDependencies
+from vibecoding_project.entrypoints.upload import UploadDependencies, direct_handle
 
 _DB_NAMES = ("NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY")
 _NAMES = (*_DB_NAMES, "LLM_API_KEY", "LLM_MODEL")
@@ -63,7 +63,15 @@ def upload_dependencies(setting: Setting) -> UploadDependencies:
         model = AnthropicOrderModel(anthropic.Anthropic(api_key=values["LLM_API_KEY"]), values["LLM_MODEL"])
         return build_workflow_context(rest, model, values["LLM_MODEL"])
 
-    return UploadDependencies(_login_check(values, rest), context, lambda: datetime.now(timezone.utc))
+    handle = direct_handle
+    if setting("MAIL_GRAPH") == "1":  # 기본은 기존 직선 흐름. 켜면 단계형 그래프(결과는 같고 단계 기록이 붙는다)
+        def handle(ctx, raw, now, owner_id):
+            from vibecoding_project.adapters.graphs.mail_graph import MailGraph
+
+            graph_result = MailGraph(ctx).handle(raw, now=now, owner_id=owner_id)
+            return graph_result.result, graph_result.steps
+
+    return UploadDependencies(_login_check(values, rest), context, lambda: datetime.now(timezone.utc), handle)
 
 
 def decide_dependencies(setting: Setting) -> DecideDependencies:

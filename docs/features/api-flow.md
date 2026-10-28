@@ -47,6 +47,7 @@
 }
 ```
 
+- **`trace`(선택):** 서버에 `MAIL_GRAPH=1`이 켜져 있을 때만 응답에 붙는다. `[ { "name", "started_at", "duration_ms", "summary" } ]`로 접수·처리·매칭·검증·판정·검토·초안·마무리 단계의 시각과 소요이고 메일 본문·키는 없다. 결과 값은 `trace`가 없을 때와 같다. 저장하지는 않는다.
 - **같은 메일을 다시 올리면** `duplicate: true`와 `notice`("이미 접수된 메일입니다…")가 오고 새 건은 생기지 않는다. 이때 `order`·`judgement` 등은 `null`일 수 있다.
 - `ai_stage`가 `needs_review`면 거래처를 못 찾았거나 검증 문제가 있다는 뜻이다. 화면은 `check.issues[].message`를 그대로 보여 준다.
 - `customer.status`가 `matched`가 아니면 확인 화면에서 담당자가 거래처를 골라야 한다.
