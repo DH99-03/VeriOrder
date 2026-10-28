@@ -124,6 +124,24 @@ def process_approved(
     )
 
 
+def match_products(ctx: WorkflowContext, order: NormalizedOrder) -> tuple[Product | None, ...]:
+    """품명을 상품으로 매칭한다(handle_incoming_mail이 쓰는 것과 같은 단계). 단계형 흐름(그래프)이 단계마다 부를 수 있게 공개한다."""
+    return _match_products(ctx, order)
+
+
+def queue_question_draft(
+    ctx: WorkflowContext,
+    request: IntakeRequest,
+    mail: ParsedMail,
+    customer: CustomerMatch,
+    order: NormalizedOrder,
+    checks: Sequence[LineCheck],
+    products: Sequence[Product | None],
+) -> OutboundMail | None:
+    """질문 초안을 만들어 승인 대기함에 올린다(handle_incoming_mail이 쓰는 것과 같은 단계)."""
+    return _queue_question(ctx, request, mail, customer, order, checks, products)
+
+
 def _match_products(ctx: WorkflowContext, order: NormalizedOrder) -> tuple[Product | None, ...]:
     return tuple(
         match_product(line.product_name or "", ctx.catalog.products, ctx.learned_aliases).product
