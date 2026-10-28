@@ -1,5 +1,7 @@
 import json
+import re
 import unittest
+from datetime import date
 from pathlib import Path
 
 from vibecoding_project.adapters.market_job import Prefetched, build_sources, is_authorized, kamis_targets, run_collection
@@ -115,7 +117,10 @@ class History(unittest.TestCase):
         kamis = next(u for u in urls if "kamis.or.kr" in u)
         self.assertIn("from=", next(u for u in urls if "frankfurter" in u))
         self.assertIn("/v1/history/HG?range=1M", next(u for u in urls if "metalcharts" in u))
-        self.assertIn("p_startday=2025-", kamis)  # 거의 1년 전부터
+        self.assertRegex(kamis, r"p_startday=\d{4}-\d{2}-\d{2}")
+        start = date.fromisoformat(re.search(r"p_startday=([\d-]+)", kamis).group(1))
+        end = date.fromisoformat(re.search(r"p_endday=([\d-]+)", kamis).group(1))
+        self.assertEqual((end - start).days, 90)  # 365일이 아니라 90일(기준가 3일과 추이 30점에 충분)
 
     def test_only_calls_the_named_sources_and_nothing_else(self):
         urls = []

@@ -61,7 +61,10 @@ class Prefetched:
         return result
 
 
-HISTORY_DAYS = 365  # KAMIS 16번은 기간 지정 최대 1년이다. 금속은 무료 계정이 30일까지다
+# 기준가는 최근 3일, 추이는 최근 30개 기준일이면 되므로 KAMIS는 90일(약 분기)이면 충분하다. 365일은 응답이 90초까지 늘어지고
+# 쓸 곳이 없다. 환율은 한 번에 366일이 오고 비용이 없어 1년을 받는다. 금속은 무료 계정이 30일까지다.
+KAMIS_HISTORY_DAYS = 90
+FX_HISTORY_DAYS = 365
 
 
 def build_sources(setting: Setting, rest: SupabaseRest, http_get: HttpGet = get_json, *,
@@ -70,7 +73,7 @@ def build_sources(setting: Setting, rest: SupabaseRest, http_get: HttpGet = get_
 
     history가 참이면 최신 값 대신 과거 이력을 받는 출처를 만든다(과거 채우기, 분석에 쓸 시계열을 쌓는다).
     """
-    sources: list[MarketSource] = [FrankfurterSource(http_get, days=HISTORY_DAYS if history else None, today=today_kst)]
+    sources: list[MarketSource] = [FrankfurterSource(http_get, days=FX_HISTORY_DAYS if history else None, today=today_kst)]
     skipped: list[str] = []
     if key := setting("METALCHARTS_API_KEY"):
         sources.append(MetalchartsHistorySource(key, http_get=http_get) if history else MetalchartsSource(key, http_get=http_get))
@@ -79,7 +82,7 @@ def build_sources(setting: Setting, rest: SupabaseRest, http_get: HttpGet = get_
     cert_key, cert_id = setting("KAMIS_CERT_KEY"), setting("KAMIS_CERT_ID")
     if cert_key and cert_id:
         # 이력은 응답이 느려질 수 있어 재시도를 늘리고 동시 호출을 줄인다. 하루 수집은 제한시간 때문에 짧게 유지한다
-        options = {"days": HISTORY_DAYS, "retries": 3} if history else {}
+        options = {"days": KAMIS_HISTORY_DAYS, "retries": 3} if history else {}
         patient = (lambda url, headers: get_json(url, headers, timeout=60)) if history and http_get is get_json else http_get
         kamis = KamisSource(kamis_targets(rest), cert_key, cert_id, http_get=patient, today=today_kst, **options)
         sources.append(Prefetched(kamis, workers=2 if history else 4))

@@ -4,7 +4,8 @@
       py scripts/backfill_market.py --dry-run  # 받기만 하고 저장하지 않는다
       py scripts/backfill_market.py --only=kamis   # 그 출처만(kamis, frankfurter, metalcharts). 이미 채운 출처의 호출을 아낀다
 
-받는 것: KAMIS 16품목 최대 1년(호출 16회), 환율 1년(1회), 금속 30일(구리·알루미늄 각 1회, weight 2씩 = 월 한도 200에서 4 소모).
+받는 것: KAMIS 16품목 90일(호출 16회), 환율 1년(1회, 비용 없음), 금속 30일(구리·알루미늄 각 1회, weight 2씩 = 월 한도 200에서 4 소모).
+기간 근거: 기준가는 최근 3일, 추이는 최근 30개 기준일이면 되어서 KAMIS 90일이면 충분하다(365일은 응답이 90초까지 늘어졌다).
 이미 있는 날짜는 값이 갱신될 뿐 줄이 늘지 않는다. 키와 요청 주소는 출력하지 않는다.
 """
 import sys
