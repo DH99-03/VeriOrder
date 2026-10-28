@@ -66,11 +66,13 @@ export function PriceCards({ cards, baselineDays, tolerancePct }: { cards: Marke
                     <summary aria-label="근거와 알 수 없는 것 보기" title="근거와 알 수 없는 것">
                       <span aria-hidden="true">!</span>
                     </summary>
-                    <p>
-                      근거: {c.source} · 기준가는 최근 {result.kind === "ok" ? result.basedOnDays : baselineDays}일 읽은 값의 평균 · 받은 시각{" "}
+                    <p className="why-basis">
+                      <strong>근거</strong> · {c.source} · 기준가는 최근 {result.kind === "ok" ? result.basedOnDays : baselineDays}일 읽은 값의 평균 · 받은 시각{" "}
                       {last?.fetchedAt ? last.fetchedAt.slice(0, 10) : "없음"} · {c.unit} 기준
                     </p>
-                    <p>이 데이터로는 알 수 없는 것: {UNKNOWNS.join(", ")}</p>
+                    <p className="why-unknown">
+                      <strong>이 데이터로는 알 수 없는 것</strong> · {UNKNOWNS.join(", ")}
+                    </p>
                   </details>
                 </li>
               );
