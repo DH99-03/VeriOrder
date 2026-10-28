@@ -1,0 +1,43 @@
+.outbox {
+  list-style: none;
+}
+
+.outbox-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.touch-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.mail-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: inherit;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.decision-row {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.reject-mini {
+  margin-bottom: 0;
+}
+
+@media (min-width: 768px) {
+  .decision-row {
+    grid-template-columns: 12rem 1fr;
+    align-items: start;
+  }
+}

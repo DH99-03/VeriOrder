@@ -1,36 +1,4 @@
-/* 접수함(S-02) 전용 스타일. 요청 상태 칩과 AI 단계 칩은 색과 이름이 모두 다르다. */
-:root {
-  --status-bg: #e3ecff;
-  --status-text: #173a8f;
-  --ai-bg: #efe6ff;
-  --ai-text: #4a2a8a;
-  --flag-bg: #ffe3e0;
-  --flag-text: #8a1c12;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --status-bg: #1c2b52;
-    --status-text: #b9cdff;
-    --ai-bg: #33224f;
-    --ai-text: #dcc9ff;
-    --flag-bg: #4a1d19;
-    --flag-text: #ffc4bd;
-  }
-}
-
-.chip-status {
-  background: var(--status-bg);
-  color: var(--status-text);
-  border-color: var(--status-text);
-}
-
-.chip-ai {
-  background: var(--ai-bg);
-  color: var(--ai-text);
-  border-color: var(--ai-text);
-}
-
+/* 접수함(S-02) 전용 스타일. 색 변수와 칩·알림은 globals.css에 있다. */
 .summary {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -85,19 +53,6 @@
 .upload-button {
   width: auto;
   margin-top: 0;
-}
-
-.notice {
-  margin: 0.75rem 0 0;
-  padding: 0.5rem 0.75rem;
-  border-radius: 8px;
-  background: var(--status-bg);
-  color: var(--status-text);
-}
-
-.notice-error {
-  background: var(--flag-bg);
-  color: var(--flag-text);
 }
 
 .inbox-list {
