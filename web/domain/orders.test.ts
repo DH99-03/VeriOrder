@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addVersion, currentVersion, diffVersions, type Order, type OrderItemView } from "./orders.ts";
+import { addVersion, currentVersion, diffVersions, ordersToCsv, type Order, type OrderItemView } from "./orders.ts";
 
 const item = (productName: string, quantity: string, unitPrice: string | null = "1,200"): OrderItemView => ({
   productName,
@@ -28,6 +28,14 @@ test("버전 비교는 바뀐 칸만 보여 준다", () => {
     { productName: "양파", field: "quantity", before: "2", after: "3" },
   ]);
   assert.deepEqual(diffVersions([item("양파", "2")], [item("양파", "2")]), []);
+});
+
+test("내보내기는 현재 버전의 품목을 한 줄씩 내보내고 따옴표를 막는다", () => {
+  const csv = ordersToCsv([{ ...order, customerName: '가상"식당' }]);
+  assert.equal(csv.startsWith("﻿"), true);
+  const rows = csv.trim().split("\r\n");
+  assert.equal(rows.length, 2);
+  assert.match(rows[1], /"가상""식당"/);
 });
 
 test("새 품목과 빠진 품목도 변경으로 보인다", () => {

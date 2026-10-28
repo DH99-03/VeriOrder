@@ -30,7 +30,7 @@ export function OutboxList({ mails }: { mails: OutboundMail[] }) {
           <div className="outbox-head">
             <strong>{mail.subject}</strong>
             <span className={mail.status === "pending" ? "chip chip-status" : "chip"}>{OUTBOUND_LABEL[mail.status]}</span>
-            <span className="chip chip-ai">{CREATED_BY_LABEL[mail.createdBy]}</span>
+            <span className="chip">{CREATED_BY_LABEL[mail.createdBy]}</span>
           </div>
           <p className="muted">
             받는 사람 {mail.toAddress} · 만든 시각 {formatReceivedAt(mail.createdAt)}

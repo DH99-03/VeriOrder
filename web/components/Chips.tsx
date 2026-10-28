@@ -1,10 +1,15 @@
 import { AI_STAGE_LABEL, REQUEST_STATUS_LABEL, type AiStage, type RequestStatus } from "../domain/requestLabels";
 
-// 요청 상태와 AI 단계는 이름("요청"/"AI")과 색이 다른 별도 칩이다(CLAUDE.md 6-2). 색만으로 구분하지 않는다.
+// 요청 상태는 글자와 아이콘으로 구분하고(색에만 의존하지 않음), AI 단계는 점 + 글자의 보조 표시로 따로 보인다(CLAUDE.md 6-2).
+const STATUS_ICON: Record<RequestStatus, string> = { requested: "◷", approved: "✓", processing: "⟳", done: "✓", rejected: "✕" };
+
 export const StatusChip = ({ status }: { status: RequestStatus }) => (
-  <span className="chip chip-status">요청 · {REQUEST_STATUS_LABEL[status]}</span>
+  <span className={`st st-${status}`}>
+    <span aria-hidden="true">{STATUS_ICON[status]}</span>
+    {REQUEST_STATUS_LABEL[status]}
+  </span>
 );
 
 export const StageChip = ({ stage }: { stage: AiStage }) => (
-  <span className="chip chip-ai">AI · {AI_STAGE_LABEL[stage]}</span>
+  <span className={`ai ai-${stage}`}>AI · {AI_STAGE_LABEL[stage]}</span>
 );

@@ -41,7 +41,8 @@ test("공백만 입력한 값은 채운 것으로 보지 않는다", () => {
 });
 
 test("거래처를 식별하지 못하면 승인할 수 없다", () => {
-  assert.deepEqual(approvalBlockers(detail([line("양파", "10", "kg")], null)), ["거래처를 아직 식별하지 못했습니다"]);
+  assert.deepEqual(approvalBlockers(detail([line("양파", "10", "kg")], null)), ["거래처를 선택해야 해요"]);
+  assert.deepEqual(approvalBlockers(detail([line("양파", "10", "kg")], null), {}, "가상식당"), []);
 });
 
 test("근거가 불확실한 값은 확인할 곳에 올라온다", () => {
