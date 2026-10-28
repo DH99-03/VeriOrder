@@ -23,7 +23,7 @@
 - 합의 단가는 그 거래처·품목의 **가장 최근 등록 주문**이다. 기본 단위당 단가 = 단가 × 수량 ÷ 기본 단위 수량.
 - 기준가·판정은 `build_price_card`가 한다. 허용 오차나 기준 일수가 비어 있으면 비교하지 않고 이유를 알 수 없는 것에 적는다. 시세 단위가 `product_market_map.market_unit`과 다르면 "단위 불일치"다.
 - 합의 단가는 **사용자 토큰으로** `price_card_view`에서 읽고, 회사 설정·시세 연결·시세는 서버 키로 읽는다. 뷰가 안에서 역할과 소유자를 검사한다.
-- 파일: `domain/price_card_lookup.py`(환산, 카드 조립), `adapters/supabase_price_card_source.py`(읽기), `entrypoints/price_card.py`(권한·파라미터·응답), `entrypoints/price_card_wiring.py`(조립), `api/price_card.py`(Vercel 연결). `HttpRequest`에 쿼리가 없어 `api/price_card.py`는 공용 `serve_request` 대신 같은 모양의 처리기를 직접 둔다.
+- 파일: `domain/price_card_lookup.py`(환산, 카드 조립), `adapters/supabase_price_card_source.py`(읽기), `entrypoints/price_card.py`(권한·파라미터·응답), `entrypoints/price_card_wiring.py`(조립), `routes/price_card.py`(Vercel 연결). `HttpRequest`에 쿼리가 없어 `api/price_card.py`는 공용 `serve_request` 대신 같은 모양의 처리기를 직접 둔다.
 - **마이그레이션 `…000017_price_card_view_cols.sql`**: 뷰 끝에 `quantity`, `unit`을 더하고, 읽는 조건을 "경영은 전체, 일반은 본인 접수 건의 주문만(`owns_order`), 관리자는 못 봄"으로 좁힌다. 이전 조건은 일반·관리자·경영 모두에게 전체를 열어 개별 접수함(IA 8장)과 어긋났다.
 
 ## 5. 시험 (2026-10-28)

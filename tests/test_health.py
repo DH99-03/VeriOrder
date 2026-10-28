@@ -1,4 +1,4 @@
-"""api/health 시험: 서버 함수가 200과 JSON을 돌려준다."""
+"""/api/health 시험: 길잡이(api/index.py)를 거쳐 서버 함수가 200과 JSON을 돌려준다."""
 import json
 import sys
 import threading
@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from api.health import handler  # noqa: E402
+from api.index import handler  # noqa: E402
 
 
 class HealthEndpointTest(unittest.TestCase):

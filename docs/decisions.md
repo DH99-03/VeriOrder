@@ -136,6 +136,12 @@
 - **이유:** 화면 담당과 서버 담당이 달라 계약 문서가 없으면 목록을 읽는 길처럼 서버 함수에 없는 부분이 막힌다. 서버 계약(`api-flow.md` 3-3)에는 목록을 읽는 길이 없어 전달 문서에 보탰다.
 - **영향:** 위치(S-03 안인지 별도 화면인지), 단위 입력 방식, 다른 담당자의 합의가 안 보이는 문제(Q-17)는 지현·팀 확인이 필요하다. 로그인이 연결되기 전에는 저장 호출을 끝까지 확인할 수 없다.
 
+### 2026-10-28 서버 함수는 길잡이 하나(`api/index.py`)로 합친다 (Vercel Hobby의 함수 12개 제한)
+
+- **결정:** `/api/<이름>`은 함수 하나(`api/index.py`)가 받아 `src/vibecoding_project/routes/<이름>.py`의 `serve`로 넘긴다. `vercel.json`이 `/api/:fn`을 `/api/index`로 다시 쓴다. 크론이 직접 부르는 `api/collect_market.py`만 별도 함수로 둔다. 주소와 동작은 그대로다.
+- **이유:** 화면 8조각이 합쳐지자 운영 배포가 `exceeded_serverless_functions_per_deployment`(Hobby는 한 배포에 서버 함수 12개)로 실패했다. 함수는 Python 11개에 화면 쪽 3개가 더해져 14개 안팎이었다(Vercel의 세는 방식은 미확인). 화면의 [id] 경로를 정적으로 바꾸고 한두 개를 합치는 안은 12개에 겨우 맞아 여유가 없어서 구조로 풀었다. Pro 플랜은 비용이라 쓰지 않았다.
+- **영향:** 새 기능은 `routes/`에 더하고 `api/`에 파일을 늘리지 않는다(`tests/test_api_functions.py`가 상한을 확인). 한솔이 쓴 `api/*.py` 10개의 처리가 `routes/`로 옮겨졌고 `class handler`는 `serve(handler)`가 되었다. `docs/features/langgraph-plan.md` 등에 적힌 `api/<이름>.py` 경로는 `routes/<이름>.py`로 읽는다. Vercel의 실제 동작(다시 쓰기, 크론, 5분 호출)은 미리보기 배포로 확인한다.
+
 ## 3. 열린 결정
 
 | 질문 | 담당 | 기록 위치 |
