@@ -2,7 +2,7 @@
 
 > 상태: **초안 (동현 작성, Claude 보조, 팀 검토 전)** · 작성일 2026-10-27 · `plan.md` #2(`kdh/db-order-api`)
 > DB는 **Supabase(Postgres)**, 권한은 **RLS와 서버 함수 양쪽**(PRD 10.4, D15, `spec.md` FR-024).
-> 기준: `prd.md` v0.4.5, `spec.md` 3-5·3-6·3-10, `IA.md`, 가이드 6장(표 여섯). 실제 DB는 아직 만들지 않았다(마이그레이션 SQL도 아직 없다).
+> 기준: `prd.md` v0.4.5, `spec.md` 3-5·3-6·3-10, `IA.md`, 가이드 6장(표 여섯). 마이그레이션 SQL은 `supabase/migrations/`에 있고 개발용 프로젝트에 적용해 시험했다(PR #53). 시험 자료 투입은 `supabase/seed/catalog.sql`.
 > **표기:** 확정(spec·PRD가 정함) · **제안**(이 문서가 정함, 팀 확인 필요) · **미결정**.
 
 ## 1. 설계 원칙
@@ -20,7 +20,7 @@
 |---|---|---|
 | 사람 | Google로 처음 들어온 한 사람 | `profiles` |
 | 받은 데이터 | 서버가 바깥에서 한 번 읽은 값 | `mail_messages`(메일 원문), `market_readings`(시세·환율) |
-| 회원 입력 | 회원이 직접 넣은 기록 | `company_settings`, `customers`, `products`, `product_aliases`, `product_units`, `product_market_map`, `request_lines`(담당자가 고친 값) |
+| 회원 입력 | 회원이 직접 넣은 기록 | `company_settings`, `customers`, `products`, `product_aliases`, `product_units`, `product_market_map`, `request_lines`(담당자가 고친 값), `agreements`(담당자가 확인한 합의 사실) |
 | 우리 업무 자료 | 팀이 만든 가상 업무 자료 | `customers`, `products`(+ 별칭·단위), 주문(`orders`, `order_versions`, `order_items`) |
 | 요청 | 신청 한 건 | `requests`(주문 메일 한 통 = 요청 카드 한 건) |
 | 요청 기록 | 상태가 한 번 바뀐 일 | `request_events` |
@@ -51,6 +51,11 @@ erDiagram
   products ||--o{ product_units : "단위 환산"
   products ||--o{ product_market_map : "시세 연결"
   customers ||--o{ orders : "거래처"
+  customers ||--o{ agreements : "합의"
+  products |o--o{ agreements : "상품"
+  mail_messages ||--o{ agreements : "근거 메일"
+  profiles ||--o{ agreements : "기록한다"
+  agreements |o--o| agreements : "대체한다"
 ```
 
 `market_readings`와 `company_settings`는 다른 표와 외래 키로 잇지 않는다. `product_market_map`이 `(source, item_code)`로 시세를 가리킨다.
@@ -260,6 +265,27 @@ erDiagram
 | `status` | enum `pending` `approved` `sent` `failed` `rejected` | 승인 전에는 발송 0건(SC-007) |
 | `approved_by`, `approved_at` | FK, 시각 N | 발송 승인(일반) |
 | `sent_at`, `failure_reason` | 시각 N, text N | |
+
+### 4-9. 합의 사실 (회원 입력)
+**`agreements`** (**제안**, B-13, 담당자가 확인한 값만, 서버 함수로만 씀)
+
+| 칸 | 형 | 뜻 |
+|---|---|---|
+| `id` | uuid PK | |
+| `customer_id` | FK→`customers` | 합의한 거래처 |
+| `product_id` | FK→`products` N | 합의 대상 상품. 상품과 무관한 합의(납기 조건 등)는 null |
+| `kind` | enum `unit_price` `quantity` `delivery_date` `other` | 합의 종류 |
+| `value_number`, `value_date` | numeric N, date N | 단가·수량 / 납기. `other`가 아니면 둘 중 하나는 필수. 챗봇은 AI 요약문이 아니라 이 값으로 답한다(FR-030) |
+| `unit`, `currency` | text N | 단위, 통화 |
+| `summary` | text | 담당자가 쓴 한 줄 설명(비면 안 됨) |
+| `effective_from` | date N | 합의 효력 시작일 |
+| `state` | enum `current` `superseded` | 유효·**대체됨**(주문 버전과 같은 enum) |
+| `superseded_by` | FK→`agreements` N | 이 줄을 대체한 새 줄. `state = 'superseded'`일 때만 있음 |
+| `source_mail_id` | FK→`mail_messages` | **근거 메일**(필수). 챗봇 답의 링크 |
+| `request_id`, `evidence` | FK N, jsonb | 이어진 접수 건, 메일 안의 근거 위치 `{ source, location }` |
+| `recorded_by`, `created_at` | FK→`profiles`, 시각 | 확인한 담당자(AI·챗봇은 못 씀) |
+
+같은 `(거래처, 상품, 종류)`에서 유효한 줄은 하나뿐이다. 새 값을 저장하면 이전 유효 줄이 `superseded`가 되고 새 줄이 더해진다(`record_agreement`).
 
 ## 5. 이어지는 문서
 
