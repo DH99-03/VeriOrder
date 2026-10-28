@@ -7,8 +7,8 @@ import { GoogleSignIn } from "@/web/features/auth/GoogleSignIn";
 import { supabaseEnv } from "@/web/infra/supabase";
 import { signInAs } from "./actions";
 
-// 시연용 임시 버튼은 일반·관리자 둘만 둔다(경영 계정은 개발에서 직접 쿠키로 확인).
-const DEMO_ROLES: Role[] = ["general", "admin"];
+// 시연용 임시 버튼은 일반 하나만 둔다.
+const DEMO_ROLES: Role[] = ["general"];
 
 export const metadata = { title: "로그인" };
 
