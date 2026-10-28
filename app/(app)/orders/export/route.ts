@@ -1,5 +1,5 @@
 import { getRole } from "@/web/data/session";
-import { getOrders } from "@/web/data/mockOrders";
+import { loadOrders } from "@/web/data/ordersSource";
 import { canOpen } from "@/web/domain/access";
 import { ordersToCsv } from "@/web/domain/orders";
 
@@ -7,7 +7,7 @@ import { ordersToCsv } from "@/web/domain/orders";
 export async function GET() {
   const role = await getRole();
   if (!role || !canOpen(role, "/orders")) return new Response("권한이 없어요", { status: 403 });
-  return new Response(ordersToCsv(getOrders()), {
+  return new Response(ordersToCsv((await loadOrders()).orders), {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="orders.csv"' },
   });
 }

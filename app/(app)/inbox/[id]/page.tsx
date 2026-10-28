@@ -5,7 +5,7 @@ import { StageChip, StatusChip } from "@/web/components/Chips";
 import { Toast } from "@/web/components/Toast";
 import { loadInbox } from "@/web/data/inboxSource";
 import { loadReview } from "@/web/data/reviewSource";
-import { getOrders } from "@/web/data/mockOrders";
+import { loadOrders } from "@/web/data/ordersSource";
 import { formatReceivedAt, needsAttention, sortInbox } from "@/web/domain/inbox";
 import { REQUEST_STATUS_LABEL } from "@/web/domain/requestLabels";
 import { requireAccess } from "@/web/features/auth/guard";
@@ -44,7 +44,7 @@ export default async function Page({ params, searchParams }: PageProps<"/inbox/[
   const result = text(sp.result);
   const notice = NOTICES[result];
   const orderNo = text(sp.order);
-  const order = orderNo ? getOrders().find((o) => o.orderNo === orderNo) : undefined;
+  const order = orderNo ? (await loadOrders()).orders.find((o) => o.orderNo === orderNo) : undefined;
   const canDecide = item.status === "requested";
 
   const queue = sortInbox(items).filter((i) => needsAttention(i) && i.status === "requested");

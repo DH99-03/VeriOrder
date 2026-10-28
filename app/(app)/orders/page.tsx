@@ -1,7 +1,6 @@
 import { getCustomerInfo } from "@/web/data/mockCustomers";
-import { getInboxItems } from "@/web/data/mockInbox";
-import { getOrder, getOrders } from "@/web/data/mockOrders";
-import { getHistory } from "@/web/data/mockReview";
+import { Notice } from "@/web/components/Notice";
+import { loadOrder, loadOrderRequests, loadOrders } from "@/web/data/ordersSource";
 import { listOrders } from "@/web/domain/orders";
 import { requireAccess } from "@/web/features/auth/guard";
 import { PipelineBar } from "@/web/features/inbox/PipelineBar";
@@ -15,7 +14,7 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
   const { q, o, v } = await searchParams;
   const version = v === "new" || v === "revised" ? v : "all";
   const query = typeof q === "string" ? q.slice(0, 50) : "";
-  const allOrders = getOrders();
+  const { orders: allOrders, testData, error: loadError } = await loadOrders();
   const isRevised = (order: (typeof allOrders)[number]) => order.versions.length > 1;
   const orders = listOrders(allOrders, query).filter((order) => version === "all" || (version === "revised") === isRevised(order));
   const revisedCount = allOrders.filter(isRevised).length;
@@ -23,12 +22,9 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
   const customers = Object.fromEntries(
     allOrders.map((order) => [order.customerName, getCustomerInfo(order.customerName) ?? undefined]),
   );
-  const picked = typeof o === "string" ? getOrder(o) : undefined;
-  const inbox = getInboxItems();
-  const requests = (picked?.versions ?? []).map((v) => {
-    const exists = inbox.some((i) => i.id === v.fromRequestId);
-    return { requestId: v.fromRequestId, exists, history: exists ? getHistory(v.fromRequestId) : [] };
-  });
+  // 옆 창에 열 주문. 남의 주문이나 없는 id는 열리지 않는다(목록만 보인다).
+  const picked = typeof o === "string" ? (await loadOrder(o))?.order : undefined;
+  const requests = picked ? await loadOrderRequests(picked) : [];
   const keep = new URLSearchParams({ ...(query ? { q: query } : {}), ...(version !== "all" ? { v: version } : {}) });
   const closeHref = keep.size ? `/orders?${keep}` : "/orders";
   return (
@@ -39,7 +35,8 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
           ⤓ 엑셀·CSV 내보내기
         </a>
       </div>
-      <p className="muted">내가 접수한 메일로 등록된 주문이에요. 최근에 등록한 순서예요. 값이 바뀌면 이전 값은 지우지 않고 &ldquo;대체됨&rdquo;으로 남아요. (시험 자료)</p>
+      <p className="muted">내가 접수한 메일로 등록된 주문이에요. 최근에 등록한 순서예요. 값이 바뀌면 이전 값은 지우지 않고 &ldquo;대체됨&rdquo;으로 남아요.{testData && " (시험 자료)"}</p>
+      {loadError && <Notice text={loadError} />}
       <PipelineBar
         label="주문 이력"
         stages={[
