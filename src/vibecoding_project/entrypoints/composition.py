@@ -12,6 +12,7 @@ from vibecoding_project.domain.order_extraction import OrderTextModel
 from vibecoding_project.domain.workflow import WorkflowContext
 from vibecoding_project.entrypoints.auth import authenticate
 from vibecoding_project.entrypoints.http import HttpError, Setting
+from vibecoding_project.entrypoints.agreement import AgreementDependencies
 from vibecoding_project.entrypoints.decide import DecideDependencies
 from vibecoding_project.entrypoints.register import RegisterDependencies
 from vibecoding_project.entrypoints.upload import UploadDependencies
@@ -80,3 +81,12 @@ def register_dependencies(setting: Setting) -> RegisterDependencies:
     return RegisterDependencies(
         authenticate=_login_check(values, rest), context=lambda: build_workflow_context(rest, _NoModel(), "none"),
         now=lambda: datetime.now(timezone.utc), new_order_id=lambda: str(uuid4()), new_order_number=next_order_number(rest))
+
+
+def agreement_dependencies(setting: Setting) -> AgreementDependencies:
+    values = _required(setting, _DB_NAMES)
+    url, anon = values["NEXT_PUBLIC_SUPABASE_URL"], values["NEXT_PUBLIC_SUPABASE_ANON_KEY"]
+    service = SupabaseRw(url, values["SUPABASE_SERVICE_ROLE_KEY"])  # 로그인 확인(역할 읽기)에만 쓴다
+    return AgreementDependencies(
+        authenticate=_login_check(values, service),
+        as_caller=lambda caller: SupabaseRw(url, anon, user_jwt=caller.token))
