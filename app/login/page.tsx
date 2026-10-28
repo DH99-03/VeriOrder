@@ -1,12 +1,25 @@
 import { redirect } from "next/navigation";
 import { landingFor, ROLES, ROLE_LABEL } from "@/web/domain/access";
 import { isMobileClient } from "@/web/infra/device";
-import { getRole, isDevLoginEnabled } from "@/web/data/devSession";
+import { isDevLoginEnabled } from "@/web/data/devSession";
+import { getRole } from "@/web/data/session";
+import { GoogleSignIn } from "@/web/features/auth/GoogleSignIn";
+import { supabaseEnv } from "@/web/infra/supabase";
 import { signInAs } from "./actions";
 
 export const metadata = { title: "로그인" };
 
-export default async function LoginPage() {
+// 주소의 e= 값은 코드로만 받고, 화면에는 정해 둔 문구만 보인다(주소에 실린 글자를 그대로 보이지 않는다).
+const PROBLEMS: Record<string, string> = {
+  denied: "구글 로그인을 취소했어요. 다시 시도해 주세요.",
+  failed: "로그인을 마치지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+  off: "로그인이 아직 연결되지 않았어요. 관리자에게 문의하세요.",
+};
+
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const { e } = await searchParams;
+  const problem = typeof e === "string" ? PROBLEMS[e] : undefined;
+  const googleReady = supabaseEnv() !== null;
   const role = await getRole();
   if (role) redirect(landingFor(role, await isMobileClient()));
   return (
@@ -24,19 +37,24 @@ export default async function LoginPage() {
       </section>
       <section className="login">
         <h1>로그인</h1>
-        {isDevLoginEnabled() ? (
+        {problem && (
+          <p role="alert" className="notice notice-error">
+            {problem}
+          </p>
+        )}
+        {googleReady && <GoogleSignIn />}
+        {isDevLoginEnabled() && (
           <form action={signInAs}>
             <p className="chip chip-test">시험 자료 · 개발용 로그인</p>
-            <p className="muted">구글 로그인은 아직 연결하지 않았어요. 시험할 역할을 고르세요.</p>
+            <p className="muted">개발·시연용이에요. 실제 로그인은 위의 Google 로그인이에요. 시험할 역할을 고르세요.</p>
             {ROLES.map((r) => (
-              <button key={r} type="submit" name="role" value={r} className={r === "general" ? "button button-wide" : "button-quiet button-wide"}>
+              <button key={r} type="submit" name="role" value={r} className={r === "general" && !googleReady ? "button button-wide" : "button-quiet button-wide"}>
                 {ROLE_LABEL[r]}으로 들어가기
               </button>
             ))}
           </form>
-        ) : (
-          <p>로그인이 아직 연결되지 않았어요. 관리자에게 문의하세요.</p>
         )}
+        {!googleReady && !isDevLoginEnabled() && <p>로그인이 아직 연결되지 않았어요. 관리자에게 문의하세요.</p>}
       </section>
     </main>
   );
