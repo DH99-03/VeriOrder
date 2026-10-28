@@ -10,6 +10,7 @@ from vibecoding_project.adapters.supabase_request_repository import SupabaseRequ
 from vibecoding_project.adapters.supabase_rw import SupabaseRw
 from vibecoding_project.domain.intake import receive_mail
 from vibecoding_project.domain.mail import ParsedMail
+from vibecoding_project.domain.mail_triage import MailRejected
 from vibecoding_project.domain.request import IntakeRequest
 from vibecoding_project.domain.request_repository import RequestRepository
 
@@ -28,10 +29,11 @@ class PollResult:
     message: str = ""
     problems: tuple[str, ...] = field(default=())
     expired: bool = False  # 구글이 열쇠를 거부했다(연결을 다시 해야 함). 응답에는 싣지 않고 연결 상태 표시에만 쓴다
+    skipped: int = 0  # 광고·링크·개인정보로 제외한 메일 수. 저장하지 않았고 다음 호출에서 다시 읽어 다시 제외한다
 
     def as_dict(self) -> dict[str, Any]:
         return {"status": self.status, "checked_at": self.checked_at.isoformat(), "received": self.received,
-                "duplicates": self.duplicates, "failed": self.failed, "message": self.message,
+                "duplicates": self.duplicates, "failed": self.failed, "skipped": self.skipped, "message": self.message,
                 "problems": list(self.problems)}
 
 
@@ -62,7 +64,8 @@ def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, n
     except GmailError as error:
         return PollResult("failed", now, message=str(error))
     tagged = GmailTaggedRepository(repo)
-    received = duplicates = failed = 0
+    received = duplicates = failed = skipped = 0
+    skip_reasons: set[str] = set()
     problems: list[str] = []
     for ref in refs:
         if repo.find_by_message_id(ref.message_id) is not None:
@@ -71,15 +74,20 @@ def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, n
         try:
             result = receive_mail(source.fetch_raw(ref.gmail_id), tagged, now=now, new_id=new_id, parse=parse,  # type: ignore[arg-type]
                                  owner_id=owner_id)
+        except MailRejected as rejected:
+            skipped += 1
+            skip_reasons.update(rejected.reasons)
+            continue
         except (GmailError, MailParseError) as error:
             failed += 1
             if len(problems) < MAX_PROBLEMS:
                 problems.append(str(error))
             continue
         received, duplicates = received + (not result.duplicate), duplicates + result.duplicate
+    note = f" 제외 {skipped}통({', '.join(sorted(skip_reasons))})." if skipped else ""
     if received:
-        return PollResult("read", now, received, duplicates, failed, f"새 메일 {received}통을 접수했습니다.", tuple(problems))
-    return PollResult("empty", now, 0, duplicates, failed, "새 메일이 없습니다.", tuple(problems))
+        return PollResult("read", now, received, duplicates, failed, f"새 메일 {received}통을 접수했습니다.{note}", tuple(problems), skipped=skipped)
+    return PollResult("empty", now, 0, duplicates, failed, f"새 메일이 없습니다.{note}", tuple(problems), skipped=skipped)
 
 
 def run_poll(setting: Setting, *, source: GmailSource | None = None, repo: RequestRepository | None = None,

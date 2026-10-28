@@ -37,6 +37,23 @@ def parse_eml(raw: bytes) -> ParsedMail:
         in_reply_to=in_reply_to,
         attachments=tuple(_attachments(message)),
         mail_date=_mail_date(message),
+        is_bulk=_is_bulk(message),
+    )
+
+
+def _is_bulk(message: EmailMessage) -> bool:
+    """구독 취소·목록 머리글, 대량 발송 표시, 자동 발송, 스팸 표시가 있으면 사람이 보낸 주문이 아니다."""
+    precedence = str(message.get("Precedence", "")).strip().lower()
+    auto_submitted = str(message.get("Auto-Submitted", "")).strip().lower()
+    spam_flag = str(message.get("X-Spam-Flag", "")).strip().lower()
+    spam_status = str(message.get("X-Spam-Status", "")).strip().lower()
+    return (
+        message.get("List-Unsubscribe") is not None
+        or message.get("List-Id") is not None
+        or precedence in {"bulk", "list", "junk"}
+        or auto_submitted not in {"", "no"}
+        or spam_flag.startswith("yes")
+        or spam_status.startswith("yes")
     )
 
 
@@ -79,6 +96,11 @@ class _TextExtractor(HTMLParser):
             self._skipped += 1
         elif tag in _LINE_BREAK_TAGS:
             self.parts.append("\n")
+        elif tag == "a":
+            # 눈에 보이는 글자에 주소가 없어도 링크가 걸린 메일은 링크를 거르는 규칙이 알아야 한다(mailto는 제외)
+            for name, value in attrs:
+                if name == "href" and value and value.lower().startswith(("http://", "https://")):
+                    self.parts.append(f" {value} ")
 
     def handle_startendtag(self, tag: str, attrs: list) -> None:
         if tag in _LINE_BREAK_TAGS:  # <br/>는 닫는 태그가 없다

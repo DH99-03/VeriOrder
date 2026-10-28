@@ -84,12 +84,15 @@ def _summarize(results: list[PollResult], now: datetime) -> PollResult:
     received = sum(r.received for r in results)
     duplicates = sum(r.duplicates for r in results)
     failed = sum(r.failed for r in results)
+    skipped = sum(r.skipped for r in results)
     unread = [r for r in results if r.status == "failed"]
     problems = tuple(f"메일함 {i}: {text}" for i, r in enumerate(results, 1)
                      for text in ([r.message] if r.status == "failed" else list(r.problems)))[:MAX_PROBLEMS]
     if len(unread) == len(results):
         return PollResult("failed", now, 0, duplicates, failed, f"메일함 {len(results)}개를 모두 읽지 못했습니다.", problems)
-    note = f" 읽지 못한 메일함 {len(unread)}개가 있습니다." if unread else ""
+    note = (f" 읽지 못한 메일함 {len(unread)}개가 있습니다." if unread else "") + (f" 제외한 메일 {skipped}통." if skipped else "")
     if received:
-        return PollResult("read", now, received, duplicates, failed, f"메일함 {len(results)}개에서 새 메일 {received}통을 접수했습니다.{note}", problems)
-    return PollResult("empty", now, 0, duplicates, failed, f"메일함 {len(results)}개를 확인했고 새 메일이 없습니다.{note}", problems)
+        return PollResult("read", now, received, duplicates, failed, f"메일함 {len(results)}개에서 새 메일 {received}통을 접수했습니다.{note}",
+                          problems, skipped=skipped)
+    return PollResult("empty", now, 0, duplicates, failed, f"메일함 {len(results)}개를 확인했고 새 메일이 없습니다.{note}", problems,
+                      skipped=skipped)

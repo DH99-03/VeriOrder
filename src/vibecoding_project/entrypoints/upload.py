@@ -4,6 +4,7 @@ from datetime import datetime
 
 from vibecoding_project.adapters.eml_parser import MailParseError
 from vibecoding_project.domain.intake import ForeignMailError
+from vibecoding_project.domain.mail_triage import MailRejected
 from vibecoding_project.domain.roles import Role
 from vibecoding_project.domain.workflow import WorkflowContext, WorkflowResult, handle_incoming_mail
 from vibecoding_project.entrypoints.auth import Caller, require_role
@@ -42,6 +43,8 @@ def upload(request: HttpRequest, deps: UploadDependencies) -> HttpResponse:
         raise HttpError(422, str(error)) from error
     except ForeignMailError as error:
         raise HttpError(409, str(error)) from error
+    except MailRejected as error:
+        raise HttpError(422, str(error)) from error
     body = workflow_result_to_dict(result)
     if steps:  # 단계형 흐름일 때만: 단계 이름·시각·소요·요약(키·원문 없음)
         body["trace"] = [step.as_dict() for step in steps]

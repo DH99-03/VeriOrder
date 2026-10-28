@@ -158,7 +158,16 @@ class UploadTest(unittest.TestCase):
         self.assertIn("해결", response.body["error"])
         self.assertEqual(world.requests.all(), [])
 
-
+    def test_mail_with_a_link_or_personal_info_is_422_and_nothing_is_saved(self):
+        world = World()
+        raw = (b"From: a@sample-restaurant.example\nMessage-ID: <rej-1@sample-restaurant.example>\nSubject: s\n"
+               b"Content-Type: text/plain; charset=UTF-8\n\n" + "확인 https://example.test 인증번호 123456".encode())
+        response = post(world, body=raw)
+        self.assertEqual(response.status, 422)
+        self.assertIn("링크 포함", response.body["error"])
+        self.assertIn("해결", response.body["error"])
+        self.assertNotIn("123456", response.body["error"])
+        self.assertEqual(world.requests.all(), [])
 
 
 class CompositionTest(unittest.TestCase):
