@@ -15,7 +15,7 @@
 }
 
 .figures > div {
-  border: 1px solid var(--border);
+  border: 1px solid var(--grid);
   border-radius: 8px;
   padding: 0.4rem 0.6rem;
 }
