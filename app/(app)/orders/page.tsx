@@ -1,15 +1,25 @@
-import { getOrders } from "@/web/data/mockOrders";
+import { getInboxItems } from "@/web/data/mockInbox";
+import { getOrder, getOrders } from "@/web/data/mockOrders";
+import { getHistory } from "@/web/data/mockReview";
 import { listOrders } from "@/web/domain/orders";
 import { requireAccess } from "@/web/features/auth/guard";
 import { OrderList } from "@/web/features/orders/Orders";
+import { OrderPanel } from "@/web/features/orders/OrderPanel";
 
 export const metadata = { title: "주문" };
 
 export default async function Page({ searchParams }: PageProps<"/orders">) {
   await requireAccess("/orders");
-  const { q } = await searchParams;
+  const { q, o } = await searchParams;
   const query = typeof q === "string" ? q.slice(0, 50) : "";
   const orders = listOrders(getOrders(), query);
+  const picked = typeof o === "string" ? getOrder(o) : undefined;
+  const inbox = getInboxItems();
+  const requests = (picked?.versions ?? []).map((v) => {
+    const exists = inbox.some((i) => i.id === v.fromRequestId);
+    return { requestId: v.fromRequestId, exists, history: exists ? getHistory(v.fromRequestId) : [] };
+  });
+  const closeHref = query ? `/orders?${new URLSearchParams({ q: query })}` : "/orders";
   return (
     <section>
       <div className="actions" style={{ justifyContent: "space-between" }}>
@@ -23,7 +33,12 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
         <label htmlFor="order-search">주문 찾기 (주문번호·거래처·발주번호·품목)</label>
         <input id="order-search" name="q" defaultValue={query} />
       </form>
-      {query && orders.length === 0 ? <p className="empty">&ldquo;{query}&rdquo;에 맞는 주문이 없어요.</p> : <OrderList orders={orders} />}
+      <div className={picked ? "split" : undefined}>
+        <div>
+          {query && orders.length === 0 ? <p className="empty">&ldquo;{query}&rdquo;에 맞는 주문이 없어요.</p> : <OrderList orders={orders} selectedId={picked?.id} query={query} />}
+        </div>
+        {picked && <OrderPanel order={picked} requests={requests} closeHref={closeHref} />}
+      </div>
     </section>
   );
 }

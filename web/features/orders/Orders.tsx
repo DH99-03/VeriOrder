@@ -7,7 +7,7 @@ import { REQUEST_STATUS_LABEL } from "../../domain/requestLabels";
 import "./orders.css";
 
 // 접수함 목록과 같은 표 모양: 가로선만, 한 줄에 주문 하나. 줄 어디를 눌러도 상세로 간다(주문번호 링크가 줄 전체를 덮는다).
-export function OrderList({ orders }: { orders: Order[] }) {
+export function OrderList({ orders, selectedId, query }: { orders: Order[]; selectedId?: string; query?: string }) {
   if (orders.length === 0) return <p className="empty">아직 등록된 주문이 없습니다. 접수함에서 확인·승인하면 여기에 생깁니다.</p>;
   return (
     <div className="card order-card">
@@ -29,9 +29,9 @@ export function OrderList({ orders }: { orders: Order[] }) {
             const first = current?.items[0];
             const more = (current?.items.length ?? 0) - 1;
             return (
-              <tr key={order.id}>
+              <tr key={order.id} aria-selected={order.id === selectedId}>
                 <td data-label="주문번호">
-                  <Link href={`/orders/${encodeURIComponent(order.id)}`} className="row-link">
+                  <Link href={`/orders?${new URLSearchParams({ ...(query ? { q: query } : {}), o: order.id })}`} scroll={false} className="row-link">
                     {order.orderNo}
                   </Link>
                 </td>
