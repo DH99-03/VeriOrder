@@ -79,6 +79,23 @@ class ToleranceTest(unittest.TestCase):
         self.assertEqual(codes(check), {IssueCode.PRICE_OUT_OF_TOLERANCE})
 
 
+class ToleranceUnsetTest(unittest.TestCase):
+    """회사 설정의 허용 오차가 비어 있으면(미설정) 단가를 비교할 수 없다. 조용히 통과시키지 않는다."""
+
+    UNSET = CompanySettings(tolerance_pct=None)
+
+    def test_unset_tolerance_is_flagged_but_the_numbers_are_still_computed(self):
+        check = validate_line(line(10, "kg", 5000), PRODUCTS["P001"], self.UNSET, "KRW", None)
+        self.assertEqual(codes(check), {IssueCode.TOLERANCE_UNSET})
+        self.assertEqual((check.base_quantity, check.unit_price_per_base_krw), (D("10"), D("5000")))
+        self.assertFalse(check.ok)
+        self.assertIn("허용 오차", check.issues[0].message)
+
+    def test_nothing_to_flag_when_there_is_no_price_to_compare(self):
+        check = validate_line(line(10, "kg", None), PRODUCTS["P001"], self.UNSET, "KRW", None)
+        self.assertEqual(codes(check), {IssueCode.PRICE_MISSING})
+
+
 class MissingAndUnknownTest(unittest.TestCase):
     def test_missing_unit_is_flagged_not_filled(self):
         check = validate_line(line(10, None, None), PRODUCTS["P001"], SETTINGS, "KRW", None)
