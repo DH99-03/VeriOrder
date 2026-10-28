@@ -1,0 +1,93 @@
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timezone
+from typing import Any
+from uuid import uuid4
+
+from vibecoding_project.adapters.eml_parser import MailParseError, parse_eml
+from vibecoding_project.adapters.gmail_source import GmailCredentials, GmailError, GmailSource
+from vibecoding_project.adapters.supabase_request_repository import SupabaseRequestRepository
+from vibecoding_project.adapters.supabase_rw import SupabaseRw
+from vibecoding_project.domain.intake import receive_mail
+from vibecoding_project.domain.mail import ParsedMail
+from vibecoding_project.domain.request import IntakeRequest
+from vibecoding_project.domain.request_repository import RequestRepository
+
+Setting = Callable[[str], str | None]
+MAX_PROBLEMS = 5  # 응답이 길어지지 않게, 읽지 못한 메일의 이유는 앞의 몇 개만 남긴다
+
+
+@dataclass(frozen=True)
+class PollResult:
+    """읽음(새 접수 건 있음) / 내용 없음(새 메일 없음) / 못 읽음(Gmail을 읽지 못함)을 받은 시각과 함께 돌려준다(FR-034)."""
+    status: str
+    checked_at: datetime
+    received: int = 0
+    duplicates: int = 0
+    failed: int = 0
+    message: str = ""
+    problems: tuple[str, ...] = field(default=())
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"status": self.status, "checked_at": self.checked_at.isoformat(), "received": self.received,
+                "duplicates": self.duplicates, "failed": self.failed, "message": self.message,
+                "problems": list(self.problems)}
+
+
+class GmailTaggedRepository:
+    """접수할 때 출처를 'gmail'로 바꿔 저장한다. 접수 흐름(receive_mail)이 출처를 모르므로 저장소 앞에서 붙인다."""
+
+    def __init__(self, inner: RequestRepository) -> None:
+        self._inner = inner
+
+    def add(self, request: IntakeRequest, *, at: datetime) -> None:
+        self._inner.add(replace(request, source="gmail"), at=at)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
+
+
+def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, new_id: Callable[[], str] = lambda: str(uuid4()),
+               parse: Callable[[bytes], ParsedMail] = parse_eml, limit: int = 25) -> PollResult:
+    """받은편지함의 최근 메일 중 아직 접수하지 않은 것을 접수한다. 새 메일 감지 기준을 따로 저장하지 않는다.
+
+    같은 Message-ID는 다시 접수하지 않으므로(receive_mail) 중간에 끊겼다가 다시 불러도 같은 결과로 수렴한다.
+    메일 한 통을 읽지 못해도 나머지는 계속한다. Gmail 자체를 읽지 못하면 아무것도 접수하지 않고 '못 읽음'이다.
+    """
+    try:
+        refs = source.recent_refs(limit)
+    except GmailError as error:
+        return PollResult("failed", now, message=str(error))
+    tagged = GmailTaggedRepository(repo)
+    received = duplicates = failed = 0
+    problems: list[str] = []
+    for ref in refs:
+        if repo.find_by_message_id(ref.message_id) is not None:
+            duplicates += 1
+            continue
+        try:
+            result = receive_mail(source.fetch_raw(ref.gmail_id), tagged, now=now, new_id=new_id, parse=parse)  # type: ignore[arg-type]
+        except (GmailError, MailParseError) as error:
+            failed += 1
+            if len(problems) < MAX_PROBLEMS:
+                problems.append(str(error))
+            continue
+        received, duplicates = received + (not result.duplicate), duplicates + result.duplicate
+    if received:
+        return PollResult("read", now, received, duplicates, failed, f"새 메일 {received}통을 접수했습니다.", tuple(problems))
+    return PollResult("empty", now, 0, duplicates, failed, "새 메일이 없습니다.", tuple(problems))
+
+
+def run_poll(setting: Setting, *, source: GmailSource | None = None, repo: RequestRepository | None = None,
+             now: datetime | None = None) -> PollResult:
+    """Vercel 함수와 로컬이 같이 쓰는 한 번의 수신. 설정이 없으면 RuntimeError(원인에 값이 들어가지 않는다)."""
+    if repo is None:
+        url, secret = setting("NEXT_PUBLIC_SUPABASE_URL"), setting("SUPABASE_SERVICE_ROLE_KEY")
+        if not url or not secret:
+            raise RuntimeError("Supabase 주소와 서버 키 설정이 없습니다.")
+        repo = SupabaseRequestRepository(SupabaseRw(url, secret))
+    try:
+        source = source or GmailSource(GmailCredentials.from_setting(setting))
+    except GmailError as error:
+        return PollResult("failed", now or datetime.now(timezone.utc), message=str(error))
+    return poll_inbox(source, repo, now=now or datetime.now(timezone.utc))
