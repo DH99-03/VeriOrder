@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { addVersion, currentVersion, diffVersions, type Order, type OrderItemView } from "./orders.ts";
+
+const item = (productName: string, quantity: string, unitPrice: string | null = "1,200"): OrderItemView => ({
+  productName,
+  quantity,
+  unit: "박스",
+  unitPrice,
+});
+const order: Order = {
+  id: "o1",
+  orderNo: "ORD-1",
+  customerName: "가상식당",
+  poNumber: null,
+  versions: [{ version: 1, state: "current", createdAt: "2026-10-28T00:00:00.000Z", fromRequestId: "r1", items: [item("양파", "2")] }],
+};
+
+test("새 버전을 더하면 이전 버전은 지워지지 않고 대체됨으로 남는다", () => {
+  const next = addVersion(order, [item("양파", "3")], { createdAt: "2026-10-28T01:00:00.000Z", fromRequestId: "r2" });
+  assert.deepEqual(next.versions.map((v) => [v.version, v.state]), [[1, "superseded"], [2, "current"]]);
+  assert.equal(next.versions[0].items[0].quantity, "2");
+  assert.equal(currentVersion(next)?.version, 2);
+});
+
+test("버전 비교는 바뀐 칸만 보여 준다", () => {
+  assert.deepEqual(diffVersions([item("양파", "2")], [item("양파", "3")]), [
+    { productName: "양파", field: "quantity", before: "2", after: "3" },
+  ]);
+  assert.deepEqual(diffVersions([item("양파", "2")], [item("양파", "2")]), []);
+});
+
+test("새 품목과 빠진 품목도 변경으로 보인다", () => {
+  const changes = diffVersions([item("양파", "2")], [item("대파", "1")]);
+  assert.deepEqual(changes.map((c) => [c.productName, c.before, c.after]), [
+    ["대파", null, "1"],
+    ["양파", "2", null],
+  ]);
+});

@@ -1,0 +1,107 @@
+import Link from "next/link";
+import { formatReceivedAt, } from "../../domain/inbox";
+import { currentVersion, diffVersions, type Order } from "../../domain/orders";
+import { FIELD_LABEL } from "../../domain/review";
+import type { HistoryEvent } from "../../data/mockReview";
+import { REQUEST_STATUS_LABEL } from "../../domain/requestLabels";
+import "./orders.css";
+
+export function OrderList({ orders }: { orders: Order[] }) {
+  if (orders.length === 0) return <p className="empty">아직 등록된 주문이 없습니다. 접수함에서 확인·승인하면 여기에 생깁니다.</p>;
+  return (
+    <ul className="order-list" aria-label="내 주문">
+      {orders.map((order) => {
+        const current = currentVersion(order);
+        return (
+          <li key={order.id} className="panel">
+            <Link href={`/orders/${encodeURIComponent(order.id)}`} className="touch-link">
+              <strong>{order.orderNo}</strong>
+            </Link>
+            <p>
+              {order.customerName} · {order.poNumber ?? "발주번호 없음"}
+            </p>
+            <p className="muted">
+              <span className="chip chip-status">현재 버전 {current?.version}</span> 전체 {order.versions.length}개 버전 · 품목 {current?.items.length ?? 0}개 ·
+              최근 등록 {current ? formatReceivedAt(current.createdAt) : "-"}
+            </p>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+type RequestLink = { requestId: string; exists: boolean; history: HistoryEvent[] };
+
+// 버전마다 값, 만든 접수 건, 앞 버전과 달라진 곳을 보인다. 이전 버전은 지우지 않고 "대체됨"으로 남는다(FR-014).
+export function OrderDetail({ order, requests }: { order: Order; requests: RequestLink[] }) {
+  const versions = [...order.versions].sort((a, b) => b.version - a.version);
+  return (
+    <div>
+      <section aria-labelledby="versions-title">
+        <h2 id="versions-title">버전</h2>
+        {versions.map((version) => {
+          const prior = order.versions.find((v) => v.version === version.version - 1);
+          const changes = prior ? diffVersions(prior.items, version.items) : [];
+          const request = requests.find((r) => r.requestId === version.fromRequestId);
+          return (
+            <article key={version.version} className="panel version">
+              <h3>
+                버전 {version.version}{" "}
+                <span className={version.state === "current" ? "chip chip-status" : "chip"}>
+                  {version.state === "current" ? "현재" : "대체됨"}
+                </span>
+              </h3>
+              <p className="muted">
+                등록 {formatReceivedAt(version.createdAt)} · 접수 건{" "}
+                {request?.exists ? <Link href={`/inbox/${encodeURIComponent(version.fromRequestId)}`}>{version.fromRequestId}</Link> : `${version.fromRequestId} (시험 자료에 없음)`}
+              </p>
+              <ul className="items">
+                {version.items.map((item) => (
+                  <li key={item.productName}>
+                    <strong>{item.productName}</strong> · {item.quantity} {item.unit} · 단가 {item.unitPrice ?? "없음"}
+                  </li>
+                ))}
+              </ul>
+              {changes.length > 0 && (
+                <>
+                  <p>
+                    <strong>이전 버전(버전 {version.version - 1})과 달라진 곳</strong>
+                  </p>
+                  <ul>
+                    {changes.map((c) => (
+                      <li key={`${c.productName}-${c.field}`}>
+                        {c.productName} · {FIELD_LABEL[c.field]}: <del>{c.before ?? "없음"}</del> → <ins>{c.after ?? "없음"}</ins>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </article>
+          );
+        })}
+      </section>
+
+      <section aria-labelledby="history-title" className="panel">
+        <h2 id="history-title">요청 기록 <span className="muted">(추가만 되고 고칠 수 없습니다)</span></h2>
+        {requests.every((r) => r.history.length === 0) ? (
+          <p className="muted">연결된 요청 기록이 없습니다.</p>
+        ) : (
+          requests.map((r) => (
+            <div key={r.requestId}>
+              <p><strong>접수 건 {r.requestId}</strong></p>
+              <ol>
+                {r.history.map((e, i) => (
+                  <li key={i}>
+                    <span className="muted">{formatReceivedAt(e.at)}</span> · {e.from ? `${REQUEST_STATUS_LABEL[e.from]} → ` : ""}
+                    <strong>{REQUEST_STATUS_LABEL[e.to]}</strong> · {e.actor} · {e.note}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))
+        )}
+      </section>
+    </div>
+  );
+}
