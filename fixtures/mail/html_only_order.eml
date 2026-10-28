@@ -1,0 +1,25 @@
+From: 가상식당 구매팀 <purchase@sample-restaurant.example>
+To: order@sample-supplier.example
+Subject: 6월 1주차 주문 부탁드립니다
+Date: Mon, 01 Jun 2026 09:10:00 +0900
+Message-ID: <html-only-0001@sample-restaurant.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<html>
+<head>
+<title>주문</title>
+<style>td { padding: 4px; } .sig { color: #888; }</style>
+<script>var tracking = "이 글자는 본문이 아니다";</script>
+</head>
+<body>
+<p>안녕하세요, 가상식당 구매팀입니다.<br>아래와 같이 주문 드립니다. (시험용 가상 자료)</p>
+<table>
+<tr><th>품명</th><th>수량</th><th>단위</th></tr>
+<tr><td>양파</td><td>50kg</td><td>2박스</td></tr>
+<tr><td>대파</td><td>10kg</td><td>3박스</td></tr>
+</table>
+<div>희망 납기: 2026-06-04 &amp; 납품지: 가상식당 본점</div>
+<p class="sig">가상식당 구매팀 드림</p>
+</body>
+</html>

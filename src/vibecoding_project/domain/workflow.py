@@ -10,6 +10,7 @@ from datetime import datetime
 from vibecoding_project.domain.amendment import Judgement, Verdict, judge_incoming
 from vibecoding_project.domain.catalog import Catalog, CompanySettings, Product
 from vibecoding_project.domain.intake import receive_mail
+from vibecoding_project.domain.mail_triage import trusted_senders
 from vibecoding_project.domain.mail import Attachment, ParsedMail
 from vibecoding_project.domain.matching import CustomerMatch, identify_customer, match_product
 from vibecoding_project.domain.normalize import NormalizedOrder
@@ -71,7 +72,8 @@ def handle_incoming_mail(ctx: WorkflowContext, raw_eml: bytes, *, now: datetime,
 
     같은 Message-ID가 이미 처리되었으면 다시 처리하지 않는다. 접수만 되고 처리되지 않은 요청
     (분류됨에서 멈춤)은 이어서 처리한다. 판정이 신규일 때만 질문 초안을 대기함에 올린다."""
-    intake = receive_mail(raw_eml, ctx.requests, now=now, new_id=ctx.new_request_id, parse=ctx.parse, owner_id=owner_id)
+    intake = receive_mail(raw_eml, ctx.requests, now=now, new_id=ctx.new_request_id, parse=ctx.parse, owner_id=owner_id,
+                          trusted_senders=trusted_senders(ctx.catalog.customers))
     request = intake.request
     if intake.duplicate and request.ai_stage is not AiStage.CLASSIFIED:
         return WorkflowResult(request, True, intake.notice, None, None, (), (), None, None, ())

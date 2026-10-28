@@ -158,7 +158,27 @@ class UploadTest(unittest.TestCase):
         self.assertIn("해결", response.body["error"])
         self.assertEqual(world.requests.all(), [])
 
+    def test_mail_with_a_link_or_personal_info_is_422_and_nothing_is_saved(self):
+        world = World()
+        raw = (b"From: a@sample-restaurant.example\nMessage-ID: <rej-1@sample-restaurant.example>\nSubject: s\n"
+               b"Content-Type: text/plain; charset=UTF-8\n\n" + "확인 https://example.test 인증번호 123456".encode())
+        response = post(world, body=raw)
+        self.assertEqual(response.status, 422)
+        self.assertIn("링크 포함", response.body["error"])
+        self.assertIn("해결", response.body["error"])
+        self.assertNotIn("123456", response.body["error"])
+        self.assertEqual(world.requests.all(), [])
 
+    def test_a_registered_customer_may_sign_with_its_own_homepage_but_others_may_not(self):
+        world = World()
+        accepted = post(world, body=eml("signature_link_order.eml"))  # 보낸 사람이 등록 거래처 C001, 링크는 그 회사 홈페이지
+        self.assertEqual(accepted.status, 200)
+        self.assertEqual(len(world.requests.all()), 1)
+        stranger = (b"From: stranger@gasang-sikdang.example\nMessage-ID: <sig-2@gasang-sikdang.example>\nSubject: s\n"
+                    b"Content-Type: text/plain; charset=UTF-8\n\nwww.gasang-sikdang.example")
+        refused = post(World(), body=stranger)  # 같은 회사 도메인이어도 등록된 주소가 아니면 링크는 제외한다
+        self.assertEqual(refused.status, 422)
+        self.assertIn("링크 포함", refused.body["error"])
 
 
 class CompositionTest(unittest.TestCase):

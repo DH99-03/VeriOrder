@@ -18,3 +18,4 @@ class ParsedMail:
     in_reply_to: str | None
     attachments: tuple[Attachment, ...]
     mail_date: datetime | None = None
+    is_bulk: bool = False  # 대량·자동 발송 머리글(구독 취소, 대량 발송, 스팸 표시)이 있는 메일

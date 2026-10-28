@@ -58,6 +58,15 @@ def poll(inboxes, rows, setting=None, repo=None):
     return result, repo, connections
 
 
+def poll_signed(trusted):
+    FakeSource.queries = []
+    repo = MemoryRequestRepository()
+    result = run_poll_all(BASE.get, repo=repo, connections=FakeConnections([connection("T1", "user-1")]), now=NOW,
+                          source_factory=lambda credentials: FakeSource(credentials, {"T1": ["signature_link_order.eml"]}),
+                          trusted_senders=trusted)
+    return result, repo
+
+
 def connection(token, owner, cid=None):
     return MailConnection(cid or f"c-{token}", owner, f"{owner}@x.test", token)
 
@@ -71,6 +80,15 @@ class RunPollAllTest(unittest.TestCase):
         self.assertEqual(repo.find_by_message_id(message_id_of("flow_normal.eml")).owner_id, "user-2")
         self.assertEqual(FakeSource.queries, [("T1", LABELED_QUERY), ("T2", LABELED_QUERY)])
         self.assertEqual(connections.marks, [("c-T1", "connected"), ("c-T2", "connected")])
+
+    def test_신뢰_목록을_수신_작업이_메일_거르기까지_넘긴다(self):
+        # 서명에 자기 홈페이지가 있는 등록 거래처 메일: 신뢰 목록이 있으면 접수, 없으면 링크 때문에 제외
+        accepted, repo = poll_signed(frozenset({"order@gasang-sikdang.example"}))
+        self.assertEqual((accepted.received, accepted.skipped), (1, 0))
+        self.assertIsNotNone(repo.find_by_message_id(message_id_of("signature_link_order.eml")))
+        refused, repo = poll_signed(frozenset())
+        self.assertEqual((refused.received, refused.skipped), (0, 1))
+        self.assertIsNone(repo.find_by_message_id(message_id_of("signature_link_order.eml")))
 
     def test_구글이_열쇠를_거부한_연결만_만료로_표시하고_나머지는_계속_읽는다(self):
         result, repo, connections = poll({"T1": GmailAuthError("거부"), "T2": ["order_normal.eml"]},

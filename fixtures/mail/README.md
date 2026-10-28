@@ -10,6 +10,8 @@ PRD 첫 버전의 **네 상황**을 가상 메일 `.eml`로 둔다. 실제 거�
 | 누락 | `order_missing.eml` | 빠진 값이 비어 있는 채 등록되지 않고 "확인 필요"로 표시된다 |
 | 수정 | `order_revised.eml` | 이전 값이 지워지지 않고 "대체됨"으로 남는다 |
 | 중복 | `order_duplicate.eml` | 같은 주문이 두 번 등록되지 않는다 |
+| HTML 전용 | `html_only_order.eml` | 평문 없이 HTML만 있는 메일(표, 줄바꿈, 스타일, 스크립트)의 본문이 글자로 읽히고 표의 한 줄이 한 줄로 남는다. 실제 메일 프로그램은 HTML만 보내는 경우가 많다 |
+| 서명에 홈페이지 | `signature_link_order.eml` | 등록 거래처(`order@gasang-sikdang.example`)가 서명에 자기 홈페이지(`www.gasang-sikdang.example`)를 넣은 정상 주문은 링크 때문에 제외되지 않는다. 등록되지 않은 보낸 사람이면 제외된다 |
 
 파일 이름은 `[확인 필요]`다(지금은 위 표의 이름 그대로 씀). 정해지면 `docs/test-data.md`에 같은 이름으로 적는다.
 
