@@ -4,7 +4,7 @@ from uuid import uuid4
 from vibecoding_project.adapters.attachment_reader import read_attachment
 from vibecoding_project.adapters.eml_parser import parse_eml
 from vibecoding_project.adapters.supabase_catalog import load_catalog_from_db, load_settings_from_db
-from vibecoding_project.adapters.supabase_order_repository import SupabaseOrderRepository
+from vibecoding_project.adapters.supabase_order_repository import SupabaseOrderRepository, next_order_number
 from vibecoding_project.adapters.supabase_outbound_repository import SupabaseOutboundRepository
 from vibecoding_project.adapters.supabase_request_repository import SupabaseRequestRepository
 from vibecoding_project.adapters.supabase_rw import SupabaseRw
@@ -12,9 +12,32 @@ from vibecoding_project.domain.order_extraction import OrderTextModel
 from vibecoding_project.domain.workflow import WorkflowContext
 from vibecoding_project.entrypoints.auth import authenticate
 from vibecoding_project.entrypoints.http import HttpError, Setting
+from vibecoding_project.entrypoints.decide import DecideDependencies
+from vibecoding_project.entrypoints.register import RegisterDependencies
 from vibecoding_project.entrypoints.upload import UploadDependencies
 
-_NAMES = ("NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "LLM_API_KEY", "LLM_MODEL")
+_DB_NAMES = ("NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY")
+_NAMES = (*_DB_NAMES, "LLM_API_KEY", "LLM_MODEL")
+
+
+class _NoModel:
+    """승인·등록은 추출 모델을 쓰지 않는다. 실수로 부르면 곧바로 알리게 한다."""
+
+    def extract(self, sources):
+        raise RuntimeError("이 서버 함수는 추출 모델을 쓰지 않습니다")
+
+
+def _required(setting: Setting, names: tuple[str, ...]) -> dict[str, str]:
+    values = {name: setting(name) for name in names}
+    missing = [name for name, value in values.items() if not value]
+    if missing:  # 이름만 알린다(값은 비밀)
+        raise HttpError(500, f"서버 설정이 빠졌습니다. 원인: 환경변수 {', '.join(missing)}이(가) 없습니다. 해결: 배포 환경변수에 넣어 주세요.")
+    return values
+
+
+def _login_check(values: dict[str, str], rest: SupabaseRw):
+    return lambda header: authenticate(header, url=values["NEXT_PUBLIC_SUPABASE_URL"],
+                                       anon_key=values["NEXT_PUBLIC_SUPABASE_ANON_KEY"], rest=rest)
 
 
 def build_workflow_context(rest: SupabaseRw, model: OrderTextModel, model_name: str) -> WorkflowContext:
@@ -27,10 +50,7 @@ def build_workflow_context(rest: SupabaseRw, model: OrderTextModel, model_name: 
 
 
 def upload_dependencies(setting: Setting) -> UploadDependencies:
-    values = {name: setting(name) for name in _NAMES}
-    missing = [name for name, value in values.items() if not value]
-    if missing:  # 이름만 알린다(값은 비밀)
-        raise HttpError(500, f"서버 설정이 빠졌습니다. 원인: 환경변수 {', '.join(missing)}이(가) 없습니다. 해결: 배포 환경변수에 넣어 주세요.")
+    values = _required(setting, _NAMES)
     rest = SupabaseRw(values["NEXT_PUBLIC_SUPABASE_URL"], values["SUPABASE_SERVICE_ROLE_KEY"])
 
     def context() -> WorkflowContext:
@@ -41,7 +61,22 @@ def upload_dependencies(setting: Setting) -> UploadDependencies:
         model = AnthropicOrderModel(anthropic.Anthropic(api_key=values["LLM_API_KEY"]), values["LLM_MODEL"])
         return build_workflow_context(rest, model, values["LLM_MODEL"])
 
-    return UploadDependencies(
-        authenticate=lambda header: authenticate(header, url=values["NEXT_PUBLIC_SUPABASE_URL"],
-                                                 anon_key=values["NEXT_PUBLIC_SUPABASE_ANON_KEY"], rest=rest),
-        context=context, now=lambda: datetime.now(timezone.utc))
+    return UploadDependencies(_login_check(values, rest), context, lambda: datetime.now(timezone.utc))
+
+
+def decide_dependencies(setting: Setting) -> DecideDependencies:
+    values = _required(setting, _DB_NAMES)
+    url, anon = values["NEXT_PUBLIC_SUPABASE_URL"], values["NEXT_PUBLIC_SUPABASE_ANON_KEY"]
+    rest = SupabaseRw(url, values["SUPABASE_SERVICE_ROLE_KEY"])
+    return DecideDependencies(
+        authenticate=_login_check(values, rest), read=SupabaseRequestRepository(rest),
+        as_caller=lambda caller: SupabaseRequestRepository(SupabaseRw(url, anon, user_jwt=caller.token)),
+        now=lambda: datetime.now(timezone.utc))
+
+
+def register_dependencies(setting: Setting) -> RegisterDependencies:
+    values = _required(setting, _DB_NAMES)
+    rest = SupabaseRw(values["NEXT_PUBLIC_SUPABASE_URL"], values["SUPABASE_SERVICE_ROLE_KEY"])
+    return RegisterDependencies(
+        authenticate=_login_check(values, rest), context=lambda: build_workflow_context(rest, _NoModel(), "none"),
+        now=lambda: datetime.now(timezone.utc), new_order_id=lambda: str(uuid4()), new_order_number=next_order_number(rest))

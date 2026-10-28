@@ -20,16 +20,33 @@ def _line(line, product, check) -> dict:
     }
 
 
+def request_to_dict(request) -> dict:
+    return {
+        "request_id": request.request_id, "message_id": request.message_id, "sender_address": request.sender_address,
+        "subject": request.subject, "accepted_at": request.accepted_at.isoformat(),
+        "status": request.status.value, "status_label": request.status.label,
+        "ai_stage": request.ai_stage.value, "ai_stage_label": request.ai_stage.label, "order_number": request.order_number,
+    }
+
+
+def order_to_screen_dict(order) -> dict:
+    version = order.current_version
+    header = version.header
+    return {
+        "order_id": order.order_id, "order_number": order.order_number, "version": version.version,
+        "header": {"po_number": header.po_number, "ship_to": header.ship_to, "desired_date": _text(header.desired_date),
+                   "currency": header.currency},
+        "items": [{"product_id": i.product_id, "quantity": str(i.quantity), "unit": i.unit, "base_quantity": str(i.base_quantity),
+                   "unit_price": _text(i.unit_price), "unit_price_krw": _text(i.unit_price_krw), "fx_rate": _text(i.fx_rate),
+                   "fx_as_of": _text(i.fx_as_of), "checks": dict(i.checks)} for i in version.items],
+    }
+
+
 def workflow_result_to_dict(result: WorkflowResult) -> dict:
     """확인 화면이 읽을 JSON. 숫자와 날짜는 문자열로 보낸다(소수 정밀도 보존)."""
     request, order, customer, judgement, draft = result.request, result.normalized, result.customer, result.judgement, result.draft
     return {
-        "request": {
-            "request_id": request.request_id, "message_id": request.message_id, "sender_address": request.sender_address,
-            "subject": request.subject, "accepted_at": request.accepted_at.isoformat(),
-            "status": request.status.value, "status_label": request.status.label,
-            "ai_stage": request.ai_stage.value, "ai_stage_label": request.ai_stage.label, "order_number": request.order_number,
-        },
+        "request": request_to_dict(request),
         "duplicate": result.duplicate, "notice": result.notice,
         "customer": None if customer is None else {
             "status": customer.status, "id": customer.customer and customer.customer.id,
