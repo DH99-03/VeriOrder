@@ -2,7 +2,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from vibecoding_project.adapters.gmail_poll_all import CONNECTED_QUERY, run_poll_all
+from vibecoding_project.adapters.gmail_poll_all import LABELED_QUERY, run_poll_all
 from vibecoding_project.adapters.gmail_source import GmailAuthError, GmailError, MessageRef
 from vibecoding_project.adapters.memory_request_repository import MemoryRequestRepository
 from vibecoding_project.adapters.supabase_mail_connections import MailConnection, SupabaseMailConnections
@@ -69,7 +69,7 @@ class RunPollAllTest(unittest.TestCase):
         self.assertEqual((result.status, result.received), ("read", 2))
         self.assertEqual(repo.find_by_message_id(message_id_of("order_normal.eml")).owner_id, "user-1")
         self.assertEqual(repo.find_by_message_id(message_id_of("flow_normal.eml")).owner_id, "user-2")
-        self.assertEqual(FakeSource.queries, [("T1", CONNECTED_QUERY), ("T2", CONNECTED_QUERY)])
+        self.assertEqual(FakeSource.queries, [("T1", LABELED_QUERY), ("T2", LABELED_QUERY)])
         self.assertEqual(connections.marks, [("c-T1", "connected"), ("c-T2", "connected")])
 
     def test_구글이_열쇠를_거부한_연결만_만료로_표시하고_나머지는_계속_읽는다(self):
@@ -94,12 +94,13 @@ class RunPollAllTest(unittest.TestCase):
         result, _, _ = poll({}, [])
         self.assertEqual((result.status, result.message), ("empty", "연결된 메일함이 없습니다."))
 
-    def test_환경변수_메일함도_함께_읽고_검색어를_바꾸지_않는다(self):
+    def test_환경변수_메일함도_함께_읽고_라벨_검색어로만_읽는다(self):
+        # 시연용이어도 실제 계정이라 라벨 없이 받은편지함 전체를 읽으면 개인 메일이 접수된다
         env = {"GMAIL_CLIENT_ID": "d-id", "GMAIL_CLIENT_SECRET": "d-secret", "GMAIL_REFRESH_TOKEN": "ENV", "GMAIL_OWNER_PROFILE_ID": "demo-owner"}
         result, repo, _ = poll({"T1": ["order_normal.eml"], "ENV": ["flow_normal.eml"]}, [connection("T1", "user-1")], env)
         self.assertEqual(result.received, 2)
         self.assertEqual(repo.find_by_message_id(message_id_of("flow_normal.eml")).owner_id, "demo-owner")
-        self.assertEqual(FakeSource.queries[1], ("ENV", "default"))
+        self.assertEqual(FakeSource.queries[1], ("ENV", LABELED_QUERY))
 
     def test_환경변수_메일함에_담당자가_없으면_그_메일함만_못_읽음이다(self):
         env = {"GMAIL_CLIENT_ID": "i", "GMAIL_CLIENT_SECRET": "s", "GMAIL_REFRESH_TOKEN": "ENV"}
