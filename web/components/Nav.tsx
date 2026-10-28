@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type Item = { path: string; label: string };
+type Item = { path: string; label: string; badge?: number };
 
 export function Nav({ items }: { items: Item[] }) {
   const pathname = usePathname();
@@ -14,6 +14,11 @@ export function Nav({ items }: { items: Item[] }) {
         return (
           <Link key={item.path} href={item.path} aria-current={current ? "page" : undefined}>
             {item.label}
+            {item.badge !== undefined && item.badge > 0 && (
+              <span className="badge-count" aria-label={`대기 ${item.badge}건`}>
+                {item.badge}
+              </span>
+            )}
           </Link>
         );
       })}

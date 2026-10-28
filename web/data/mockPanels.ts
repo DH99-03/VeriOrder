@@ -43,6 +43,26 @@ export const getOutbox = (): OutboundMail[] => (store.__outbound ??= seedOutboun
 
 const replace = (updated: OutboundMail) => void (store.__outbound = getOutbox().map((m) => (m.id === updated.id ? updated : m)));
 
+// 접수 건에서 만든 질문 메일 초안을 승인 대기함에 올린다. 받는 사람은 가상 주소이고 작성자는 AI 초안이다(승인 전에는 발송되지 않는다).
+export function addDraft(requestId: string, subject: string, body: string): string {
+  const id = `out-${crypto.randomUUID().slice(0, 8)}`;
+  const draft: OutboundMail = {
+    id,
+    requestId,
+    toAddress: "purchase@sample-restaurant.example",
+    subject,
+    body,
+    createdBy: "ai",
+    status: "pending",
+    createdAt: new Date().toISOString(),
+    decidedAt: null,
+    sentAt: null,
+    rejectReason: null,
+  };
+  store.__outbound = [draft, ...getOutbox()];
+  return id;
+}
+
 // 승인하면 곧바로 보낸 것으로 처리한다(가짜 발송기, 실제 메일은 나가지 않는다).
 export function approveDraft(id: string): string | null {
   const mail = getOutbox().find((m) => m.id === id);

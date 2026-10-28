@@ -14,6 +14,10 @@ export type InboxItem = {
   stage: AiStage;
   receivedAt: string; // 접수한 시각(ISO)
   source: "upload" | "gmail";
+  // 아래 셋은 AI가 읽은 뒤에 생기는 값이다. 사람이 확인하기 전 값이라 화면에 "추출값(미확인)"으로 보인다.
+  line: { product: string | null; quantity: string | null; unit: string | null; more: number } | null;
+  judgement: { kind: "new" | "revision" | "duplicate"; basis: string; low: boolean } | null;
+  reason: string | null; // "확인 필요"인 이유(예: 단위 누락)
 };
 
 export type ParsedMail = { messageId: string; sender: string; subject: string; format: MailFormat };
@@ -40,6 +44,36 @@ export function summarize(items: readonly InboxItem[], now: Date) {
     needsReview: items.filter((i) => needsAttention(i) && i.status === "requested").length,
     pendingApproval: items.filter((i) => i.status === "requested").length,
   };
+}
+
+export type InboxFilter = "all" | "need" | "requested" | "today" | "done";
+export const isInboxFilter = (value: unknown): value is InboxFilter =>
+  value === "all" || value === "need" || value === "requested" || value === "today" || value === "done";
+
+// 요약 숫자를 누르면 그 조건으로 걸러 보이고, 검색은 거래처·제목·품목에서 찾는다. 처리한 건은 "완료" 필터에 남는다.
+export function filterInbox(items: readonly InboxItem[], filter: InboxFilter, query: string, now: Date): InboxItem[] {
+  const q = query.trim().toLowerCase();
+  const today = dayKey(now);
+  return items.filter((item) => {
+    const byFilter =
+      filter === "need" ? needsAttention(item) && item.status === "requested"
+      : filter === "requested" ? item.status === "requested"
+      : filter === "today" ? dayKey(new Date(item.receivedAt)) === today
+      : filter === "done" ? item.status === "done"
+      : true;
+    const haystack = [item.customerName, item.subject, item.sender, item.line?.product].join(" ").toLowerCase();
+    return byFilter && (q === "" || haystack.includes(q));
+  });
+}
+
+// 줄 앞 아이콘: 색에만 의존하지 않도록 글자 상태와 함께 쓴다.
+export function rowIcon(item: InboxItem): string {
+  if (item.status === "done") return "✓";
+  if (item.status === "rejected") return "✕";
+  if (needsAttention(item)) return "⚠";
+  if (item.judgement?.kind === "revision") return "✎";
+  if (item.stage === "awaiting_reply") return "◷";
+  return "";
 }
 
 // shortcut: 머리글만 읽는다. 인코딩된 제목(=?UTF-8?B?…)은 그대로 보이고, 첨부 종류는 구분하지 않는다. 실제 읽기는 서버의 메일 파서가 한다.
@@ -70,6 +104,9 @@ export function acceptUpload(
     stage: "classified",
     receivedAt: meta.now.toISOString(),
     source: "upload",
+    line: null,
+    judgement: null,
+    reason: null,
   };
   return { items: [created, ...items], outcome: "accepted" };
 }
