@@ -42,3 +42,20 @@
 - `npm test` 6개 통과, `npx tsc --noEmit` 오류 없음, `npm run lint` 오류 없음, `npm run build` 성공.
 - 개발 서버에서 일반·경영 역할로 로그인해 첫 화면, 메뉴, 직접 주소 입력 차단, 로그아웃을 직접 확인했다. 375px에서 가로 스크롤이 없고 버튼 높이가 44px임을 확인했다.
 - **미확인:** 관리자 역할의 화면 직접 확인(시험으로만 확인), Tab 키만으로 전체 사용, 스크린리더, 1366px 3열 배치.
+
+## 구글 로그인 연결 (연결 PR ①, 2026-10-28)
+
+가짜 로그인 대신 실제 구글 로그인(Supabase `signInWithOAuth`)을 연결했다. 라이브러리 `@supabase/supabase-js`, `@supabase/ssr`을 지현 승인으로 설치했다.
+
+| 부분 | 내용 |
+|---|---|
+| 로그인 | 로그인 화면의 "Google로 로그인" 버튼(`web/features/auth/GoogleSignIn.tsx`)이 구글로 보내고, 돌아오는 주소 `/auth/callback`이 코드를 세션으로 바꾼다. 로그인 오류는 `e=` 코드(`denied`·`failed`·`off`)로만 알리고 화면에는 정해 둔 문구만 보인다 |
+| 역할 | 쿠키 값이 아니라 DB의 `profiles.role`에서 읽는다(`web/data/session.ts`의 `getRole`). 처음 로그인하면 DB 트리거가 회원 한 줄(역할 일반)을 만든다 |
+| 가짜 로그인 | 개발 환경 또는 `ALLOW_DEV_LOGIN=1`일 때만 남는다. 실제 로그인이 있으면 로그인 화면에서 아래쪽 "개발용" 영역으로 내려간다 |
+| 토큰 쿠키 | 한솔의 챗봇·합의 저장 서버 함수가 읽는 httpOnly 쿠키 **`sb-access-token`**(`web/infra/accessTokenCookie.ts`)을 로그인 마무리(`/auth/callback`)와 토큰 갱신(`proxy.ts`)에서 세우고, 로그아웃과 세션 만료 때 지운다. 브라우저 코드는 읽지 못한다. 운영(https)에서만 `secure` |
+| 갱신 | `proxy.ts`가 요청마다 토큰을 갱신한다. 화면 접근 권한은 여기서 판단하지 않고 `requireAccess`와 DB(RLS)가 맡는다 |
+| 이동 주소 | `safeNext`가 같은 사이트 경로만 허용한다(열린 리디렉션 방지) |
+
+**확인한 방법:** `npm test` 63개(쿠키 이름·옵션·남은 시간 시험 포함), `tsc`, `lint` 통과. 환경변수가 없는 개발 서버에서 `/login` 200, `/auth/callback`이 코드 없음·구글 취소·설정 없음에 각각 `e=failed`·`e=denied`·`e=off`로 돌려보내는 것, 이동 주소에 외부 주소를 넣어도 따라가지 않는 것, 개발용 역할 쿠키로 접수함이 200인 것을 확인했다.
+
+**미확인(Supabase 키와 운영 서버 함수가 필요):** 실제 구글 로그인 왕복, 쿠키가 실제로 세워지는지, `proxy.ts`의 토큰 갱신, `profiles` 읽기와 역할 반영, 챗봇이 이 쿠키로 답하는지. `npm run build`는 돌리지 않았다.
