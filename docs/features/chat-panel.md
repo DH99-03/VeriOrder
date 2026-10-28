@@ -2,6 +2,8 @@
 
 일반(영업지원팀) 사용자가 옆 패널에서 질문하고, 저장된 합의 값과 근거 링크로 된 답을 본다. 서버는 `POST /api/chat`(`api-flow.md` 5장)이고 이 조각은 화면 쪽이다.
 
+**담당:** 챗봇 화면은 한솔이 만든다(지현과 합의, 2026-10-28). 지현은 나머지 화면과 로그인을 맡고, 지현 PR #99에 있는 챗봇 자리(`web/components/ChatPanel.tsx`, 입력 칸이 막힌 껍데기)는 한솔의 `ChatDrawer`로 바꾼다.
+
 ## 끝났다는 기준
 
 | 기준 | 확인 방법 | 결과 |
@@ -18,14 +20,15 @@
 - `web/features/chat/chat.ts`: 응답 모양, 질문 검사(500자), 근거 링크 주소, 대화 기록(최근 40개), 오류 문구. 순수 함수.
 - `web/features/chat/actions.ts`: 서버 동작. 토큰은 쿠키 `sb-access-token`에서 서버가 읽어 `/api/chat`에 실어 보낸다(브라우저 코드에 내려가지 않는다).
 - `web/features/chat/ChatDrawer.tsx`, `chat.css`: 패널. 지현님 화면의 색 토큰(`--primary` 등)을 쓰고 없으면 같은 값의 기본색이다.
-- `app/chat-demo/page.tsx`: **임시 확인 페이지.** 지현님 화면(PR #99)의 상단 막대에서 `ChatDrawer`를 부르게 되면 이 폴더를 지운다. 지현님 `web/components/ChatPanel.tsx`(자리만 있는 입력 칸)는 건드리지 않았다.
+- `app/chat-demo/page.tsx`: **임시 확인 페이지.** 상단 막대에서 `ChatDrawer`를 부르게 되면 이 폴더를 지운다. 지현의 `web/components/ChatPanel.tsx`는 PR #99와 충돌하지 않게 이 PR에서는 건드리지 않았다.
 - `tsconfig.json`: `allowImportingTsExtensions` 한 줄. 지현님 브랜치에 같은 줄이 있다.
 
-## 지현님 화면과 붙일 때
+## 지현 화면(PR #99)이 머지된 뒤 한솔이 할 일
 
-1. `app/(app)/layout.tsx`의 `import { ChatPanel } from "@/web/components/ChatPanel"`를 `ChatDrawer`(`@/web/features/chat/ChatDrawer`)로 바꾼다.
+1. 최신 main을 받아 `app/(app)/layout.tsx`의 `ChatPanel` import를 `@/web/features/chat/ChatDrawer`의 `ChatDrawer`로 바꾼다.
 2. `app/chat-demo/`와 옛 `web/components/ChatPanel.tsx`를 지운다.
-3. 로그인이 `sb-access-token` 쿠키(Supabase 접근 토큰)를 세우게 하거나 `actions.ts`의 쿠키 이름을 맞춘다.
+3. 로그인이 `sb-access-token` 쿠키(Supabase 접근 토큰)를 세우게 하거나 `actions.ts`의 쿠키 이름을 로그인에 맞춘다(로그인은 지현 담당이므로 쿠키 이름을 지현과 정한다).
+4. layout.tsx는 지현의 파일이므로 고치기 전에 지현에게 알린다.
 
 ## 아직 확인하지 못한 것
 

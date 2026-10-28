@@ -102,6 +102,12 @@
 - **이유:** Vercel은 소스에서 이 클래스 선언을 찾아 함수로 만든다. 대입한 `handler`는 조용히 건너뛰어 운영에서 6개 함수(mail_upload, request_decide, request_register, agreement_save, chat, gmail_connect_start)가 404였다(동현 확인). 단위 시험은 이 규칙을 못 잡았다.
 - **영향:** `tests/test_api_functions.py`가 파일 모양(AST)과 실제 서버 응답(GET → 404가 아닌 JSON, POST 전용은 405)을 확인한다. 배포 뒤에는 미리보기에서 `GET /api/mail_upload`가 405 JSON인지 본다(미검증: Vercel 실제 인식은 배포해야 확인).
 
+### 2026-10-28 챗봇 화면은 한솔이 만들고 지현의 자리는 교체한다 (PR #101)
+
+- **결정:** 챗봇 화면(조각 15, S-06)은 한솔이 만든다(지현과 합의). 지현 PR #99의 `ChatPanel.tsx`(입력 칸이 막힌 껍데기)는 한솔의 `web/features/chat/ChatDrawer.tsx`로 바꾼다. 위치는 화면 오른쪽 옆 패널이다(IA 10장의 "옆 패널/하단 미정" 중 옆 패널로 만들었다).
+- **이유:** 서버(`/api/chat`)와 응답 모양을 한솔이 알고 있고, 지현의 화면 PR이 아직 머지 전이라 새 폴더(`web/features/chat/`)에서 독립적으로 만들어 충돌을 피한다.
+- **영향:** IA 10장의 챗봇 위치 항목은 지현이 고칠 문서라 이번에 바꾸지 않았다(지현 확인 필요). 지현 화면이 머지된 뒤 `app/(app)/layout.tsx`에서 `ChatDrawer`를 부르게 바꾸고 임시 확인 페이지를 지운다(순서는 `features/chat-panel.md`).
+
 ## 3. 열린 결정
 
 | 질문 | 담당 | 기록 위치 |
