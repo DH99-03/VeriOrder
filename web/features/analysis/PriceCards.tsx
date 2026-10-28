@@ -43,33 +43,41 @@ function Result({ card, agreed }: { card: PriceCard; agreed: number }) {
   );
 }
 
-// 작은 카드를 나란히 놓는다. 근거와 "알 수 없는 것"은 카드 안에서 눌러서 펼친다(모든 카드에 붙어 있다, FR-038).
+// 거래처(사업체)별로 묶어 작은 카드를 나란히 놓는다. 카드 색은 권장 범위 안이면 연한 인디고, 밖이면 연한 빨강이다.
+// 근거와 "알 수 없는 것"은 모든 카드에 붙어 있고(FR-038), 느낌표 아이콘을 눌러 작은 글씨로 펼친다.
 export function PriceCards({ cards, baselineDays, tolerancePct }: { cards: MarketCard[]; baselineDays: number; tolerancePct: number }) {
+  const byCustomer = new Map<string, MarketCard[]>();
+  for (const c of cards) byCustomer.set(c.customer, [...(byCustomer.get(c.customer) ?? []), c]);
   return (
-    <ul className="cards" aria-label="단가 카드">
-      {cards.map((c) => {
-        const result = priceCard(c.agreedPrice, c.series, baselineDays, tolerancePct);
-        const last = [...c.series].reverse().find((r) => r.fetchedAt);
-        return (
-          <li key={`${c.customer}-${c.product}`} className="price-card">
-            <h2>
-              <span className="muted small">{c.customer}</span>
-              <br />
-              {c.product}
-            </h2>
-            <Result card={result} agreed={c.agreedPrice} />
-            <details className="why">
-              <summary>근거 · 알 수 없는 것</summary>
-              <p className="small">
-                근거: {c.source} · 기준가는 최근 {result.kind === "ok" ? result.basedOnDays : baselineDays}일 읽은 값의 평균 · 받은 시각{" "}
-                {last?.fetchedAt ? last.fetchedAt.slice(0, 10) : "없음"} · {c.unit} 기준
-              </p>
-              <p className="small muted">판단은 담당자가 합니다. 단가를 자동으로 바꾸지 않습니다.</p>
-              <p className="small muted">이 데이터로는 알 수 없는 것: {UNKNOWNS.join(", ")}</p>
-            </details>
-          </li>
-        );
-      })}
-    </ul>
+    <div aria-label="단가 카드">
+      {[...byCustomer].map(([customer, group]) => (
+        <section key={customer} className="customer-group" aria-label={customer}>
+          <h2>{customer}</h2>
+          <ul className="cards">
+            {group.map((c) => {
+              const result = priceCard(c.agreedPrice, c.series, baselineDays, tolerancePct);
+              const last = [...c.series].reverse().find((r) => r.fetchedAt);
+              const tone = result.kind === "empty" ? "empty" : result.within ? "ok" : "warn";
+              return (
+                <li key={c.product} className={`price-card price-card-${tone}`}>
+                  <h3>{c.product}</h3>
+                  <Result card={result} agreed={c.agreedPrice} />
+                  <details className="why">
+                    <summary aria-label="근거와 알 수 없는 것 보기" title="근거와 알 수 없는 것">
+                      <span aria-hidden="true">!</span>
+                    </summary>
+                    <p>
+                      근거: {c.source} · 기준가는 최근 {result.kind === "ok" ? result.basedOnDays : baselineDays}일 읽은 값의 평균 · 받은 시각{" "}
+                      {last?.fetchedAt ? last.fetchedAt.slice(0, 10) : "없음"} · {c.unit} 기준
+                    </p>
+                    <p>이 데이터로는 알 수 없는 것: {UNKNOWNS.join(", ")}</p>
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }
