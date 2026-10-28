@@ -60,7 +60,7 @@ function MailHead({ mail }: { mail: OutboundMail }) {
 function MailBody({ mail }: { mail: OutboundMail }) {
   return (
     <>
-      <Link href={`/inbox/${encodeURIComponent(mail.requestId)}`} className="touch-link">
+      <Link href={`/approvals?ref=${encodeURIComponent(mail.requestId)}`} scroll={false} className="touch-link">
         관련 접수 건 보기
       </Link>
       <pre className="mail-body">{mail.body}</pre>
