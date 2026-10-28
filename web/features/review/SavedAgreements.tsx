@@ -1,0 +1,23 @@
+import { AGREEMENT_KINDS } from "../../domain/agreement";
+import { formatReceivedAt } from "../../domain/inbox";
+import type { SavedAgreement } from "../../data/mockAgreements";
+
+// 이 접수 건에서 저장한 합의. 값이 바뀌면 이전 줄은 지우지 않고 "대체됨"으로 남는다(PRD D16). 내가 저장한 것만 보인다(Q-17은 팀 결정 대기).
+export function SavedAgreements({ agreements }: { agreements: SavedAgreement[] }) {
+  if (agreements.length === 0) return null;
+  return (
+    <section className="history" aria-label="저장한 합의">
+      <h2>저장한 합의 <span className="muted small">(시험 자료 · 내가 저장한 것만 보여요)</span></h2>
+      <ul className="agreement-list">
+        {[...agreements].reverse().map((a) => (
+          <li key={a.id} className={a.state === "current" ? undefined : "agreement-old"}>
+            <span className={a.state === "current" ? "chip chip-status" : "chip"}>{a.state === "current" ? "현재" : "대체됨"}</span>{" "}
+            <strong>{AGREEMENT_KINDS[a.input.kind as keyof typeof AGREEMENT_KINDS]}</strong>
+            {a.input.productName && ` · ${a.input.productName}`} · {a.input.summary}
+            <span className="muted small"> · 적용 {a.input.effectiveFrom} · {formatReceivedAt(a.createdAt)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

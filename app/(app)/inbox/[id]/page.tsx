@@ -10,6 +10,8 @@ import { formatReceivedAt, needsAttention, sortInbox } from "@/web/domain/inbox"
 import { REQUEST_STATUS_LABEL } from "@/web/domain/requestLabels";
 import { requireAccess } from "@/web/features/auth/guard";
 import { HistoryList, VerdictBanner } from "@/web/features/review/Parts";
+import { SavedAgreements } from "@/web/features/review/SavedAgreements";
+import { getAgreements } from "@/web/data/mockAgreements";
 import { ReviewBoard } from "@/web/features/review/ReviewBoard";
 
 export const metadata = { title: "원문 대조 확인" };
@@ -76,6 +78,7 @@ export default async function Page({ params, searchParams }: PageProps<"/inbox/[
       ) : (
         <p className="empty">이 건은 원문 대조 자료가 아직 없어요. 메일에서 값을 읽으면 여기에 원문과 추출값이 나란히 보여요.</p>
       )}
+      <SavedAgreements agreements={getAgreements(id)} />
       <HistoryList events={getHistory(id)} />
     </section>
   );
