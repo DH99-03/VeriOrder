@@ -37,7 +37,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { max-width: 100%; overflow-x: hidden; }
 html { color: var(--text); }
-body { background: var(--bg); color: var(--text); font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; font-weight: 400; font-variant-numeric: tabular-nums; line-height: 1.6; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-inter), var(--font-noto-kr), "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; font-weight: 400; font-variant-numeric: tabular-nums; line-height: 1.6; }
 b, strong, h1, h2, h3, legend, th { font-weight: 500; }
 h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
 h2 { font-size: 1.1rem; margin-bottom: 0.4rem; }

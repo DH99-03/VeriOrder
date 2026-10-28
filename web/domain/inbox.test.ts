@@ -75,14 +75,22 @@ test("같은 Message-ID를 두 번 올려도 한 건만 접수된다", () => {
   assert.equal(second.items.length, first.items.length);
 });
 
-test("열 제목 정렬: 거래처 미식별은 뒤로, 정렬 열이 없으면 기본 순서", () => {
+test("정렬 선택: 거래처 미식별은 거래처순에서 뒤로, 기본은 확인 필요 먼저", () => {
   const a = { ...base, id: "a", customerName: "나식당", receivedAt: "2026-10-28T01:00:00.000Z" };
   const b = { ...base, id: "b", customerName: "가식당", receivedAt: "2026-10-28T02:00:00.000Z" };
   const c = { ...base, id: "c", customerName: null, receivedAt: "2026-10-28T03:00:00.000Z" };
-  assert.deepEqual(sortInboxBy([a, b, c], "customer", "asc").map((i) => i.id), ["b", "a", "c"]);
-  assert.deepEqual(sortInboxBy([a, b, c], "customer", "desc").map((i) => i.id), ["a", "b", "c"]);
-  assert.deepEqual(sortInboxBy([a, b, c], "time", "asc").map((i) => i.id), ["a", "b", "c"]);
-  assert.deepEqual(sortInboxBy([a, b, c], null, "asc").map((i) => i.id), sortInbox([a, b, c]).map((i) => i.id));
+  assert.deepEqual(sortInboxBy([a, b, c], "customer").map((i) => i.id), ["b", "a", "c"]);
+  assert.deepEqual(sortInboxBy([a, b, c], "newest").map((i) => i.id), ["c", "b", "a"]);
+  assert.deepEqual(sortInboxBy([a, b, c], "oldest").map((i) => i.id), ["a", "b", "c"]);
+  assert.deepEqual(sortInboxBy([a, b, c], "attention").map((i) => i.id), sortInbox([a, b, c]).map((i) => i.id));
+});
+
+test("단계(요청 상태)로도 걸러 볼 수 있다", () => {
+  const items = [{ ...base, id: "1", status: "approved" as const }, { ...base, id: "2", status: "rejected" as const }, { ...base, id: "3" }];
+  const now = new Date("2026-10-28T05:00:00.000Z");
+  assert.deepEqual(filterInbox(items, "approved", "", now).map((i) => i.id), ["1"]);
+  assert.deepEqual(filterInbox(items, "rejected", "", now).map((i) => i.id), ["2"]);
+  assert.equal(filterInbox(items, "all", "", now).length, 3);
 });
 
 test("쪽 이동: 범위 밖 쪽 번호는 맞춘다", () => {
