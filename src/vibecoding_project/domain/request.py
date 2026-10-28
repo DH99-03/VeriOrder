@@ -62,3 +62,6 @@ class IntakeRequest:
     raw_eml: bytes
     order_number: str | None = None
     mail_date: datetime | None = None
+    in_reply_to: str | None = None  # 수정 메일 판정에 쓰는 회신 헤더(ERD mail_messages.in_reply_to)
+    body_text: str = ""
+    source: str = "upload"  # "upload"(.eml 업로드) | "gmail"

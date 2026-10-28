@@ -64,7 +64,9 @@ def _read_attachments(
     for attachment in attachments:
         try:
             chunks.extend(read_attachment(attachment))
-            outcomes.append(AttachmentOutcome(attachment.filename, readable=True))
+            outcomes.append(AttachmentOutcome(attachment.filename, True, "", attachment.content_type, len(attachment.data)))
         except AttachmentReadError as error:
-            outcomes.append(AttachmentOutcome(attachment.filename, readable=False, error=str(error)))
+            outcomes.append(
+                AttachmentOutcome(attachment.filename, False, str(error), attachment.content_type, len(attachment.data))
+            )
     return chunks, tuple(outcomes)

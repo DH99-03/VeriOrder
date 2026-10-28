@@ -41,6 +41,8 @@ class ReceiveMailTest(unittest.TestCase):
         self.assertEqual(request.accepted_at, NOW)
         self.assertEqual(request.mail_date, datetime(2026, 5, 11, 0, 10, tzinfo=timezone.utc))
         self.assertEqual(request.raw_eml, raw)
+        self.assertEqual((request.source, request.in_reply_to), ("upload", None))
+        self.assertIn("양파 50kg 2박스", request.body_text)
         self.assertEqual(len(repo.all()), 1)
 
     def test_receiving_a_mail_writes_the_first_history_line_in_the_same_step(self):
@@ -73,6 +75,7 @@ class ReceiveMailTest(unittest.TestCase):
         new_id = ids()
         receive(read("order_normal.eml"), repo, new_id)
         result = receive(read("order_revised.eml"), repo, new_id)
+        self.assertEqual(result.request.in_reply_to, "order-normal-0001@sample-restaurant.example")
         self.assertFalse(result.duplicate)
         self.assertEqual(len(repo.all()), 2)
 

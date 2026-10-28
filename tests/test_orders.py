@@ -49,6 +49,14 @@ def register(repo, f=None, **changes):
     return register_order(repo, **args)
 
 
+class OrderItemChecksTest(unittest.TestCase):
+    def test_checks_default_to_empty_and_are_kept_with_the_item(self):
+        self.assertEqual(item().checks, {})
+        flagged = replace(item(), checks={"price_out_of_tolerance": "편차 12.50%"})
+        result = register(MemoryOrderRepository(), items=(flagged,))
+        self.assertEqual(result.order.current_version.items[0].checks, {"price_out_of_tolerance": "편차 12.50%"})
+
+
 class RegisterOrderTest(unittest.TestCase):
     def test_first_registration_creates_version_one_as_current(self):
         result = register(MemoryOrderRepository())

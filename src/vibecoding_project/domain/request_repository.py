@@ -27,6 +27,8 @@ class AttachmentOutcome:
     filename: str
     readable: bool
     error: str = ""
+    content_type: str = ""
+    size_bytes: int | None = None
 
 
 class RequestRepository(Protocol):

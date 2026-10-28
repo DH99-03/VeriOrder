@@ -43,6 +43,8 @@ def receive_mail(
         ai_stage=AiStage.CLASSIFIED,
         raw_eml=raw_eml,
         mail_date=mail.mail_date,
+        in_reply_to=mail.in_reply_to,
+        body_text=mail.body_text,
     )
     try:
         repo.add(request, at=now)
