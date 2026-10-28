@@ -53,6 +53,35 @@ class ParseEmlTest(unittest.TestCase):
         mail = parse_eml(read("broken_empty_body.eml"))
         self.assertEqual(mail.body_text.strip(), "")
 
+    def test_html_only_mail_body_is_read_as_text_with_table_rows_on_one_line(self):
+        body = parse_eml(read("html_only_order.eml")).body_text.splitlines()
+        self.assertIn("양파 | 50kg | 2박스", body)
+        self.assertIn("대파 | 10kg | 3박스", body)
+        self.assertIn("희망 납기: 2026-06-04 & 납품지: 가상식당 본점", body)
+
+    def test_html_style_script_and_title_are_not_body_text(self):
+        text = parse_eml(read("html_only_order.eml")).body_text
+        for noise in ("padding", "tracking", "이 글자는 본문이 아니다", "<td>", "&amp;"):
+            self.assertNotIn(noise, text)
+
+    def test_plain_part_wins_over_html_when_both_have_text(self):
+        raw = (
+            b"From: a@sample-restaurant.example\nMessage-ID: <alt-1@sample-restaurant.example>\nSubject: s\n"
+            b"MIME-Version: 1.0\nContent-Type: multipart/alternative; boundary=\"B\"\n\n"
+            b"--B\nContent-Type: text/plain; charset=UTF-8\n\nplain order\n"
+            b"--B\nContent-Type: text/html; charset=UTF-8\n\n<p>html order</p>\n--B--\n"
+        )
+        self.assertEqual(parse_eml(raw).body_text.strip(), "plain order")
+
+    def test_blank_plain_part_falls_back_to_html(self):
+        raw = (
+            b"From: a@sample-restaurant.example\nMessage-ID: <alt-2@sample-restaurant.example>\nSubject: s\n"
+            b"MIME-Version: 1.0\nContent-Type: multipart/alternative; boundary=\"B\"\n\n"
+            b"--B\nContent-Type: text/plain; charset=UTF-8\n\n   \n"
+            b"--B\nContent-Type: text/html; charset=UTF-8\n\n<p>html order</p>\n--B--\n"
+        )
+        self.assertEqual(parse_eml(raw).body_text, "html order")
+
     def test_garbage_bytes_raise_parse_error(self):
         with self.assertRaises(MailParseError):
             parse_eml(b"\x00\x01\x02 not an email")
