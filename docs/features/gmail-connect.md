@@ -34,7 +34,7 @@
 | `adapters/supabase_mail_connections.py` | 위 DB 함수 호출 |
 | `entrypoints/gmail_connect.py` | `start`(일반 역할만), `finish`(state 확인 → 저장 → 화면으로 되돌림) |
 | `adapters/gmail_poll_all.py` | 연결된 모든 메일함 + 환경변수 메일함(시연용)을 한 번에 읽고 연결 상태(`connected`·`expired`)를 남김 |
-| `api/gmail_connect_start.py`, `api/gmail_connect_callback.py`, `api/gmail_poll.py` | 연결만 한다 |
+| `routes/gmail_connect_start.py`, `routes/gmail_connect_callback.py`, `routes/gmail_poll.py`(길잡이 `api/index.py`가 넘긴다) | 연결만 한다 |
 
 - 구글이 열쇠를 거부(400·401)하면 그 연결만 `expired`로 바꾸고 나머지는 계속 읽는다. 구글 5xx 같은 일시 오류는 만료로 보지 않는다.
 - state는 **누가 시작했는지**를 서명해 구글을 왕복시킨다. 서명이 틀리거나 10분이 지나면 저장하지 않는다(남의 계정에 내 Gmail을 붙이는 요청 방지). 서명 비밀은 `CRON_SECRET`에 용도 이름표를 붙여 쓴다.

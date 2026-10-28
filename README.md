@@ -4,7 +4,7 @@
 
 ## 구조
 - `app/` — Next.js 화면 (TypeScript)
-- `api/` — Vercel 서버 함수 (Python). 예: `api/health.py`
+- `api/` — Vercel 서버 함수 (Python). 길잡이 `api/index.py` 하나가 `/api/<이름>`을 `src/vibecoding_project/routes/<이름>.py`로 넘긴다(Hobby 플랜의 함수 12개 제한, `docs/features/api-router.md`). 크론이 직접 부르는 `api/collect_market.py`만 따로 둔다
 - `src/vibecoding_project/` — Python 업무 규칙. `domain/`은 DB·프레임워크를 모르고, `adapters/`가 외부와 닿는다
 - `tests/` — Python 시험 (표준 `unittest`)
 

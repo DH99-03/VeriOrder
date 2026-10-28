@@ -2,6 +2,9 @@
   "crons": [
     { "path": "/api/collect_market", "schedule": "30 0 * * *" }
   ],
+  "rewrites": [
+    { "source": "/api/:fn", "destination": "/api/index" }
+  ],
   "functions": {
     "api/**/*.py": {
       "excludeFiles": "{tests/**,docs/**,supabase/**,scripts/**,**/test_*.py}"

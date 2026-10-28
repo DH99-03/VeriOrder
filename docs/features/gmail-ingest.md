@@ -8,7 +8,7 @@ Gmail 받은편지함의 새 메일을 서버가 읽어 `.eml` 업로드와 같�
 |---|---|
 | `adapters/gmail_source.py` | Gmail REST로 최근 메일의 Message-ID와 원문을 읽는다. 갱신 토큰으로 접근 토큰을 받는다. 표준 라이브러리만 쓴다. |
 | `adapters/gmail_job.py` | 한 번의 수신 작업. 새 메일만 접수하고 읽음·내용 없음·못 읽음을 받은 시각과 함께 돌려준다. |
-| `api/gmail_poll.py` | Vercel 서버 함수. `Authorization: Bearer <CRON_SECRET>`이 맞아야 한다. 못 읽음이면 502. |
+| `routes/gmail_poll.py` | 서버 함수(길잡이 `api/index.py`가 `/api/gmail_poll`을 넘긴다). `Authorization: Bearer <CRON_SECRET>`이 맞아야 한다. 못 읽음이면 502. |
 
 ## 3. 데이터 모양과 규칙
 - 연결 정보: `GmailCredentials(client_id, client_secret, refresh_token)`. 환경변수 `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`에서 읽는다(`gmail_token.json` 안의 값). 나중에 DB(`mail_connection_secrets`)로 바꿀 때는 `GmailCredentials.from_setting`만 바꾸면 된다.

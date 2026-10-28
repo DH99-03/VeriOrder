@@ -8,7 +8,7 @@ from pathlib import Path
 DOMAIN = Path(__file__).resolve().parents[1] / "src" / "vibecoding_project" / "domain"
 FORBIDDEN = (
     "langgraph", "langchain", "langsmith", "anthropic", "openai", "httpx", "requests", "urllib", "supabase",
-    "vibecoding_project.adapters", "vibecoding_project.entrypoints", "api",
+    "vibecoding_project.adapters", "vibecoding_project.entrypoints", "vibecoding_project.routes", "api",
 )
 
 
