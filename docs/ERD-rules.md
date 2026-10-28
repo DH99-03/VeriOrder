@@ -19,7 +19,8 @@
 | 반려·완료는 다시 열지 않음 | 두 상태에서 나가는 전이가 허용표에 없다 |
 | 바뀔 때마다 기록 | 함수가 같은 거래 안에서 `request_events`에 한 줄을 더한다 |
 | 기록은 추가만 | `request_events`에 `insert`만 허용하고 `update`·`delete` 정책을 만들지 않는다 |
-| 같은 주문 요청을 두 번 보내도 한 건 | `orders.idempotency_key` 유일 제약 |
+| 같은 주문 요청을 두 번 보내도 한 건 | `orders.idempotency_key` 유일 제약. 중복 등록을 알아보고 기존 주문을 돌려주는 일은 **도메인 코드**가 하고 DB는 유일 제약으로 막기만 한다 |
+| 주문은 한 번에 저장(**제안**, 한솔 조각 22) | 서버 키 전용 함수 3개. `next_order_no()`는 번호를 예약하고(`SO-000001`, 빈 번호 허용), `add_order(json)`은 주문+1번 버전+항목을 한 거래로 저장하며, `amend_order(주문 id, 읽은 버전, 새 버전 json)`는 주문 행을 잠그고 이전 유효 버전을 먼저 "대체됨"으로 바꾼 뒤 새 버전을 더한다. 읽은 뒤 바뀌었으면 거부한다. 오류 앞부분: `duplicate_order`, `concurrent_change`, `invalid_input`, `invalid_reference`, `not_found`, `forbidden` |
 | 합의 사실은 값을 고칠 수 없다(**제안**, B-13) | `agreements`는 `record_agreement` 함수(일반만)로만 쓴다. 같은 거래처·상품·종류의 유효한 줄을 "대체됨"으로 바꾸고 새 줄을 더한다. 트리거가 값 수정·삭제·되살리기를 막고, 부분 유일 색인이 유효한 줄을 하나로 지킨다 |
 
 ## 6. 권한 (RLS)
@@ -62,6 +63,7 @@
 
 - **관리자 첫 계정:** DB에 한 번 직접 넣고 절차를 README에 적는다(`spec.md` Q-10). 그 뒤 역할은 관리자만 바꾼다.
 - **시험 자료:** `fixtures/catalog/`(상품 20개, 거래처 3곳), `fixtures/prices`, `fixtures/fx`, `fixtures/broken`을 DB에 넣는 시험 모드는 이후 조각에서 만든다.
+- **메일 원문 저장소:** Storage 버킷 `mail-raw`(비공개, 사용자용 정책 없음, 서버 키만). 경로는 `{mail_message_id}/original.eml`, 첨부는 `{mail_message_id}/{파일이름}`.
 - **다음:** 이 ERD가 합의되면 마이그레이션 SQL을 만들고 시험 프로젝트(운영이 아닌)에서 먼저 적용한다. 마이그레이션은 **적용한 뒤에는 고치지 않고** 새 파일로 더한다.
 
 ## 9. 미결정과 확인 필요

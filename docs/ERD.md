@@ -198,6 +198,7 @@ erDiagram
 | `version` | int | 1부터. `(order_id, version)` 유일 |
 | `state` | enum `current` `superseded` | 유효·**대체됨**(FR-014). 대체된 버전은 지우지 않는다 |
 | `from_request_id` | FK→`requests` | 이 버전을 만든 요청(수정 메일이면 다른 요청) |
+| `header` | jsonb | 이 버전의 헤더 `{ po_number, ship_to, desired_date, currency }`(값은 문자열, 날짜는 ISO). 수정 메일로 납기·납품지가 바뀌어도 이전 값이 남는다. `orders`의 같은 칸은 **현재 버전의 사본**이고 저장 함수만 갱신한다 |
 | `created_at` | 시각 | |
 
 **`order_items`** (주문 항목, 확정)
@@ -206,6 +207,7 @@ erDiagram
 |---|---|---|
 | `id` | uuid PK | |
 | `order_version_id` | FK | |
+| `line_no` | int | 항목 순서(1부터). `(order_version_id, line_no)` 유일. 도메인의 항목은 순서가 있는 목록이라 읽어도 같은 순서로 돌려준다 |
 | `product_id` | FK→`products` | |
 | `quantity`, `unit` | numeric, text | 원문 수량과 단위 |
 | `base_quantity` | numeric | **기본 단위로 환산한 수량.** 계산은 코드가 한다 |
