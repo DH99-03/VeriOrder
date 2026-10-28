@@ -34,6 +34,28 @@ export function sortInbox(items: readonly InboxItem[]): InboxItem[] {
   );
 }
 
+export type SortKey = "customer" | "time";
+export type SortDir = "asc" | "desc";
+export const isSortKey = (v: unknown): v is SortKey => v === "customer" || v === "time";
+
+// 열 제목을 눌러 정렬한다. 정렬 열이 없으면 기본 순서(확인 필요 먼저, 최신순)이고, 거래처 미식별은 항상 뒤로 보낸다.
+export function sortInboxBy(items: readonly InboxItem[], key: SortKey | null, dir: SortDir): InboxItem[] {
+  if (!key) return sortInbox(items);
+  const sign = dir === "asc" ? 1 : -1;
+  const value = (i: InboxItem) => (key === "customer" ? (i.customerName ?? "") : i.receivedAt);
+  return [...items].sort((a, b) => {
+    if (key === "customer" && (a.customerName === null) !== (b.customerName === null)) return a.customerName === null ? 1 : -1;
+    return sign * value(a).localeCompare(value(b));
+  });
+}
+
+// 쪽 이동: 범위를 벗어난 쪽 번호는 가까운 쪽으로 맞춘다.
+export function pageOf<T>(items: readonly T[], page: number, size: number) {
+  const pages = Math.max(1, Math.ceil(items.length / size));
+  const current = Math.min(pages, Math.max(1, Math.floor(page) || 1));
+  return { items: items.slice((current - 1) * size, current * size), page: current, pages };
+}
+
 const dayKey = (date: Date) => date.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 
 // shortcut: "승인 대기"는 요청 상태가 '신청'인 건 수로 센다. 승인 대기함(S-05)의 발송 대기와는 다른 값이라 정해지면 다시 맞춘다.

@@ -5,7 +5,7 @@ import { Toast } from "@/web/components/Toast";
 import { getInboxItems } from "@/web/data/mockInbox";
 import { getOrders } from "@/web/data/mockOrders";
 import { getReview } from "@/web/data/mockReview";
-import { filterInbox, formatReceivedAt, isInboxFilter, sortInbox, summarize, type InboxFilter } from "@/web/domain/inbox";
+import { filterInbox, formatReceivedAt, isInboxFilter, isSortKey, pageOf, sortInboxBy, summarize, type InboxFilter } from "@/web/domain/inbox";
 import { requireAccess } from "@/web/features/auth/guard";
 import { GmailStatus } from "@/web/features/inbox/GmailStatus";
 import { InboxTable } from "@/web/features/inbox/InboxTable";
@@ -14,7 +14,7 @@ import { buildRows } from "@/web/features/inbox/rows";
 
 export const metadata = { title: "접수함" };
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 15;
 const text = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
 
 export default async function Page({ searchParams }: PageProps<"/inbox">) {
@@ -23,7 +23,8 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
   const sp = await searchParams;
   const filter = isInboxFilter(sp.f) ? sp.f : "all";
   const query = text(sp.q);
-  const limit = Math.min(500, Math.max(PAGE_SIZE, Math.floor(Number(text(sp.n))) || PAGE_SIZE));
+  const sortKey = isSortKey(sp.s) ? sp.s : null;
+  const sortDir = sp.d === "desc" ? "desc" : "asc";
   const now = new Date();
 
   const all = getInboxItems();
@@ -35,13 +36,23 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
     { key: "today", label: "오늘 접수", count: counts.todayCount },
     { key: "done", label: "완료", count: all.filter((i) => i.status === "done").length },
   ];
-  const found = sortInbox(filterInbox(all, filter, query, now));
-  const rows = buildRows(found.slice(0, limit), getReview);
-  const rest = found.length - rows.length;
+  const found = sortInboxBy(filterInbox(all, filter, query, now), sortKey, sortDir);
+  const paged = pageOf(found, Number(text(sp.p)), PAGE_SIZE);
+  const rows = buildRows(paged.items, getReview);
   const result = text(sp.result);
   const orderNo = text(sp.order);
   const order = orderNo ? getOrders().find((o) => o.orderNo === orderNo) : undefined;
-  const moreQuery = new URLSearchParams({ ...(filter !== "all" ? { f: filter } : {}), ...(query ? { q: query } : {}), n: String(limit + PAGE_SIZE) });
+  const base = new URLSearchParams({ ...(filter !== "all" ? { f: filter } : {}), ...(query ? { q: query } : {}) });
+  const pageHref = (p: number) => {
+    const params = new URLSearchParams(base);
+    if (sortKey) {
+      params.set("s", sortKey);
+      params.set("d", sortDir);
+    }
+    if (p > 1) params.set("p", String(p));
+    return `/inbox${params.size ? `?${params}` : ""}`;
+  };
+  const first = (paged.page - 1) * PAGE_SIZE + 1;
 
   return (
     <section>
@@ -54,6 +65,9 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
             </Link>
           ))}
         </nav>
+        <p className="head-summary">
+          <strong className="need-count">확인 필요 {counts.needsReview}건</strong> · 전체 {all.length}건
+        </p>
       </div>
       <p className="muted">내 접수함이에요. 내가 올린 메일과 내가 연결한 Gmail로 온 메일만 보여요. (시험 자료)</p>
       {result === "approved" && (
@@ -81,15 +95,18 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
         <>
           <p className="muted small">품목·수량·단위는 AI가 읽은 값이라 확인 전이에요(추출값, 미확인). 행을 누르면 그 자리에서 펼쳐져요.</p>
           <div className="card">
-            <InboxTable rows={rows} />
+            <InboxTable rows={rows} sort={{ key: sortKey, dir: sortDir, base: base.toString() }} />
           </div>
-          {rest > 0 && (
-            <div className="more">
-              <Link href={`/inbox?${moreQuery}`} className="button-quiet">
-                {PAGE_SIZE}건 더 보기 (남은 {rest}건)
-              </Link>
-            </div>
-          )}
+          <nav className="pager" aria-label="쪽 이동">
+            <span className="muted">
+              {first}–{first + rows.length - 1} / 전체 {found.length}건
+            </span>
+            <span className="pager-links">
+              {paged.page > 1 ? <Link href={pageHref(paged.page - 1)} className="button-quiet">이전</Link> : <span className="button-quiet" aria-disabled="true">이전</span>}
+              <span>{paged.page} / {paged.pages}쪽</span>
+              {paged.page < paged.pages ? <Link href={pageHref(paged.page + 1)} className="button-quiet">다음</Link> : <span className="button-quiet" aria-disabled="true">다음</span>}
+            </span>
+          </nav>
           <p className="keys">
             <kbd>Tab</kbd> 다음 칸 · <kbd>J</kbd>/<kbd>K</kbd> 행 이동 · <kbd>Enter</kbd> 펼치기 · <kbd>Ctrl+Enter</kbd> 승인 후 다음 · <kbd>/</kbd> 검색 (입력칸 밖에서만)
           </p>

@@ -4,6 +4,8 @@ import { ChatPanel } from "@/web/components/ChatPanel";
 import { GlobalKeys } from "@/web/components/GlobalKeys";
 import { Icon } from "@/web/components/Icon";
 import { Nav } from "@/web/components/Nav";
+import { PageSearch } from "@/web/components/PageSearch";
+import { SidebarToggle } from "@/web/components/SidebarToggle";
 import { Wordmark } from "@/web/components/Wordmark";
 import { getInboxItems } from "@/web/data/mockInbox";
 import { getOutbox } from "@/web/data/mockPanels";
@@ -27,26 +29,21 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <a className="skip" href="#main">본문으로 건너뛰기</a>
       <aside className="sidebar">
         <Wordmark href={firstScreen(role)} />
+        <SidebarToggle />
         <Nav items={items} />
         <div className="sidebar-foot">
           <span className="chip chip-test">시험 자료</span>
           <form action={signOut}>
             <button type="submit" className="nav-logout">
               <Icon name="logout" />
-              로그아웃
+              <span className="nav-label">로그아웃</span>
             </button>
           </form>
         </div>
       </aside>
       <div className="main-col">
         <header className="topbar">
-          {isGeneral && (
-            <form action="/inbox" method="get" role="search" className="topbar-search">
-              <label className="sr" htmlFor="global-search">거래처·품목·발주번호 검색</label>
-              <Icon name="search" />
-              <input id="global-search" name="q" placeholder="/ 거래처·품목·발주번호 검색" />
-            </form>
-          )}
+          <PageSearch />
           <div className="topbar-end">
             {isGeneral && <ChatPanel />}
             <span className="icon-button" role="img" aria-label="알림은 준비 중이에요">
