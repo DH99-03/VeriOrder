@@ -135,7 +135,9 @@ class RefusalTest(unittest.TestCase):
 class ModelFailureTest(unittest.TestCase):
     def test_failure_returns_a_safe_notice_and_reads_nothing(self):
         chat, _, reader = graph(error=ClassifierUnavailableError("연결 실패"), facts=[fact()])
-        answer = chat.ask(ASK_PRICE).answer
+        result = chat.ask(ASK_PRICE)
+        answer = result.answer
+        self.assertTrue(result.model_unavailable)
         self.assertIn("이해하지 못했습니다", answer.text)
         self.assertNotIn("1,400", answer.text)
         self.assertEqual(reader.calls, 0)

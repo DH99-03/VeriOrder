@@ -30,6 +30,7 @@ class ChatState(TypedDict, total=False):
     history: tuple[ChatTurn, ...]
     mixed_action: bool  # 질문에 시킴 표현이 있다(분류와 상관없이 거부)
     classification: Classification | None
+    model_unavailable: bool  # 분류 모델을 쓸 수 없었다(서버 함수가 503으로 알린다)
     resolution: Resolution
     answer: ChatAnswer
     steps: Annotated[list[StepRecord], operator.add]
@@ -39,6 +40,7 @@ class ChatState(TypedDict, total=False):
 class ChatResult:
     answer: ChatAnswer
     steps: tuple[StepRecord, ...]
+    model_unavailable: bool = False
 
 
 class ChatGraph:
@@ -61,7 +63,7 @@ class ChatGraph:
             {"question": checked, "history": trim_history(history), "mixed_action": has_action_request(checked), "steps": []},
             {"recursion_limit": _STEP_LIMIT},
         )
-        return ChatResult(result["answer"], tuple(result["steps"]))
+        return ChatResult(result["answer"], tuple(result["steps"]), result.get("model_unavailable", False))
 
 
 def _build(classifier, reader, catalog, aliases, clock, now):
@@ -73,7 +75,8 @@ def _build(classifier, reader, catalog, aliases, clock, now):
             return {"classification": classifier.classify(state["question"], state["history"])}
         except ClassifierUnavailableError:
             # 모델 없이도 할 수 있는 안전한 답만: 시킴이면 거부, 아니면 안내 문장
-            return {"classification": None, "answer": answer_refusal() if state["mixed_action"] else answer_unavailable()}
+            return {"classification": None, "model_unavailable": True,
+                    "answer": answer_refusal() if state["mixed_action"] else answer_unavailable()}
 
     def static(state: ChatState) -> dict:
         intent = state["classification"].intent
