@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { splitSentences } from "./sentences.ts";
+import { fieldOf, toHistory, toReviewDetail } from "./reviewFromDb.ts";
+import { buildRegisterBody, decideResultFor, isoDate, matchProduct, numberText, type CatalogProduct } from "./registerBody.ts";
+
+const f = (value: string | null, location?: string, kind = "body", ambiguous = false) => ({ value, source: location ? { kind, location } : null, ambiguous });
+const raw = {
+  po_number: f("PO-1", "1번째 문장"),
+  ship_to: f(null),
+  desired_date: f("2026-05-14", "2번째 문장"),
+  lines: [{ product_name: f("양파", "3번째 문장"), quantity: f("50", "3번째 문장"), unit: f("kg", "3번째 문장"), unit_price: f("1,200", "A2", "xlsx") }],
+};
+const body = "발주번호는 PO-1입니다. 납기는 2026-05-14입니다.\n양파 50kg 1.5배, 단가 1,200원입니다.";
+
+test("본문을 문장으로 나눈다: 줄바꿈과 마침표 뒤 공백에서 자르고 소수점은 자르지 않는다", () => {
+  assert.deepEqual(splitSentences(body).map((s) => s.text), ["발주번호는 PO-1입니다.", "납기는 2026-05-14입니다.", "양파 50kg 1.5배, 단가 1,200원입니다."]);
+  assert.equal(splitSentences("a. b").length, 2);
+  assert.equal(splitSentences("1.5kg").length, 1);
+  assert.deepEqual(splitSentences("\n\n"), []);
+});
+
+test("추출 칸을 화면 칸으로: 값이 없으면 근거도 없고, 이상한 모양은 없음으로 본다", () => {
+  assert.deepEqual(fieldOf(f("양파", "3번째 문장")), { value: "양파", evidence: { kind: "body", location: "3번째 문장" }, ambiguous: false });
+  assert.deepEqual(fieldOf(f(null, "3번째 문장")), { value: null, evidence: null, ambiguous: false });
+  assert.deepEqual(fieldOf(f("x", "1", "weird")), { value: "x", evidence: null, ambiguous: false });
+  assert.deepEqual(fieldOf(undefined), { value: null, evidence: null, ambiguous: false });
+  assert.equal(fieldOf(f("kg", "1번째 문장", "body", true)).ambiguous, true);
+});
+
+test("저장된 값으로 확인 화면을 만든다: 원문 문장, 추출 줄, 판정 없음, 첨부 근거 자리", () => {
+  const d = toReviewDetail({ id: "r1", senderAddress: "buy@x.example", bodyText: body, customerName: "가상식당", rawJson: raw });
+  assert.equal(d.customerName, "가상식당");
+  assert.equal(d.senderAddress, undefined);
+  assert.equal(d.verdict.kind, "unknown");
+  assert.equal(d.lines.length, 1);
+  assert.equal(d.lines[0].check.level, "unknown");
+  const locations = d.chunks.map((c) => `${c.kind}:${c.location}`);
+  assert.ok(locations.includes("header:From"));
+  assert.ok(locations.includes("body:3번째 문장"));
+  assert.ok(locations.includes("xlsx:A2"), "첨부 근거는 글자가 없어도 자리가 있어야 화면이 깨지지 않는다");
+  assert.match(d.chunks.find((c) => c.kind === "xlsx")!.text, /저장되어 있지 않아요/);
+});
+
+test("거래처를 못 찾았으면 발신 주소를 보여 주고, 추출 결과가 없으면 줄이 없다", () => {
+  const d = toReviewDetail({ id: "r2", senderAddress: "who@else.example", bodyText: "", customerName: null, rawJson: null });
+  assert.equal(d.senderAddress, "who@else.example");
+  assert.deepEqual(d.lines, []);
+});
+
+const catalog: CatalogProduct[] = [{ id: "p1", name: "양파", aliases: ["Onion", "깐양파"] }];
+
+test("품목은 이름·별칭이 같을 때만 맞춘다(공백·대소문자만 무시)", () => {
+  assert.equal(matchProduct("  onion ", catalog)?.id, "p1");
+  assert.equal(matchProduct("양 파", catalog), null);
+  assert.equal(matchProduct("대파", catalog), null);
+});
+
+test("숫자와 날짜: 쉼표는 지우고, 연도 없는 날짜는 보내지 않는다", () => {
+  assert.equal(numberText("1,200"), "1200");
+  assert.equal(numberText("1.5"), "1.5");
+  assert.equal(numberText("약 10"), null);
+  assert.equal(numberText(""), null);
+  assert.equal(isoDate("2026-05-14"), "2026-05-14");
+  assert.equal(isoDate("2026.5.4"), "2026-05-04");
+  assert.equal(isoDate("2026년 5월 14일"), "2026-05-14");
+  assert.equal(isoDate("5월 14일"), null);
+  assert.equal(isoDate("2026-02-30"), null);
+});
+
+const detail = toReviewDetail({ id: "r1", senderAddress: "a@b", bodyText: body, customerName: "가상식당", rawJson: raw });
+
+test("등록 본문: 확정한 값만 보내고 숫자는 문자열이며 환산 값은 보내지 않는다", () => {
+  const out = buildRegisterBody({ requestId: "r1", customerId: "c1", currency: "KRW", header: { poNumber: "PO-1", shipTo: null, desiredDate: "2026-05-14" }, lines: detail.lines }, catalog);
+  assert.ok(out.ok);
+  if (!out.ok) return;
+  assert.deepEqual(out.body.lines, [{ product_id: "p1", quantity: "50", unit: "kg", unit_price: "1200", price_currency: "KRW" }]);
+  assert.equal(out.body.header.desired_date, "2026-05-14");
+  assert.equal("base_quantity" in out.body.lines[0], false);
+});
+
+test("등록 본문: 품목을 못 찾거나 수량이 숫자가 아니면 어디가 문제인지 알려 준다", () => {
+  const input = { requestId: "r1", customerId: "c1", currency: "KRW", header: { poNumber: null, shipTo: null, desiredDate: null } };
+  const bad = (patch: object) => ({ ...detail.lines[0], ...patch });
+  const none = buildRegisterBody({ ...input, lines: [bad({ productName: { value: "대파", evidence: null, ambiguous: false } })] }, catalog);
+  assert.ok(!none.ok && /1번째 줄.*대파.*찾지 못/.test(none.message));
+  const qty = buildRegisterBody({ ...input, lines: [bad({ quantity: { value: "약 10", evidence: null, ambiguous: false } })] }, catalog);
+  assert.ok(!qty.ok && /수량/.test(qty.message));
+  const empty = buildRegisterBody({ ...input, lines: [] }, catalog);
+  assert.ok(!empty.ok && /줄이 없어/.test(empty.message));
+});
+
+test("단가가 비어 있으면 null로 보낸다(원문에 없어도 계약 단가로 검증하므로 필수가 아니다)", () => {
+  const noPrice = { ...detail.lines[0], unitPrice: { value: null, evidence: null, ambiguous: false } };
+  const out = buildRegisterBody({ requestId: "r1", customerId: "c1", currency: "KRW", header: { poNumber: null, shipTo: null, desiredDate: null }, lines: [noPrice] }, catalog);
+  assert.ok(out.ok && out.body.lines[0].unit_price === null && out.body.lines[0].price_currency === null);
+});
+
+test("서버 응답 코드를 안내 코드로 바꾼다", () => {
+  assert.equal(decideResultFor(200, "approved"), "approved");
+  assert.equal(decideResultFor(200, "rejected"), "rejected");
+  assert.equal(decideResultFor(409, "approved"), "closed");
+  assert.equal(decideResultFor(404, "approved"), "gone");
+  assert.equal(decideResultFor(401, "rejected"), "login");
+  assert.equal(decideResultFor(403, "rejected"), "forbidden");
+  assert.equal(decideResultFor(422, "approved"), "invalid");
+  assert.equal(decideResultFor(500, "approved"), "failed");
+});
+
+test("처리 기록: 오래된 순으로, 행위자는 한국어로, 사유가 없으면 기본 문구", () => {
+  const rows = [
+    { created_at: "2026-10-28T02:00:00Z", from_status: "requested" as const, to_status: "approved" as const, actor_role: "general", reason: null },
+    { created_at: "2026-10-28T01:00:00Z", from_status: null, to_status: "requested" as const, actor_role: "system", reason: null },
+    { created_at: "2026-10-28T03:00:00Z", from_status: "approved" as const, to_status: "rejected" as const, actor_role: "general", reason: " 단가 확인 필요 " },
+  ];
+  const h = toHistory(rows);
+  assert.deepEqual(h.map((e) => e.to), ["requested", "approved", "rejected"]);
+  assert.deepEqual(h.map((e) => e.actor), ["시스템", "일반(담당자)", "일반(담당자)"]);
+  assert.deepEqual(h.map((e) => e.note), ["메일 접수", "상태 변경", "단가 확인 필요"]);
+});

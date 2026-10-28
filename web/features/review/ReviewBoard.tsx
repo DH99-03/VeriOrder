@@ -24,12 +24,12 @@ import "./review.css";
 
 const KIND_LABEL: Record<EvidenceKind, string> = { header: "메일 머리글", body: "메일 본문", xlsx: "엑셀", pdf: "PDF" };
 
-type Props = { detail: ReviewDetail; canDecide: boolean; previousText: string; progress: { index: number; total: number } | null };
+type Props = { detail: ReviewDetail; canDecide: boolean; previousText: string; progress: { index: number; total: number } | null; customers?: readonly string[] };
 type Picked = { evidence: Evidence | null; label: string };
 
 const isTyping = (el: EventTarget | null) => el instanceof HTMLElement && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
 
-export function ReviewBoard({ detail, canDecide, previousText, progress }: Props) {
+export function ReviewBoard({ detail, canDecide, previousText, progress, customers = KNOWN_CUSTOMERS }: Props) {
   const [edits, setEdits] = useState<Edits>({});
   const [customer, setCustomer] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -100,7 +100,7 @@ export function ReviewBoard({ detail, canDecide, previousText, progress }: Props
               <label htmlFor="customer">거래처 선택</label>
               <select id="customer" name="customer" value={customer} onChange={(e) => setCustomer(e.target.value)} aria-invalid={!customer}>
                 <option value="">거래처를 선택하세요 (자동으로 정하지 않아요)</option>
-                {KNOWN_CUSTOMERS.map((c) => (
+                {customers.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
