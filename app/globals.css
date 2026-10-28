@@ -8,6 +8,8 @@
   --color-text: #2c2c2a;
   --color-text-sub: #5f5e5a;
   --color-line: #e0def2;
+  --grid: #c3c0e0; /* 표의 칸 구분선과 카드 테두리 */
+  --input-border: #8f8ac5; /* 입력칸 테두리(윤곽이 또렷하게) */
   --color-bg: #f4f3fc;
   --color-card: #ffffff;
   --shadow-card: 0 2px 12px rgba(83, 74, 183, 0.08);
@@ -68,11 +70,11 @@ a { color: var(--color-brand); }
 .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.6rem 1rem; }
 .topbar-search { position: relative; flex: 1 1 12rem; max-width: 28rem; }
 .topbar-search .icon { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--muted); }
-.topbar-search input { width: 100%; min-height: var(--touch-min); padding: 0 0.75rem 0 2.4rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; }
+.topbar-search input { width: 100%; min-height: var(--touch-min); padding: 0 0.75rem 0 2.4rem; border: 1px solid var(--input-border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; }
 .topbar-end { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-left: auto; }
-.icon-button { display: inline-flex; align-items: center; justify-content: center; width: var(--touch-min); height: var(--touch-min); border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); }
+.icon-button { display: inline-flex; align-items: center; justify-content: center; width: var(--touch-min); height: var(--touch-min); border: 1px solid var(--grid); border-radius: 999px; background: var(--surface); color: var(--muted); }
 .avatar { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--color-brand-weak); color: var(--color-brand-deep); font-weight: 500; font-size: 0.85rem; }
-.user-chip { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.15rem 0.75rem 0.15rem 0.2rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 0.85rem; }
+.user-chip { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.15rem 0.75rem 0.15rem 0.2rem; border: 1px solid var(--grid); border-radius: 999px; background: var(--surface); font-size: 0.85rem; }
 .content { padding: 0.5rem 1rem 6rem; max-width: 76rem; width: 100%; }
 
 /* 페이지 머리: 제목 + 알약 탭 + 오른쪽 행동 */
@@ -83,7 +85,7 @@ a { color: var(--color-brand); }
 .seg a[aria-current="true"] { background: var(--color-brand); color: var(--color-card); font-weight: 500; }
 .seg .seg-alert { color: var(--color-alert); font-weight: 500; }
 .seg a[aria-current="true"].seg-alert { color: var(--color-card); background: var(--color-alert); }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 0.5rem 1rem; }
+.card { background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 0.5rem 1rem; }
 
 /* 칩: 요청 상태는 글자와 아이콘으로 구분하고(색에만 의존하지 않음), AI 단계는 점 + 글자의 보조 표시 */
 .chip { display: inline-block; padding: 0.15rem 0.6rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.85rem; background: var(--surface); }
@@ -91,9 +93,11 @@ a { color: var(--color-brand); }
 .pill { display: inline-flex; align-items: center; min-height: 32px; padding: 0 0.75rem; border-radius: 999px; border: 1px solid var(--color-brand); background: var(--color-brand-weak); color: var(--color-brand-deep); font-size: 0.9rem; white-space: nowrap; text-decoration: none; }
 .pill-alert { border-color: var(--color-alert); background: var(--color-alert-bg); color: var(--color-alert); font-weight: 500; }
 .st { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.6rem; border-radius: 999px; border: 1px solid var(--border); font-size: 0.85rem; background: var(--surface); }
+/* 상태마다 모양이 달라야 한눈에 구분된다: 신청=인디고 테두리, 승인·처리 중=연한 인디고 면, 완료=진한 인디고 면, 반려=회색 면 */
+.st-requested { border-color: var(--color-brand); color: var(--color-brand-deep); }
 .st-approved, .st-processing { background: var(--color-brand-weak); border-color: var(--color-brand); color: var(--color-brand-deep); }
-.st-done { border-color: transparent; background: transparent; color: var(--muted); }
-.st-rejected { border-color: var(--muted); color: var(--muted); }
+.st-done { border-color: var(--color-brand-deep); background: var(--color-brand-deep); color: var(--color-card); }
+.st-rejected { border-color: var(--muted); background: var(--bg); color: var(--muted); }
 .ai { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--muted); font-size: 0.85rem; }
 .ai::before { content: "●"; font-size: 0.55rem; }
 .ai-needs_review { color: var(--color-alert); font-weight: 500; }
@@ -101,10 +105,10 @@ a { color: var(--color-brand); }
 
 .notice { margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border-radius: var(--radius-control); background: var(--color-brand-weak); color: var(--color-brand-deep); }
 .notice-error { background: var(--color-alert-bg); color: var(--color-alert); }
-.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 0.75rem 1rem; margin: 1rem 0; }
+.panel { background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 0.75rem 1rem; margin: 1rem 0; }
 .field { display: grid; gap: 0.25rem; margin-bottom: 0.75rem; }
 .field label { font-weight: 500; }
-.field input, .field select, .field textarea { min-height: var(--touch-min); padding: 0 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; max-width: 100%; }
+.field input, .field select, .field textarea { min-height: var(--touch-min); padding: 0 0.6rem; border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; max-width: 100%; }
 .field textarea { padding: 0.5rem 0.6rem; }
 
 /* 버튼: 주 버튼(인디고 채움)은 한 화면에 하나, 나머지는 테두리 */
@@ -116,12 +120,18 @@ a { color: var(--color-brand); }
 kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; background: var(--color-brand-weak); color: var(--color-brand-deep); font-size: 0.75rem; font-family: inherit; }
 
 /* 표: 카드 안에서 읽기 쉽게. 375px에서는 카드형으로 바뀐다. */
-.table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-.table th { text-align: left; color: var(--muted); font-size: 0.8rem; border-bottom: 1px solid var(--border); padding: 0.6rem 0.5rem; }
-.table td { border-bottom: 1px solid var(--border); padding: 0.6rem 0.5rem; vertical-align: top; }
+.table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.92rem; border: 1px solid var(--grid); border-radius: var(--radius-control); overflow: hidden; }
+.table th { text-align: left; background: var(--color-brand-weak); color: var(--color-brand-deep); font-size: 0.85rem; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); padding: 0.6rem 0.6rem; }
+.table td { border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); padding: 0.6rem; vertical-align: top; }
+.table th:last-child, .table td:last-child { border-right: 0; }
 .table tbody tr:last-child td { border-bottom: 0; }
+.table tbody tr:nth-child(even) > td { background: color-mix(in srgb, var(--color-brand-weak) 35%, var(--surface)); }
+.table .row-need > td { border-color: color-mix(in srgb, var(--color-alert) 30%, var(--surface)); }
 .table tr[data-row]:hover > td { background: var(--color-brand-weak); }
-.row-need > td, .table tr.row-need[data-row]:hover > td { background: var(--color-alert-bg); color: var(--color-alert); font-weight: 500; }
+.table tbody tr.row-need > td, .table tbody tr.row-need[data-row]:hover > td { background: var(--color-alert-bg); color: var(--color-alert); font-weight: 500; }
+.table th { white-space: nowrap; }
+.table td[data-label="수량"], .table td[data-label="단위"] { white-space: nowrap; }
+.empty-cell { white-space: nowrap; }
 .row-need .ai, .row-need .muted { color: var(--color-alert); }
 .row-done > td { color: var(--muted); opacity: 0.6; }
 .empty-cell { border: 1.5px dashed var(--color-alert); border-radius: 6px; padding: 0 0.6rem; color: var(--color-alert); }
@@ -160,9 +170,27 @@ kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; ba
 }
 
 @media (max-width: 767px) {
+  /* 375px: 머리 영역을 줄여 본문이 첫 화면에 보이게 한다. 로고와 시험 자료·로그아웃은 한 줄, 메뉴는 그 아래 */
+  .sidebar { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0.25rem 0.75rem; }
+  .sidebar-foot { margin: 0 0 0 auto; flex-wrap: nowrap; }
+  .nav { order: 3; width: 100%; }
+  .topbar { padding: 0.4rem 0.75rem; gap: 0.4rem; }
+  .topbar-search { flex-basis: 100%; max-width: none; }
+  .topbar-end { margin-left: 0; width: 100%; }
+  .bottom-bar { gap: 0.4rem; padding: 0.4rem 0.75rem; }
+  .bottom-bar .grow { flex-basis: 100%; font-size: 0.85rem; }
+  .bottom-bar > .button { flex: 1; }
   .table thead { display: none; }
   .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
   .table tr { border: 1px solid var(--border); border-radius: var(--radius-card); margin-bottom: 0.6rem; padding: 0.4rem 0.5rem; background: var(--surface); }
-  .table td { border-bottom: 0; padding: 0.15rem 0; }
+  .table { border: 0; border-radius: 0; overflow: visible; }
+  .table td { border: 0; padding: 0.15rem 0; background: transparent; }
+  .table tbody tr:nth-child(even) > td { background: transparent; }
   .table td[data-label]::before { content: attr(data-label) " "; color: var(--muted); font-weight: 400; }
 }
+
+/* 단위 칩: 접수함 펼침과 확인 화면이 같이 쓴다 */
+.chips { display: flex; gap: 0.5rem; margin-top: 0.4rem; flex-wrap: wrap; align-items: center; }
+.chip-button { min-height: var(--touch-min); padding: 0 1rem; border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.chip-button[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-brand); color: var(--surface); }
+.chip-suggest { border: 1px dashed var(--color-brand); background: var(--color-brand-weak); color: var(--color-brand-deep); }

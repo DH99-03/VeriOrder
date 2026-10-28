@@ -66,3 +66,12 @@ export function addVersion(order: Order, items: OrderItemView[], meta: { created
     ],
   };
 }
+
+// 주문 목록: 최근 등록 순으로 늘어놓고, 검색어가 있으면 주문번호·거래처·발주번호·품목에서 찾는다.
+export function listOrders(orders: readonly Order[], query = ""): Order[] {
+  const q = query.trim().toLowerCase();
+  const text = (o: Order) =>
+    [o.orderNo, o.customerName, o.poNumber ?? "", ...(currentVersion(o)?.items.map((i) => i.productName) ?? [])].join(" ").toLowerCase();
+  const latest = (o: Order) => currentVersion(o)?.createdAt ?? "";
+  return orders.filter((o) => !q || text(o).includes(q)).sort((a, b) => latest(b).localeCompare(latest(a)));
+}

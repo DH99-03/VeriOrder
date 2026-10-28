@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addVersion, currentVersion, diffVersions, ordersToCsv, type Order, type OrderItemView } from "./orders.ts";
+import { addVersion, currentVersion, diffVersions, listOrders, ordersToCsv, type Order, type OrderItemView } from "./orders.ts";
 
 const item = (productName: string, quantity: string, unitPrice: string | null = "1,200"): OrderItemView => ({
   productName,
@@ -44,4 +44,11 @@ test("새 품목과 빠진 품목도 변경으로 보인다", () => {
     ["대파", null, "1"],
     ["양파", "2", null],
   ]);
+});
+
+test("주문 목록은 최근 등록 순이고 품목·거래처로 찾을 수 있다", () => {
+  const older: Order = { ...order, id: "o0", orderNo: "ORD-0", customerName: "가상급식센터", versions: [{ ...order.versions[0], createdAt: "2026-10-27T00:00:00.000Z", items: [item("당근", "1")] }] };
+  assert.deepEqual(listOrders([older, order]).map((o) => o.orderNo), ["ORD-1", "ORD-0"]);
+  assert.deepEqual(listOrders([older, order], " 당근 ").map((o) => o.orderNo), ["ORD-0"]);
+  assert.deepEqual(listOrders([older, order], "없는말"), []);
 });
