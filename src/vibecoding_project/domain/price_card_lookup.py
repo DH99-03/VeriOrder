@@ -102,9 +102,14 @@ def _read_values(history: list[StoredReading]) -> list[StoredReading]:
     return [h for h in history if h.reading.status is ReadStatus.READ and h.reading.value is not None]
 
 
+def _unit_key(unit: str) -> str:
+    # 수집(KAMIS)은 시세 단위를 "원/kg"로 저장하고 연결 표(product_market_map)는 "kg"로 적는다. 가격을 뜻하는 "원/"을 빼고 단위만 견준다.
+    return unit.removeprefix("원/")
+
+
 def _mismatch(link: MarketLink | None, history: list[StoredReading]) -> bool:
     # 시세 줄의 단위가 연결에 적어 둔 시세 단위와 다르면 환산값이 맞지 않으므로 비교하지 않는다
-    return link is not None and any(h.reading.unit != link.market_unit for h in _read_values(history))
+    return link is not None and any(_unit_key(h.reading.unit) != _unit_key(link.market_unit) for h in _read_values(history))
 
 
 def _base_prices(link: MarketLink | None, history: list[StoredReading]):
