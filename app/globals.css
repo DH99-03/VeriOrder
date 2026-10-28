@@ -10,6 +10,12 @@
   --focus: #0b5fff;
   --test-bg: #fff4d6;
   --test-text: #6b4b00;
+  --status-bg: #e3ecff;
+  --status-text: #173a8f;
+  --ai-bg: #efe6ff;
+  --ai-text: #4a2a8a;
+  --flag-bg: #ffe3e0;
+  --flag-text: #8a1c12;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -24,6 +30,12 @@
     --focus: #9dbcff;
     --test-bg: #3a2e0b;
     --test-text: #ffd978;
+    --status-bg: #1c2b52;
+    --status-text: #b9cdff;
+    --ai-bg: #33224f;
+    --ai-text: #dcc9ff;
+    --flag-bg: #4a1d19;
+    --flag-text: #ffc4bd;
   }
 }
 
@@ -145,6 +157,67 @@ a {
   background: var(--test-bg);
   color: var(--test-text);
   border-color: var(--test-text);
+}
+
+.chip-status {
+  background: var(--status-bg);
+  color: var(--status-text);
+  border-color: var(--status-text);
+}
+
+.chip-ai {
+  background: var(--ai-bg);
+  color: var(--ai-text);
+  border-color: var(--ai-text);
+}
+
+.notice {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--status-bg);
+  color: var(--status-text);
+}
+
+.notice-error {
+  background: var(--flag-bg);
+  color: var(--flag-text);
+}
+
+/* 설정·승인 대기함·관리자 화면이 같이 쓰는 상자와 입력칸 */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.field label {
+  font-weight: 700;
+}
+
+.field input,
+.field select,
+.field textarea {
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  max-width: 100%;
+}
+
+.field textarea {
+  padding: 0.5rem;
 }
 
 .content {
