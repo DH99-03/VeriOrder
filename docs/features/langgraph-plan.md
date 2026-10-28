@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 상태 | **초안** (한솔 검토 전. Spec 승인 전에는 개발하지 않는다) |
+| 상태 | **승인**(한솔, 2026-10-28). 단계 A~I 구현을 PR #86~#95로 올렸고(머지 대기), 단계 J(문서 맞추기)를 마쳤다. 각 단계 아래에 결과를 기록했다 |
 | 날짜 | 2026-10-28 |
 | 입력 | [langgraph-spec.md](langgraph-spec.md) (초안), [Intent.md](../Intent.md) |
 | 참고 | IA(8장 개별 접수함), PRD(F11~F13, F23), ERD(`agreements`, `outbound_mails`), GLOSSARY, `decisions.md`, `features/api-flow.md`, `features/orders-save.md` 3-1 |
@@ -223,6 +223,9 @@ LangGraph는 어댑터 층에 둔다. 그래야 업무 규칙(의도 종류, 답
 | Q-26 평가 20개 정답 | I | 가정한 정답, 한솔이 확인 |
 | Q-14 PRD 반영 | J | 문서만 마지막에 맞춤 |
 | Q-22 협의 상태 | (단계 없음) | FR-514(질문 3)는 이 계획에서 만들지 않는다 |
+- **단계 J 결과 (2026-10-28):** PRD 14장에 **D17**과 변경 이력 v0.4.7(`prd.md`·`01-prd.md` 같게 유지, diff 0), `02-plan.md` 결정 기록, `decisions.md`에 구현 결정 4개와 열린 결정 3개, `GLOSSARY.md`에 "의도·시킴·단계 기록·고정 그래프·초안 요청·규칙 층 평가", `spec.md` 3-7장에 이 spec으로 가는 링크, `langgraph-spec.md` 6장의 Q 상태(결정됨/가정/대기), `Intent.md` 진행 결과, `collab.md`·`retro.md` 갱신. 확인하지 못한 것(Vercel 크기·시간, 실제 모델 시험)을 그대로 적었다.
+  - **고치지 않은 것(다른 사람 문서):** IA.md 7장 용어와 S-06 화면 설명(지현), `04-test-report.md`의 챗봇 시험 결과(동현), `README.md`. 아래 "제안" 참고.
+  - 제안: IA 7장에 "의도·시킴"을 쓸지, `04-test-report.md`에 챗봇 시험(실제 DB 시험 포함)을 더할지는 담당자가 정한다.
 
 ## 4. 테스트 전략
 
