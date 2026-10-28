@@ -10,6 +10,7 @@ from vibecoding_project.adapters.supabase_request_repository import SupabaseRequ
 from vibecoding_project.adapters.supabase_rw import SupabaseRw
 from vibecoding_project.domain.order_extraction import OrderTextModel
 from vibecoding_project.domain.workflow import WorkflowContext
+from vibecoding_project.entrypoints.agreement import AgreementDependencies
 from vibecoding_project.entrypoints.auth import Caller, authenticate
 from vibecoding_project.entrypoints.chat import ChatDependencies
 from vibecoding_project.entrypoints.http import HttpError, Setting
@@ -98,3 +99,12 @@ def chat_dependencies(setting: Setting) -> ChatDependencies:
         return ChatGraph(build_claude_classifier(values["LLM_API_KEY"], values["LLM_MODEL"]), reader, load_catalog_from_db(service))
 
     return ChatDependencies(_login_check(values, service), graph_for, test_data=setting("TEST_DATA_MODE") == "1")
+
+
+def agreement_dependencies(setting: Setting) -> AgreementDependencies:
+    values = _required(setting, _DB_NAMES)
+    url, anon = values["NEXT_PUBLIC_SUPABASE_URL"], values["NEXT_PUBLIC_SUPABASE_ANON_KEY"]
+    service = SupabaseRw(url, values["SUPABASE_SERVICE_ROLE_KEY"])  # 로그인 확인(역할 읽기)에만 쓴다
+    return AgreementDependencies(
+        authenticate=_login_check(values, service),
+        as_caller=lambda caller: SupabaseRw(url, anon, user_jwt=caller.token))
