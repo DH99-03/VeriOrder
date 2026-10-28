@@ -20,6 +20,10 @@ class GmailError(Exception):
     """화면과 로그에 그대로 보여도 되는 한국어 문장만 담는다. 키, 토큰, 주소는 넣지 않는다."""
 
 
+class GmailAuthError(GmailError):
+    """구글이 열쇠(갱신 토큰)나 권한을 거부했다. 연결이 만료되었거나 사용자가 연결을 끊은 경우라 다시 연결해야 한다."""
+
+
 @dataclass(frozen=True)
 class GmailCredentials:
     client_id: str
@@ -87,7 +91,7 @@ class GmailSource:
         except OSError as error:
             raise GmailError("Gmail에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.") from error
         if status in (401, 403):
-            raise GmailError("Gmail이 접근을 거부했습니다. 연결 권한을 확인하고 갱신 토큰을 새로 받아 주세요.")
+            raise GmailAuthError("Gmail이 접근을 거부했습니다. 연결 권한을 확인하고 갱신 토큰을 새로 받아 주세요.")
         if status != 200 or not isinstance(body, dict):
             raise GmailError(f"Gmail 응답을 읽지 못했습니다(상태 {status}).")
         return body
@@ -101,7 +105,9 @@ class GmailSource:
             except OSError as error:
                 raise GmailError("구글 로그인 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.") from error
             token = body.get("access_token") if isinstance(body, dict) else None
+            if status in (400, 401):  # 구글이 열쇠를 거부한 경우만 만료로 본다. 5xx 같은 일시 오류는 연결을 끊지 않는다
+                raise GmailAuthError("갱신 토큰이 만료되었거나 거부되었습니다. 로컬에서 다시 로그인해 토큰을 새로 받아 주세요.")
             if status != 200 or not token:
-                raise GmailError("갱신 토큰이 만료되었거나 거부되었습니다. 로컬에서 다시 로그인해 토큰을 새로 받아 주세요.")
+                raise GmailError(f"구글 로그인 서버가 열쇠를 확인하지 못했습니다(상태 {status}). 잠시 뒤 다시 시도해 주세요.")
             self._token = token
         return self._token

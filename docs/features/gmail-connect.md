@@ -1,0 +1,67 @@
+# 기능: 사용자별 Gmail 연결 (조각 19 확장, F14a · S-11)
+
+## 1. 한 줄 요약
+로그인한 영업지원팀(일반) 사용자가 "Gmail 연결"을 누르면 구글 동의 화면을 거쳐 자기 Gmail이 연결되고, 5분마다 도는 수신 작업이 연결된 모든 사용자의 메일함을 각자 읽어 **그 사람의 접수함**에 넣는다. 구글 간편 로그인(앱에 들어오는 일)과 Gmail 읽기 권한(메일을 읽는 일)은 서로 다른 동의라서 **따로** 받는다.
+
+## 2. 흐름
+```
+[S-11 화면] "Gmail 연결" 클릭
+   → POST /api/gmail_connect_start   (Authorization: Bearer <로그인 토큰>)
+   ← { "url": "https://accounts.google.com/..." }      화면이 이 주소로 이동한다
+[구글 동의 화면] 사용자가 "메일 읽기"를 허락한다
+   → GET /api/gmail_connect_callback?code=..&state=..  (구글이 부른다. 화면이 부르지 않는다)
+   ← 302  /settings/mail?gmail=connected|denied|invalid|failed
+[수신] 5분마다 GET /api/gmail_poll (CRON_SECRET) → 연결마다 그 사람 열쇠로 읽고 owner_id=연결한 사람으로 접수
+```
+
+## 3. 화면이 할 일 (지현)
+| 하는 일 | 호출 | 응답 |
+|---|---|---|
+| 연결 시작 | `POST /api/gmail_connect_start`, 머리글 `Authorization: Bearer <로그인 토큰>`, 본문 없음 | 200 `{ "url": ... }` 이 주소로 `window.location` 이동. 401 로그인 필요, 403 일반 역할이 아님 |
+| 결과 안내 | 돌아온 주소의 `?gmail=` 값 | `connected` 연결됨 / `denied` 사용자가 취소함 / `invalid` 요청이 올바르지 않거나 10분이 지남 / `failed` 구글 또는 서버 문제 |
+| 연결 상태 보기 | `mail_connections`를 사용자 토큰으로 읽기(RLS가 본인 것만 보여 줌) | 열: `account_email`, `status`(connected·expired·revoked), `last_checked_at`. 열쇠는 읽을 수 없다 |
+| 연결 해제 | `mail_connections` 줄 삭제(RLS가 본인 것만 허용) | 열쇠 줄도 함께 사라진다. Vault 비밀은 남을 수 있다(미확인, 4장) |
+
+- `status=expired`면 "다시 연결해 주세요"를 보인다. 구글이 열쇠를 거부했다는 뜻이다.
+- 화면 문구는 쉬운 한국어로, 영어 원문과 기술 용어는 보이지 않는다.
+- **연결은 "VeriOrder" 라벨이 붙은 메일만 읽는다**고 화면에 알려 준다(5장).
+
+## 4. 서버가 하는 일
+| 파일 | 하는 일 |
+|---|---|
+| `supabase/migrations/…000015_mail_connect.sql` | `save_mail_connection`, `list_pollable_mail_connections`, `mark_mail_connection`. 열쇠는 Vault에 암호화하고 `mail_connection_secrets`에는 Vault 비밀 id만 둔다. 세 함수 모두 서버 키 전용 |
+| `adapters/gmail_oauth.py` | 동의 화면 주소, 코드→열쇠 교환, 연결한 Gmail 주소 읽기, 서명한 state(10분, HMAC) |
+| `adapters/supabase_mail_connections.py` | 위 DB 함수 호출 |
+| `entrypoints/gmail_connect.py` | `start`(일반 역할만), `finish`(state 확인 → 저장 → 화면으로 되돌림) |
+| `adapters/gmail_poll_all.py` | 연결된 모든 메일함 + 환경변수 메일함(시연용)을 한 번에 읽고 연결 상태(`connected`·`expired`)를 남김 |
+| `api/gmail_connect_start.py`, `api/gmail_connect_callback.py`, `api/gmail_poll.py` | 연결만 한다 |
+
+- 구글이 열쇠를 거부(400·401)하면 그 연결만 `expired`로 바꾸고 나머지는 계속 읽는다. 구글 5xx 같은 일시 오류는 만료로 보지 않는다.
+- state는 **누가 시작했는지**를 서명해 구글을 왕복시킨다. 서명이 틀리거나 10분이 지나면 저장하지 않는다(남의 계정에 내 Gmail을 붙이는 요청 방지). 서명 비밀은 `CRON_SECRET`에 용도 이름표를 붙여 쓴다.
+- 같은 사람이 같은 Gmail을 다시 연결하면 줄을 늘리지 않고 열쇠만 바꾼다.
+- 오류 문구에는 키, 토큰, 주소를 넣지 않는다. 읽기 권한(`gmail.readonly`)만 쓴다.
+
+## 5. 개인정보 규칙 (CLAUDE.md 5장)
+- 외부 LLM으로는 가상 자료만 보낸다. 사용자별 연결은 **Gmail 라벨 `VeriOrder`가 붙은 최근 2일 메일만** 읽는다(`label:veriorder newer_than:2d`). 연결하는 계정은 **시험용 Gmail**이어야 하고, 사용자가 가상 주문 메일에만 라벨을 붙인다.
+- 환경변수 메일함(시연용 한 개)은 예전 검색어(`in:inbox newer_than:2d`)를 그대로 쓴다.
+- 같은 Message-ID는 DB 전체에서 유일하다. 같은 메일이 두 사람의 메일함에 있으면 먼저 읽은 쪽의 접수함에만 들어간다(알려진 한계).
+
+## 6. 설정 (동현, 콘솔 작업이며 비밀은 채팅에 붙이지 않는다)
+1. **구글 클라우드 콘솔**: 'OAuth 클라이언트 ID'를 **웹 애플리케이션** 유형으로 새로 만든다(로컬 토큰을 받던 데스크톱 클라이언트는 리디렉션 주소를 못 가진다).
+   - 승인된 리디렉션 URI 두 개: `<APP_BASE_URL>/api/gmail_connect_callback`, 그리고 Supabase의 Google 로그인 콜백(`https://<프로젝트>.supabase.co/auth/v1/callback`).
+   - 동의 화면에 범위 `gmail.readonly` 추가, 게시 상태가 "테스트"면 **테스트 사용자**에 연결할 사람(팀원, 강사)의 Google 계정을 넣는다.
+2. **Supabase → Authentication → Providers → Google**: 켜고 위 클라이언트 ID와 비밀을 넣는다. Site URL과 리디렉션 URL에 배포 주소를 넣는다.
+3. **Vercel 환경변수**(production): `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `APP_BASE_URL`(끝에 `/` 없이). 넣은 뒤 Redeploy.
+4. **5분 호출**: SQL 편집기에서 `select vault.create_secret('<CRON_SECRET 값>', 'cron_secret');`을 직접 실행한 뒤 `supabase/migrations/…000016_gmail_poll_cron.sql`을 실행한다(pg_cron과 pg_net을 켜고 예약 작업을 만든다).
+
+## 7. 시험 (2026-10-28)
+- `tests/test_gmail_oauth.py` 13개, `tests/test_gmail_connect.py` 7개, `tests/test_gmail_poll_all.py` 9개, `tests/test_supabase_mail_connections.py` 4개. 구글과 DB를 부르지 않는 가짜를 쓴다.
+- 변이 시험 5개(state 서명 확인 제거, 유효 시간 제거, 라벨 검색어 제거, 만료 표시 제거, 연결 주인을 state가 아닌 값으로)에서 시험이 실패함을 확인했다.
+- DB 규칙 시험 `supabase/tests/mail_connect.sql`(롤백)을 개발 DB(VeriOrder)에서 실행해 기대값과 일치함을 확인했다: 연결 1, 목록 1, 열쇠 복호화 맞음, 다시 연결해도 줄 1개, 열쇠 교체 맞음, 저장 표에 평문 열쇠 없음, 사용자 토큰으로는 목록 읽기 막힘, expired 뒤 목록 0.
+
+## 8. 아직 하지 못한 것 (미확인)
+- **실제 구글 동의 화면을 거친 연결은 한 번도 돌려 보지 못했다.** 웹 OAuth 클라이언트와 리디렉션 설정이 아직 없다.
+- 로그인 화면과 S-11 화면(지현)이 없어서 `gmail_connect_start`를 부르는 쪽이 없다.
+- 구글 동의 화면이 "테스트" 상태면 갱신 토큰이 약 7일 뒤 만료되고, 연결 가능한 사람은 테스트 사용자로 등록한 사람뿐이다(구글 정책, 이번에 새로 확인하지 않음).
+- 연결을 해제(`mail_connections` 삭제)해도 Vault 비밀이 남는지는 확인하지 못했다(정리 트리거 없음).
+- 5분 호출은 마이그레이션 16을 DB에 적용해야 시작한다(자동 권한 검사가 거부해 동현이 직접 적용한다).

@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from vibecoding_project.adapters.gmail_job import run_poll  # noqa: E402
+from vibecoding_project.adapters.gmail_poll_all import run_poll_all  # noqa: E402
 from vibecoding_project.adapters.market_job import is_authorized  # noqa: E402
 from vibecoding_project.adapters.supabase_rest import SupabaseError  # noqa: E402
 
@@ -21,7 +21,7 @@ class handler(BaseHTTPRequestHandler):
         if not is_authorized(self.headers.get("Authorization"), os.environ.get("CRON_SECRET")):
             return self._reply(401, {"error": "권한이 없습니다"})
         try:
-            result = run_poll(os.environ.get)
+            result = run_poll_all(os.environ.get)
         except (RuntimeError, SupabaseError):
             return self._reply(500, {"error": "접수하지 못했습니다"})  # 원인 문구는 로그에도 남기지 않는다(키·주소 방지)
         self._reply(502 if result.status == "failed" else 200, result.as_dict())

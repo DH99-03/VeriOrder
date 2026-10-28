@@ -5,7 +5,7 @@ from typing import Any
 from uuid import uuid4
 
 from vibecoding_project.adapters.eml_parser import MailParseError, parse_eml
-from vibecoding_project.adapters.gmail_source import GmailCredentials, GmailError, GmailSource
+from vibecoding_project.adapters.gmail_source import GmailAuthError, GmailCredentials, GmailError, GmailSource
 from vibecoding_project.adapters.supabase_request_repository import SupabaseRequestRepository
 from vibecoding_project.adapters.supabase_rw import SupabaseRw
 from vibecoding_project.domain.intake import receive_mail
@@ -27,6 +27,7 @@ class PollResult:
     failed: int = 0
     message: str = ""
     problems: tuple[str, ...] = field(default=())
+    expired: bool = False  # 구글이 열쇠를 거부했다(연결을 다시 해야 함). 응답에는 싣지 않고 연결 상태 표시에만 쓴다
 
     def as_dict(self) -> dict[str, Any]:
         return {"status": self.status, "checked_at": self.checked_at.isoformat(), "received": self.received,
@@ -48,14 +49,16 @@ class GmailTaggedRepository:
 
 
 def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, new_id: Callable[[], str] = lambda: str(uuid4()),
-               parse: Callable[[bytes], ParsedMail] = parse_eml, limit: int = 25, owner_id: str) -> PollResult:
+               parse: Callable[[bytes], ParsedMail] = parse_eml, limit: int = 25, owner_id: str, query: str | None = None) -> PollResult:
     """받은편지함의 최근 메일 중 아직 접수하지 않은 것을 접수한다. 새 메일 감지 기준을 따로 저장하지 않는다.
 
     같은 Message-ID는 다시 접수하지 않으므로(receive_mail) 중간에 끊겼다가 다시 불러도 같은 결과로 수렴한다.
     메일 한 통을 읽지 못해도 나머지는 계속한다. Gmail 자체를 읽지 못하면 아무것도 접수하지 않고 '못 읽음'이다.
     """
     try:
-        refs = source.recent_refs(limit)
+        refs = source.recent_refs(limit) if query is None else source.recent_refs(limit, query)
+    except GmailAuthError as error:
+        return PollResult("failed", now, message=str(error), expired=True)
     except GmailError as error:
         return PollResult("failed", now, message=str(error))
     tagged = GmailTaggedRepository(repo)
