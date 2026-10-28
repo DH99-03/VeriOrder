@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from vibecoding_project.adapters.eml_parser import MailParseError
+from vibecoding_project.domain.intake import ForeignMailError
 from vibecoding_project.domain.roles import Role
 from vibecoding_project.domain.workflow import WorkflowContext, handle_incoming_mail
 from vibecoding_project.entrypoints.auth import Caller, require_role
@@ -30,7 +31,9 @@ def upload(request: HttpRequest, deps: UploadDependencies) -> HttpResponse:
     if len(request.body) > MAX_BODY:
         raise HttpError(413, "메일이 너무 큽니다. 원인: 본문과 첨부가 4MB를 넘습니다. 해결: 첨부를 줄이거나 나눠 올려 주세요.")
     try:
-        result = handle_incoming_mail(deps.context(), request.body, now=deps.now())
+        result = handle_incoming_mail(deps.context(), request.body, now=deps.now(), owner_id=caller.user_id)
     except MailParseError as error:
         raise HttpError(422, str(error)) from error
+    except ForeignMailError as error:
+        raise HttpError(409, str(error)) from error
     return HttpResponse(200, workflow_result_to_dict(result))

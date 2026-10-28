@@ -76,7 +76,7 @@ class World:
         self.ids = count(1)
 
     def receive(self, raw, data, now=NOW):
-        request = receive_mail(raw, self.requests, now=now, new_id=lambda: f"req-{next(self.ids)}", parse=parse_eml).request
+        request = receive_mail(raw, self.requests, now=now, new_id=lambda: f"req-{next(self.ids)}", parse=parse_eml, owner_id="u-owner").request
         process_mail(request.request_id, self.requests, parse=parse_eml, read_attachment=read_attachment,
                      model=FakeModel(data), model_name="fake", now=now)
         return request
@@ -156,7 +156,7 @@ class JudgeIncomingTest(unittest.TestCase):
 
     def test_target_without_any_extraction_cannot_be_compared(self):
         bare = World()
-        first = receive_mail(read("order_normal.eml"), bare.requests, now=NOW, new_id=lambda: "req-0", parse=parse_eml).request
+        first = receive_mail(read("order_normal.eml"), bare.requests, now=NOW, new_id=lambda: "req-0", parse=parse_eml, owner_id="u-owner").request
         raw = read("order_revised.eml")
         revised = bare.receive(raw, REVISED)
         result = bare.judge(revised, raw)

@@ -35,9 +35,11 @@ class SupabaseRequestRepository:
         return found
 
     def add(self, request: IntakeRequest, *, at: datetime) -> None:
+        if not request.owner_id:
+            raise ValueError("접수한 담당자(owner_id)가 없습니다. 개별 접수함이라 접수 건에는 담당자가 반드시 있어야 합니다. 업로드한 사람 또는 Gmail을 연결한 사람의 id를 넣어 주세요.")
         mail_id = self._new_id()
         payload = {
-            "request_id": request.request_id, "mail_id": mail_id, "message_id": request.message_id,
+            "request_id": request.request_id, "owner_id": request.owner_id, "mail_id": mail_id, "message_id": request.message_id,
             "source": request.source, "from_address": request.sender_address, "subject": request.subject,
             "in_reply_to": request.in_reply_to, "body_text": request.body_text, "raw_path": f"{mail_id}/original.eml",
             "received_at": _iso(request.mail_date), "accepted_at": _iso(request.accepted_at),
@@ -120,7 +122,8 @@ class SupabaseRequestRepository:
             subject=mail.get("subject") or "", accepted_at=datetime.fromisoformat(row["created_at"]),
             status=RequestStatus(row["status"]), ai_stage=AiStage(row["ai_stage"]), raw_eml=raw,
             order_number=order["order_no"] if order else None, mail_date=_moment(mail.get("received_at")),
-            in_reply_to=mail.get("in_reply_to"), body_text=mail.get("body_text") or "", source=mail["source"])
+            in_reply_to=mail.get("in_reply_to"), body_text=mail.get("body_text") or "", source=mail["source"],
+            owner_id=row.get("owner_id"))
 
     def _transition_error(self, before: IntakeRequest, error: SupabaseError) -> Exception:
         where = f"요청 {before.request_id}"

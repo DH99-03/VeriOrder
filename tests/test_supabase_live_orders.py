@@ -4,7 +4,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from uuid import uuid4
 
-from tests.live_supabase import dev_client_rw, skip_unless_live
+from tests.live_supabase import dev_client_rw, live_owner_id, skip_unless_live
 from vibecoding_project.adapters.supabase_catalog import load_catalog_from_db
 from vibecoding_project.adapters.supabase_order_repository import SupabaseOrderRepository, next_order_number
 from vibecoding_project.adapters.supabase_outbound_repository import SupabaseOutboundRepository
@@ -26,6 +26,7 @@ class LiveOrdersTest(unittest.TestCase):
         catalog = load_catalog_from_db(self.rest)
         self.customer, self.product = catalog.customers[0].id, catalog.products[0].id
         self.request_ids = []
+        self.owner = live_owner_id()
 
     def tearDown(self):
         for request_id in self.request_ids:
@@ -39,7 +40,7 @@ class LiveOrdersTest(unittest.TestCase):
     def new_request(self) -> str:
         mail_row = self.rest.insert("mail_messages", {"message_id": f"live-{uuid4()}@test", "source": "upload",
                                                       "from_address": "live@example.com", "subject": "시험"})[0]
-        request_row = self.rest.insert("requests", {"mail_message_id": mail_row["id"], "customer_id": self.customer})[0]
+        request_row = self.rest.insert("requests", {"mail_message_id": mail_row["id"], "customer_id": self.customer, "owner_id": self.owner})[0]
         self.request_ids.append(request_row["id"])
         return request_row["id"]
 

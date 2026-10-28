@@ -85,11 +85,11 @@ class AuthenticateTest(unittest.TestCase):
         self.assertEqual(caught.exception.status, 403)
 
 
-def deps(world: World, role=Role.GENERAL, data=NORMAL):
+def deps(world: World, role=Role.GENERAL, data=NORMAL, caller_id=UID):
     def authenticate_fake(header):
         if header != "Bearer GOOD":
             raise AuthError(401, "로그인이 필요합니다")
-        return Caller(UID, role, "GOOD")
+        return Caller(caller_id, role, "GOOD")
 
     context = lambda: world.context(ScriptedModel(data))  # noqa: E731
     return UploadDependencies(authenticate_fake, context, lambda: NOW)
@@ -132,6 +132,17 @@ class UploadTest(unittest.TestCase):
         for role in (Role.ADMIN, Role.MANAGEMENT):
             self.assertEqual(post(world, role=role).status, 403)
         self.assertEqual(world.requests.all(), [])
+
+    def test_the_uploader_becomes_the_owner_and_another_owner_cannot_upload_the_same_mail(self):
+        world = World()
+        post(world)
+        self.assertEqual(world.requests.get("req-1").owner_id, UID)
+        other = dispatch(lambda r: upload(r, deps(world, caller_id="u-someone-else")),
+                         request(headers={"Authorization": "Bearer GOOD"}, body=eml()))
+        self.assertEqual(other.status, 409)
+        self.assertIn("다른 담당자", other.body["error"])
+        self.assertNotIn("request", other.body)  # 남의 접수 건 내용은 알리지 않는다
+        self.assertEqual(len(world.requests.all()), 1)
 
     def test_wrong_method_empty_body_and_big_body(self):
         world = World()

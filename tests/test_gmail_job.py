@@ -34,7 +34,7 @@ class FakeSource:
 
 def poll(source, repo):
     numbers = count(1)
-    return poll_inbox(source, repo, now=NOW, new_id=lambda: f"req-{next(numbers)}")
+    return poll_inbox(source, repo, now=NOW, new_id=lambda: f"req-{next(numbers)}", owner_id="u-owner")
 
 
 class PollInboxTest(unittest.TestCase):
@@ -75,9 +75,18 @@ class PollInboxTest(unittest.TestCase):
 
 class RunPollTest(unittest.TestCase):
     def test_Gmail_설정이_없으면_값_없이_못_읽음으로_알린다(self):
-        result = run_poll({"NEXT_PUBLIC_SUPABASE_URL": "https://x.supabase.co", "SUPABASE_SERVICE_ROLE_KEY": "k"}.get)
+        result = run_poll({"NEXT_PUBLIC_SUPABASE_URL": "https://x.supabase.co", "SUPABASE_SERVICE_ROLE_KEY": "k", "GMAIL_OWNER_PROFILE_ID": "u"}.get)
         self.assertEqual(result.status, "failed")
         self.assertIn("GMAIL_REFRESH_TOKEN", result.message)
+
+    def test_수신_담당자_설정이_없으면_접수하지_않고_이름만_알린다(self):
+        class Source:
+            def recent_refs(self, limit):
+                raise AssertionError("담당자를 모르면 Gmail을 읽지 않아야 한다")
+
+        result = run_poll({"NEXT_PUBLIC_SUPABASE_URL": "https://x.supabase.co", "SUPABASE_SERVICE_ROLE_KEY": "k"}.get, source=Source())
+        self.assertEqual(result.status, "failed")
+        self.assertIn("GMAIL_OWNER_PROFILE_ID", result.message)
 
     def test_Supabase_설정이_없으면_RuntimeError(self):
         with self.assertRaises(RuntimeError):

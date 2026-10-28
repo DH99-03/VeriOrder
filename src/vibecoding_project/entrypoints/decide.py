@@ -36,6 +36,8 @@ def decide(request: HttpRequest, deps: DecideDependencies) -> HttpResponse:
         raise HttpError(400, "반려할 수 없습니다. 원인: 반려 사유가 없습니다. 해결: 사유를 적어 주세요.")
     try:
         current = deps.read.get(request_id)
+        if current.owner_id != caller.user_id:  # 서버 키로 읽으므로 소유자를 직접 확인한다(DB 트리거가 한 번 더 막는다)
+            raise KeyError(request_id)
         result = transition(current, _ACTIONS[action], actor=Actor(caller.user_id, caller.role), at=deps.now(), reason=reason)
         deps.as_caller(caller).save_transition(current, result.request, result.entry)
     except KeyError as error:

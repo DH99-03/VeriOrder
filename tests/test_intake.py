@@ -5,7 +5,7 @@ from pathlib import Path
 
 from vibecoding_project.adapters.eml_parser import MailParseError, parse_eml
 from vibecoding_project.adapters.memory_request_repository import MemoryRequestRepository
-from vibecoding_project.domain.intake import receive_mail
+from vibecoding_project.domain.intake import receive_mail, ForeignMailError
 from vibecoding_project.domain.request import AiStage, RequestStatus
 from vibecoding_project.domain.request_repository import DuplicateMessageError
 from vibecoding_project.domain.roles import Role
@@ -23,8 +23,8 @@ def ids():
     return lambda: f"req-{next(numbers)}"
 
 
-def receive(raw: bytes, repo, new_id=None):
-    return receive_mail(raw, repo, now=NOW, new_id=new_id or ids(), parse=parse_eml)
+def receive(raw: bytes, repo, new_id=None, owner_id="u-owner"):
+    return receive_mail(raw, repo, now=NOW, new_id=new_id or ids(), parse=parse_eml, owner_id=owner_id)
 
 
 class ReceiveMailTest(unittest.TestCase):
@@ -43,6 +43,19 @@ class ReceiveMailTest(unittest.TestCase):
         self.assertEqual(request.raw_eml, raw)
         self.assertEqual((request.source, request.in_reply_to), ("upload", None))
         self.assertIn("양파 50kg 2박스", request.body_text)
+        self.assertEqual(len(repo.all()), 1)
+
+    def test_request_remembers_who_received_it(self):
+        repo = MemoryRequestRepository()
+        self.assertEqual(receive(read("order_normal.eml"), repo, owner_id="u-hansol").request.owner_id, "u-hansol")
+
+    def test_the_same_mail_from_another_owner_is_refused_without_returning_the_request(self):
+        repo = MemoryRequestRepository()
+        receive(read("order_normal.eml"), repo, owner_id="u-hansol")
+        with self.assertRaises(ForeignMailError):
+            receive(read("order_normal.eml"), repo, owner_id="u-other")
+        again = receive(read("order_normal.eml"), repo, owner_id="u-hansol")
+        self.assertTrue(again.duplicate)
         self.assertEqual(len(repo.all()), 1)
 
     def test_receiving_a_mail_writes_the_first_history_line_in_the_same_step(self):

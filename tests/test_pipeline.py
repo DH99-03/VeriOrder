@@ -84,7 +84,7 @@ def xlsx_bytes() -> bytes:
 
 def accept(raw: bytes, repo):
     numbers = count(1)
-    return receive_mail(raw, repo, now=NOW, new_id=lambda: f"req-{next(numbers)}", parse=parse_eml).request
+    return receive_mail(raw, repo, now=NOW, new_id=lambda: f"req-{next(numbers)}", parse=parse_eml, owner_id="u-owner").request
 
 
 def run(repo, request_id: str, model, at=LATER):
