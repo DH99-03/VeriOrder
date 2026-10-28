@@ -18,6 +18,7 @@ function seed(now: number): InboxItem[] {
     make(4, { subject: "Order list (USD)", sender: "Gasang Import", customerName: "가상수입식품", format: "PDF 첨부", status: "approved", stage: "extracted", receivedAt: at(26) }),
     make(5, { subject: "문의드립니다", sender: "unknown@sample.example", customerName: null, format: "본문", status: "rejected", stage: "classified", receivedAt: at(50) }),
     make(6, { subject: "5월 2주차 주문", sender: "가상식당 구매팀", customerName: "가상식당", format: "본문", status: "done", stage: "extracted", receivedAt: at(74) }),
+    make(7, { subject: "Re: 5월 3주차 주문 드립니다", sender: "가상식당 구매팀", customerName: "가상식당", format: "본문", status: "requested", stage: "extracted", receivedAt: at(0.5) }),
   ];
 }
 
@@ -27,6 +28,10 @@ const store = globalThis as unknown as { __inbox?: InboxItem[] };
 export function getInboxItems(): InboxItem[] {
   store.__inbox ??= seed(Date.now());
   return store.__inbox;
+}
+
+export function setInboxStatus(id: string, status: InboxItem["status"]) {
+  store.__inbox = getInboxItems().map((item) => (item.id === id ? { ...item, status } : item));
 }
 
 export function addUploadedMail(mail: ParsedMail): UploadOutcome {
