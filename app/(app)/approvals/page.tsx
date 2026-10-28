@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: PageProps<"/approvals">) {
   const mails = [...getOutbox()].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
   const notice = typeof result === "string" ? NOTICES[result] : undefined;
   return (
-    <section className={refId ? "with-ref" : undefined}>
+    <section>
       <h1>승인 대기함</h1>
       <p className="muted">
         거래처로 나가는 메일은 AI·챗봇이 만든 초안도 여기서 승인해야 나갑니다. 승인 전에는 발송되지 않습니다. (시험 자료)
@@ -36,8 +36,12 @@ export default async function Page({ searchParams }: PageProps<"/approvals">) {
         {countByStatus(mails, "rejected")}건
       </p>
       {notice && <Notice {...notice} />}
-      <OutboxList mails={mails} />
-      {refId && <RelatedPanel requestId={refId} row={refRow} />}
+      <div className={refId ? "split" : undefined}>
+        <div>
+          <OutboxList mails={mails} />
+        </div>
+        {refId && <RelatedPanel requestId={refId} row={refRow} />}
+      </div>
     </section>
   );
 }

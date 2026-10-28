@@ -71,32 +71,52 @@ function MailBody({ mail }: { mail: OutboundMail }) {
   );
 }
 
-// 처리가 끝난 메일은 제목 줄만 보이고, 누르면 본문이 펼쳐진다(공간을 덜 차지하게).
+// 처리가 끝난 메일은 표처럼 한 줄(날짜·상태·작성·제목·받는 사람)로 접혀 있고, 누르면 그 줄 아래로 본문이 펼쳐진다.
 function MailItems({ mails, label, folded = false }: { mails: OutboundMail[]; label: string; folded?: boolean }) {
+  if (folded) {
+    return (
+      <div className="fold-table">
+        <div className="fold-head" aria-hidden="true">
+          <span />
+          <span>날짜</span>
+          <span>상태</span>
+          <span>작성</span>
+          <span>제목</span>
+          <span>받는 사람</span>
+        </div>
+        <ul className="outbox fold-list" aria-label={label}>
+          {mails.map((mail) => (
+            <li key={mail.id}>
+              <details className="mail-fold">
+                <summary>
+                  <span className="nowrap">{formatReceivedAt(mail.createdAt)}</span>
+                  <span>
+                    <span className="chip">{OUTBOUND_LABEL[mail.status]}</span>
+                  </span>
+                  <span>
+                    <span className="chip">{CREATED_BY_LABEL[mail.createdBy]}</span>
+                  </span>
+                  <span className="fold-subject">{mail.subject}</span>
+                  <span className="muted fold-to">{mail.toAddress}</span>
+                </summary>
+                <div className="fold-body">
+                  <MailBody mail={mail} />
+                </div>
+              </details>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   return (
     <ul className="outbox" aria-label={label}>
-      {mails.map((mail) =>
-        folded ? (
-          <li key={mail.id} className="panel panel-fold">
-            <details className="mail-fold">
-              <summary>
-                <strong>{mail.subject}</strong>
-                <span className="chip">{OUTBOUND_LABEL[mail.status]}</span>
-                <span className="chip">{CREATED_BY_LABEL[mail.createdBy]}</span>
-                <span className="muted small fold-meta">
-                  {mail.toAddress} · {formatReceivedAt(mail.createdAt)}
-                </span>
-              </summary>
-              <MailBody mail={mail} />
-            </details>
-          </li>
-        ) : (
-          <li key={mail.id} className="panel">
-            <MailHead mail={mail} />
-            <MailBody mail={mail} />
-          </li>
-        ),
-      )}
+      {mails.map((mail) => (
+        <li key={mail.id} className="panel">
+          <MailHead mail={mail} />
+          <MailBody mail={mail} />
+        </li>
+      ))}
     </ul>
   );
 }
