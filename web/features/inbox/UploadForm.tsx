@@ -9,7 +9,7 @@ const NOTICES = {
 export function UploadForm({ result }: { result?: string }) {
   const notice = result && result in NOTICES ? NOTICES[result as keyof typeof NOTICES] : null;
   return (
-    <details className="upload" open={result === "invalid"}>
+    <details id="upload" className="upload" open={result === "invalid"}>
       <summary>.eml 올리기</summary>
       <form action={uploadEml}>
         <label htmlFor="eml">주문 메일 파일(.eml)</label>

@@ -1,0 +1,95 @@
+import Link from "next/link";
+import { connection } from "next/server";
+import { Icon, type IconName } from "@/web/components/Icon";
+import { getCustomerInfo } from "@/web/data/mockCustomers";
+import { getInboxItems } from "@/web/data/mockInbox";
+import { getOrders } from "@/web/data/mockOrders";
+import { getOutbox } from "@/web/data/mockPanels";
+import { getReview } from "@/web/data/mockReview";
+import { recentItems, summarize, type InboxFilter } from "@/web/domain/inbox";
+import { countByStatus } from "@/web/domain/outbound";
+import { requireAccess } from "@/web/features/auth/guard";
+import { RecentList } from "@/web/features/home/RecentList";
+import { buildRows } from "@/web/features/inbox/rows";
+
+export const metadata = { title: "홈" };
+
+const PILLS: { key: Extract<InboxFilter, "all" | "need" | "requested">; label: string }[] = [
+  { key: "all", label: "전체" },
+  { key: "need", label: "확인 필요" },
+  { key: "requested", label: "신청" },
+];
+
+// 홈(S-12): 바로가기 4칸과 최근 접수. 폰에서는 앱의 첫 화면이다. 건수는 모두 내 접수함 기준이다.
+export default async function Page({ searchParams }: PageProps<"/home">) {
+  await requireAccess("/home");
+  await connection(); // 오늘 접수 같은 현재 시각 기준 값은 요청 때마다 계산한다
+  const sp = await searchParams;
+  const filter = PILLS.find((p) => p.key === sp.f)?.key ?? "all";
+  const now = new Date();
+  const all = getInboxItems();
+  const counts = summarize(all, now);
+  const rows = buildRows(recentItems(all, filter, now, 5), getReview, getCustomerInfo);
+
+  const tiles: { href: string; label: string; icon: IconName; count: number | null; tone: number }[] = [
+    { href: "/inbox", label: "접수함", icon: "inbox", count: counts.needsReview, tone: 0 },
+    { href: "/approvals", label: "승인 대기함", icon: "send", count: countByStatus(getOutbox(), "pending"), tone: 1 },
+    { href: "/orders", label: "주문", icon: "box", count: null, tone: 2 },
+    { href: "/analysis", label: "분석", icon: "chart", count: null, tone: 3 },
+  ];
+
+  return (
+    <section>
+      <h1 className="sr">홈</h1>
+      <section className="card app-card" aria-labelledby="quick-title">
+        <h2 id="quick-title" className="app-card-title">
+          <Icon name="home" /> 바로가기
+        </h2>
+        <ul className="quick-tiles">
+          {tiles.map((t) => (
+            <li key={t.href}>
+              <Link href={t.href} className="quick-tile">
+                <span className={`quick-icon quick-icon-${t.tone}`}>
+                  <Icon name={t.icon} />
+                  {t.count ? <span className="tab-badge" aria-label={`${t.count}건`}>{t.count}</span> : null}
+                </span>
+                <span>{t.label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card app-card" aria-labelledby="recent-title">
+        <div className="app-card-head">
+          <h2 id="recent-title" className="app-card-title">
+            <Icon name="refresh" /> 최근 접수
+          </h2>
+          <Link href="/inbox" className="app-more-link">전체 보기</Link>
+        </div>
+        <nav className="seg app-pills" aria-label="최근 접수 보기">
+          {PILLS.map((p) => (
+            <Link key={p.key} href={p.key === "all" ? "/home" : `/home?f=${p.key}`} aria-current={filter === p.key} className={p.key === "need" ? "seg-alert" : undefined}>
+              {p.label}
+              {p.key === "need" && counts.needsReview > 0 ? ` ${counts.needsReview}` : ""}
+            </Link>
+          ))}
+        </nav>
+        {all.length === 0 ? (
+          <div className="empty">
+            <Icon name="inbox" />
+            <strong>아직 접수된 주문이 없어요</strong>
+            <p>메일함을 연결하거나 .eml 파일을 올리면 AI가 읽어 줘요.</p>
+            <div className="actions">
+              <Link href="/settings" className="button">Gmail 연결하기</Link>
+              <Link href="/inbox#upload" className="button-quiet">.eml 올리기</Link>
+            </div>
+          </div>
+        ) : (
+          <RecentList rows={rows} />
+        )}
+        <p className="muted small">주문 {getOrders().length}건 · (시험 자료)</p>
+      </section>
+    </section>
+  );
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { acceptUpload, filterInbox, pageOf, parseEmlHeaders, rowIcon, sortInbox, sortInboxBy, summarize, type InboxItem } from "./inbox.ts";
+import { acceptUpload, filterInbox, pageOf, parseEmlHeaders, recentItems, rowIcon, sortInbox, sortInboxBy, summarize, type InboxItem } from "./inbox.ts";
 
 const base: InboxItem = {
   id: "1",
@@ -75,14 +75,22 @@ test("같은 Message-ID를 두 번 올려도 한 건만 접수된다", () => {
   assert.equal(second.items.length, first.items.length);
 });
 
-test("열 제목 정렬: 거래처 미식별은 뒤로, 정렬 열이 없으면 기본 순서", () => {
+test("정렬 선택: 거래처 미식별은 거래처순에서 뒤로, 기본은 확인 필요 먼저", () => {
   const a = { ...base, id: "a", customerName: "나식당", receivedAt: "2026-10-28T01:00:00.000Z" };
   const b = { ...base, id: "b", customerName: "가식당", receivedAt: "2026-10-28T02:00:00.000Z" };
   const c = { ...base, id: "c", customerName: null, receivedAt: "2026-10-28T03:00:00.000Z" };
-  assert.deepEqual(sortInboxBy([a, b, c], "customer", "asc").map((i) => i.id), ["b", "a", "c"]);
-  assert.deepEqual(sortInboxBy([a, b, c], "customer", "desc").map((i) => i.id), ["a", "b", "c"]);
-  assert.deepEqual(sortInboxBy([a, b, c], "time", "asc").map((i) => i.id), ["a", "b", "c"]);
-  assert.deepEqual(sortInboxBy([a, b, c], null, "asc").map((i) => i.id), sortInbox([a, b, c]).map((i) => i.id));
+  assert.deepEqual(sortInboxBy([a, b, c], "customer").map((i) => i.id), ["b", "a", "c"]);
+  assert.deepEqual(sortInboxBy([a, b, c], "newest").map((i) => i.id), ["c", "b", "a"]);
+  assert.deepEqual(sortInboxBy([a, b, c], "oldest").map((i) => i.id), ["a", "b", "c"]);
+  assert.deepEqual(sortInboxBy([a, b, c], "attention").map((i) => i.id), sortInbox([a, b, c]).map((i) => i.id));
+});
+
+test("단계(요청 상태)로도 걸러 볼 수 있다", () => {
+  const items = [{ ...base, id: "1", status: "approved" as const }, { ...base, id: "2", status: "rejected" as const }, { ...base, id: "3" }];
+  const now = new Date("2026-10-28T05:00:00.000Z");
+  assert.deepEqual(filterInbox(items, "approved", "", now).map((i) => i.id), ["1"]);
+  assert.deepEqual(filterInbox(items, "rejected", "", now).map((i) => i.id), ["2"]);
+  assert.equal(filterInbox(items, "all", "", now).length, 3);
 });
 
 test("쪽 이동: 범위 밖 쪽 번호는 맞춘다", () => {
@@ -92,4 +100,14 @@ test("쪽 이동: 범위 밖 쪽 번호는 맞춘다", () => {
   assert.equal(pageOf(items, 99, 15).items.length, 1);
   assert.equal(pageOf(items, Number.NaN, 15).page, 1);
   assert.deepEqual(pageOf([], 1, 15), { items: [], page: 1, pages: 1 });
+});
+
+test("홈의 최근 접수는 조건에 맞는 건을 최신순으로 limit건만 준다", () => {
+  const now = new Date("2026-10-28T05:00:00.000Z");
+  const mk = (id: string, hour: number, over: Partial<InboxItem> = {}) => ({ ...base, id, receivedAt: `2026-10-28T0${hour}:00:00.000Z`, ...over });
+  const items = [mk("a", 1), mk("b", 3, { stage: "needs_review" as const }), mk("c", 2), mk("d", 4, { status: "done" as const })];
+  assert.deepEqual(recentItems(items, "all", now, 3).map((i) => i.id), ["d", "b", "c"]);
+  assert.deepEqual(recentItems(items, "need", now).map((i) => i.id), ["b"]);
+  assert.deepEqual(recentItems(items, "requested", now).map((i) => i.id), ["b", "c", "a"]);
+  assert.deepEqual(recentItems([], "all", now), []);
 });
