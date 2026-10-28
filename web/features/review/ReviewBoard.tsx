@@ -16,6 +16,7 @@ import {
   type ReviewDetail,
 } from "../../domain/review";
 import { approveRequest, rejectRequest } from "./actions";
+import { AgreementDialog } from "./AgreementDialog";
 import { Compare } from "./Compare";
 import { QuestionMail } from "./QuestionMail";
 import { ValuesTable } from "./ValuesTable";
@@ -46,6 +47,7 @@ export function ReviewBoard({ detail, canDecide, previousText, progress }: Props
   useEffect(() => {
     if (!canDecide) return;
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return; // 창이 열려 있으면 승인·반려 단축키를 쓰지 않는다
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         e.preventDefault();
         document.getElementById("approve-button")?.click();
@@ -140,7 +142,13 @@ export function ReviewBoard({ detail, canDecide, previousText, progress }: Props
                       </p>
                       <div className="actions" style={{ justifyContent: "flex-start" }}>
                         <button type="button" className="button-quiet" onClick={showSource}>원문에서 보기</button>
-                        <button type="button" className="button-quiet" aria-disabled="true" title="합의 사실 저장은 준비 중이에요">합의로 저장(준비 중)</button>
+                        <AgreementDialog
+                          requestId={detail.itemId}
+                          customer={chosen}
+                          products={[...new Set(detail.lines.map((l) => l.productName.value).filter((v): v is string => !!v))]}
+                          evidence={{ source: picked.evidence.kind, location: picked.evidence.location, quote: quote.text }}
+                          pickedLabel={picked.label}
+                        />
                       </div>
                     </>
                   ) : (
