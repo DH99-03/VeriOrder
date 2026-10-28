@@ -1,6 +1,7 @@
 import { formatReceivedAt, needsAttention, rowIcon, type InboxItem } from "../../domain/inbox";
 import type { AiStage, RequestStatus } from "../../domain/requestLabels";
 import { approvalBlockers, riskMessage, type ReviewDetail } from "../../domain/review";
+import type { CustomerInfo } from "../../data/mockCustomers";
 
 // 표 한 줄에 필요한 값만 서버에서 골라 화면(클라이언트)으로 넘긴다.
 export type ExpandView = {
@@ -29,6 +30,9 @@ export type RowView = {
   source: string;
   format: string;
   expand: ExpandView | null;
+  customerInfo: CustomerInfo | null; // 거래처를 알아본 건의 연락 정보(발신 이메일·배송지·주문 형식·통화)
+  senderAddress: string | null; // 거래처를 못 알아본 건에서 보이는 발신 주소
+  priceNote: string; // 단가 확인 한 줄(예: 단가 18% 높음)
 };
 
 const JUDGEMENT_LABEL = { new: "신규", revision: "수정", duplicate: "중복" } as const;
@@ -53,7 +57,19 @@ function expandOf(detail: ReviewDetail | null, item: InboxItem): ExpandView | nu
   };
 }
 
-export function buildRows(items: readonly InboxItem[], detailOf: (id: string) => ReviewDetail | null): RowView[] {
+// 단가 확인: 위험하면 편차를, 비교 못 한 줄이 있으면 그렇다고, 아니면 범위 안이라고 한 줄로 알린다.
+function priceNoteOf(detail: ReviewDetail | null): string {
+  if (!detail) return "";
+  const risk = riskMessage(detail);
+  if (risk) return risk;
+  return detail.lines.some((l) => l.check.level === "unknown") ? "비교하지 못함" : "범위 안";
+}
+
+export function buildRows(
+  items: readonly InboxItem[],
+  detailOf: (id: string) => ReviewDetail | null,
+  customerOf: (name: string | null) => CustomerInfo | null = () => null,
+): RowView[] {
   return items.map((item) => ({
     id: item.id,
     customer: item.customerName,
@@ -75,5 +91,8 @@ export function buildRows(items: readonly InboxItem[], detailOf: (id: string) =>
     source: item.source === "gmail" ? "Gmail" : "업로드",
     format: item.format,
     expand: expandOf(detailOf(item.id), item),
+    customerInfo: customerOf(item.customerName),
+    senderAddress: item.customerName === null ? (detailOf(item.id)?.senderAddress ?? item.sender) : null,
+    priceNote: priceNoteOf(detailOf(item.id)),
   }));
 }

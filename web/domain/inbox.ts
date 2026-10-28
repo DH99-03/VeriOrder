@@ -34,20 +34,26 @@ export function sortInbox(items: readonly InboxItem[]): InboxItem[] {
   );
 }
 
-export type SortKey = "customer" | "time";
-export type SortDir = "asc" | "desc";
-export const isSortKey = (v: unknown): v is SortKey => v === "customer" || v === "time";
+// 정렬 선택: 기본은 확인 필요 먼저(IA 5장). 거래처 미식별은 거래처순에서 항상 뒤로 보낸다.
+export const SORT_OPTIONS = { attention: "확인 필요 먼저", newest: "최신순", oldest: "오래된순", customer: "거래처순" } as const;
+export type SortOption = keyof typeof SORT_OPTIONS;
+export const isSortOption = (v: unknown): v is SortOption => typeof v === "string" && v in SORT_OPTIONS;
 
-// 열 제목을 눌러 정렬한다. 정렬 열이 없으면 기본 순서(확인 필요 먼저, 최신순)이고, 거래처 미식별은 항상 뒤로 보낸다.
-export function sortInboxBy(items: readonly InboxItem[], key: SortKey | null, dir: SortDir): InboxItem[] {
-  if (!key) return sortInbox(items);
-  const sign = dir === "asc" ? 1 : -1;
-  const value = (i: InboxItem) => (key === "customer" ? (i.customerName ?? "") : i.receivedAt);
-  return [...items].sort((a, b) => {
-    if (key === "customer" && (a.customerName === null) !== (b.customerName === null)) return a.customerName === null ? 1 : -1;
-    return sign * value(a).localeCompare(value(b));
-  });
+export function sortInboxBy(items: readonly InboxItem[], option: SortOption): InboxItem[] {
+  if (option === "attention") return sortInbox(items);
+  if (option === "customer") {
+    return [...items].sort((a, b) => {
+      if ((a.customerName === null) !== (b.customerName === null)) return a.customerName === null ? 1 : -1;
+      return (a.customerName ?? "").localeCompare(b.customerName ?? "") || b.receivedAt.localeCompare(a.receivedAt);
+    });
+  }
+  const sign = option === "oldest" ? 1 : -1;
+  return [...items].sort((a, b) => sign * a.receivedAt.localeCompare(b.receivedAt));
 }
+
+// 홈의 "최근 접수": 조건(전체·확인 필요·신청 등)에 맞는 건을 최신순으로 몇 건만 보인다.
+export const recentItems = (items: readonly InboxItem[], filter: InboxFilter, now: Date, limit = 5): InboxItem[] =>
+  sortInboxBy(filterInbox(items, filter, "", now), "newest").slice(0, limit);
 
 // 쪽 이동: 범위를 벗어난 쪽 번호는 가까운 쪽으로 맞춘다.
 export function pageOf<T>(items: readonly T[], page: number, size: number) {
@@ -68,9 +74,9 @@ export function summarize(items: readonly InboxItem[], now: Date) {
   };
 }
 
-export type InboxFilter = "all" | "need" | "requested" | "today" | "done";
+export type InboxFilter = "all" | "need" | "requested" | "approved" | "processing" | "done" | "rejected" | "today";
 export const isInboxFilter = (value: unknown): value is InboxFilter =>
-  value === "all" || value === "need" || value === "requested" || value === "today" || value === "done";
+  value === "all" || value === "need" || value === "today" || ["requested", "approved", "processing", "done", "rejected"].includes(value as string);
 
 // 요약 숫자를 누르면 그 조건으로 걸러 보이고, 검색은 거래처·제목·품목에서 찾는다. 처리한 건은 "완료" 필터에 남는다.
 export function filterInbox(items: readonly InboxItem[], filter: InboxFilter, query: string, now: Date): InboxItem[] {
@@ -79,10 +85,9 @@ export function filterInbox(items: readonly InboxItem[], filter: InboxFilter, qu
   return items.filter((item) => {
     const byFilter =
       filter === "need" ? needsAttention(item) && item.status === "requested"
-      : filter === "requested" ? item.status === "requested"
       : filter === "today" ? dayKey(new Date(item.receivedAt)) === today
-      : filter === "done" ? item.status === "done"
-      : true;
+      : filter === "all" ? true
+      : item.status === filter;
     const haystack = [item.customerName, item.subject, item.sender, item.line?.product].join(" ").toLowerCase();
     return byFilter && (q === "" || haystack.includes(q));
   });

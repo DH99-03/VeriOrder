@@ -7,6 +7,7 @@ import { Icon, type IconName } from "./Icon";
 type Item = { path: string; label: string; badge?: number };
 
 const ICONS: Record<string, IconName> = {
+  "/home": "home",
   "/inbox": "inbox",
   "/approvals": "send",
   "/orders": "box",

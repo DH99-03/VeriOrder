@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { firstScreen, ROLES, ROLE_LABEL } from "@/web/domain/access";
+import { landingFor, ROLES, ROLE_LABEL } from "@/web/domain/access";
+import { isMobileClient } from "@/web/infra/device";
 import { getRole, isDevLoginEnabled } from "@/web/data/devSession";
 import { signInAs } from "./actions";
 
@@ -7,7 +8,7 @@ export const metadata = { title: "로그인" };
 
 export default async function LoginPage() {
   const role = await getRole();
-  if (role) redirect(firstScreen(role));
+  if (role) redirect(landingFor(role, await isMobileClient()));
   return (
     <main className="login-split">
       <section className="login-brand" aria-label="VeriOrder 소개">

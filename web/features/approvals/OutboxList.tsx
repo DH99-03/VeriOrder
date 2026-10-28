@@ -1,8 +1,15 @@
 import Link from "next/link";
+import { Icon } from "../../components/Icon";
 import { formatReceivedAt } from "../../domain/inbox";
-import { CREATED_BY_LABEL, OUTBOUND_LABEL, type OutboundMail } from "../../domain/outbound";
+import { CREATED_BY_LABEL, OUTBOUND_LABEL, type OutboundMail, type OutboundStatus } from "../../domain/outbound";
 import { approveMail, rejectMail } from "./actions";
 import "./approvals.css";
+
+const BLOCK_ICON = { pending: "send", approved: "check", sent: "check", rejected: "x" } as const;
+const BLOCK_CLASS: Record<OutboundStatus, string> = { pending: "requested", approved: "approved", sent: "done", rejected: "rejected" };
+const TONES = 3;
+const tone = (name: string) => [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % TONES;
+const shortId = (id: string) => (id.startsWith("sample-") ? id.slice(7) : id.slice(0, 6));
 
 function Decision({ id }: { id: string }) {
   return (
@@ -24,99 +31,96 @@ function Decision({ id }: { id: string }) {
   );
 }
 
-// 승인 대기 메일을 위에, 처리가 끝난 메일(발송·반려)은 아래 "처리 끝난 메일"로 나눠 보인다.
-export function OutboxList({ mails }: { mails: OutboundMail[] }) {
-  if (mails.length === 0) return <p className="empty">승인을 기다리는 메일이 없습니다.</p>;
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="ic-field">
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+// 메일 한 장: 접수함 카드와 같은 모양(왼쪽 상태 블록, 가운데 거래처·받는 사람, 오른쪽 값 칸).
+// 승인 대기 메일은 읽지 않고 발송하지 않도록 본문과 승인·반려 버튼을 항상 펼쳐 둔다. 처리가 끝난 메일은 눌러야 본문이 나온다.
+function MailCard({ mail, customer, selected }: { mail: OutboundMail; customer: string | null; selected: boolean }) {
+  const pending = mail.status === "pending";
+  const note = mail.status === "rejected" ? (mail.rejectReason ?? "") : mail.status === "sent" ? "발송됨 (시험 자료)" : pending ? "승인 전 · 발송 안 됨" : "발송 준비";
+  return (
+    <li className={pending ? "ic ic-need" : "ic"} aria-current={selected ? "true" : undefined}>
+      <div className={`ic-block ic-block-${BLOCK_CLASS[mail.status]}`}>
+        <Icon name={BLOCK_ICON[mail.status]} />
+        <strong>{OUTBOUND_LABEL[mail.status]}</strong>
+        <span>{CREATED_BY_LABEL[mail.createdBy]}</span>
+      </div>
+
+      <div className="ic-main">
+        <h3>
+          <span className={`ic-avatar ic-avatar-${customer ? tone(customer) : "none"}`} aria-hidden="true">
+            {customer ? customer.slice(0, 1) : "?"}
+          </span>
+          {customer ?? "거래처 미식별"}
+          <span className="ic-tag">접수 No.{shortId(mail.requestId)}</span>
+        </h3>
+        <p className="ic-subject">{mail.subject}</p>
+        <ul className="ic-contact" aria-label="받는 사람">
+          <li><Icon name="mail" />{mail.toAddress}</li>
+          <li><Icon name="file" />만든 시각 {formatReceivedAt(mail.createdAt)}</li>
+        </ul>
+        {!pending && (
+          <details className="mail-fold">
+            <summary className="ic-more">
+              메일 본문 보기 <Icon name="chevron" />
+            </summary>
+            <pre className="mail-body">{mail.body}</pre>
+          </details>
+        )}
+      </div>
+
+      <dl className="ic-fields">
+        <Field label="작성">{CREATED_BY_LABEL[mail.createdBy]}</Field>
+        <Field label="상태">{OUTBOUND_LABEL[mail.status]}</Field>
+        <Field label={mail.status === "rejected" ? "반려 사유" : "발송"}>{note}</Field>
+      </dl>
+
+      <div className="ic-side">
+        <Link href={`/approvals?ref=${encodeURIComponent(mail.requestId)}`} scroll={false} className="ic-open">
+          관련 접수 건 보기 <Icon name="arrow" />
+        </Link>
+      </div>
+
+      <div className="ic-phone-right">
+        <strong>{OUTBOUND_LABEL[mail.status]}</strong>
+        <span className={pending ? "app-status app-status-need" : "app-status"}>
+          <Icon name={BLOCK_ICON[mail.status]} />
+          {CREATED_BY_LABEL[mail.createdBy]}
+        </span>
+      </div>
+
+      {pending && (
+        <div className="ic-expand">
+          <pre className="mail-body">{mail.body}</pre>
+          <Decision id={mail.id} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+// 승인 대기 메일을 위에, 처리가 끝난 메일은 아래에 나눠 보인다.
+export function OutboxList({ mails, customers, selectedRequestId }: { mails: OutboundMail[]; customers: Record<string, string | null>; selectedRequestId?: string | null }) {
+  if (mails.length === 0) return <p className="empty">조건에 맞는 메일이 없습니다.</p>;
   const pending = mails.filter((m) => m.status === "pending");
   const done = mails.filter((m) => m.status !== "pending");
+  const card = (m: OutboundMail) => <MailCard key={m.id} mail={m} customer={customers[m.requestId] ?? null} selected={m.requestId === selectedRequestId} />;
   return (
     <>
-      {pending.length === 0 ? <p className="empty">승인을 기다리는 메일이 없습니다.</p> : <MailItems mails={pending} label="발송 대기 메일" />}
+      {pending.length > 0 && <ul className="ic-list" aria-label="발송 대기 메일">{pending.map(card)}</ul>}
       {done.length > 0 && (
         <>
-          <h2>처리 끝난 메일</h2>
-          <MailItems mails={done} label="처리 끝난 메일" folded />
+          <h2 className="list-title">처리 끝난 메일</h2>
+          <ul className="ic-list" aria-label="처리 끝난 메일">{done.map(card)}</ul>
         </>
       )}
     </>
-  );
-}
-
-function MailHead({ mail }: { mail: OutboundMail }) {
-  return (
-    <>
-      <div className="outbox-head">
-        <strong>{mail.subject}</strong>
-        <span className={mail.status === "pending" ? "chip chip-status" : "chip"}>{OUTBOUND_LABEL[mail.status]}</span>
-        <span className="chip">{CREATED_BY_LABEL[mail.createdBy]}</span>
-      </div>
-      <p className="muted">
-        받는 사람 {mail.toAddress} · 만든 시각 {formatReceivedAt(mail.createdAt)}
-      </p>
-    </>
-  );
-}
-
-function MailBody({ mail }: { mail: OutboundMail }) {
-  return (
-    <>
-      <Link href={`/approvals?ref=${encodeURIComponent(mail.requestId)}`} scroll={false} className="touch-link">
-        관련 접수 건 보기
-      </Link>
-      <pre className="mail-body">{mail.body}</pre>
-      {mail.status === "pending" && <Decision id={mail.id} />}
-      {mail.status === "sent" && <p className="muted">발송됨 (시험 자료, 실제 메일은 나가지 않았습니다)</p>}
-      {mail.status === "rejected" && <p className="muted">반려 사유: {mail.rejectReason}</p>}
-    </>
-  );
-}
-
-// 처리가 끝난 메일은 표처럼 한 줄(날짜·상태·작성·제목·받는 사람)로 접혀 있고, 누르면 그 줄 아래로 본문이 펼쳐진다.
-function MailItems({ mails, label, folded = false }: { mails: OutboundMail[]; label: string; folded?: boolean }) {
-  if (folded) {
-    return (
-      <div className="fold-table">
-        <div className="fold-head" aria-hidden="true">
-          <span />
-          <span>날짜</span>
-          <span>상태</span>
-          <span>작성</span>
-          <span>제목</span>
-          <span>받는 사람</span>
-        </div>
-        <ul className="outbox fold-list" aria-label={label}>
-          {mails.map((mail) => (
-            <li key={mail.id}>
-              <details className="mail-fold">
-                <summary>
-                  <span className="nowrap">{formatReceivedAt(mail.createdAt)}</span>
-                  <span>
-                    <span className="chip">{OUTBOUND_LABEL[mail.status]}</span>
-                  </span>
-                  <span>
-                    <span className="chip">{CREATED_BY_LABEL[mail.createdBy]}</span>
-                  </span>
-                  <span className="fold-subject">{mail.subject}</span>
-                  <span className="muted fold-to">{mail.toAddress}</span>
-                </summary>
-                <div className="fold-body">
-                  <MailBody mail={mail} />
-                </div>
-              </details>
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
-  }
-  return (
-    <ul className="outbox" aria-label={label}>
-      {mails.map((mail) => (
-        <li key={mail.id} className="panel">
-          <MailHead mail={mail} />
-          <MailBody mail={mail} />
-        </li>
-      ))}
-    </ul>
   );
 }

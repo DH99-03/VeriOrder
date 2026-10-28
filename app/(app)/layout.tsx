@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { BottomTabs } from "@/web/components/BottomTabs";
 import { GlobalKeys } from "@/web/components/GlobalKeys";
 import { Icon } from "@/web/components/Icon";
 import { Nav } from "@/web/components/Nav";
@@ -10,8 +12,8 @@ import { ChatDrawer } from "@/web/features/chat/ChatDrawer";
 import { getInboxItems } from "@/web/data/mockInbox";
 import { getOutbox } from "@/web/data/mockPanels";
 import { getRole } from "@/web/data/devSession";
-import { firstScreen, menuFor, ROLE_LABEL } from "@/web/domain/access";
-import { summarize } from "@/web/domain/inbox";
+import { firstScreen, menuFor, ROLE_LABEL, tabsFor } from "@/web/domain/access";
+import { formatReceivedAt, summarize } from "@/web/domain/inbox";
 import { countByStatus } from "@/web/domain/outbound";
 import { signOut } from "../login/actions";
 
@@ -21,6 +23,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   await connection(); // 오늘 접수 숫자는 요청 때마다 계산한다
   const summary = summarize(getInboxItems(), new Date());
   const badges: Record<string, number> = { "/inbox": summary.pendingApproval, "/approvals": countByStatus(getOutbox(), "pending") };
+  const needs = summary.needsReview;
   const items = menuFor(role).map(({ path, label }) => ({ path, label, badge: badges[path] }));
   const isGeneral = role === "general";
 
@@ -46,7 +49,18 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <PageSearch />
           <div className="topbar-end">
             {isGeneral && <ChatDrawer />}
-            <span className="icon-button" role="img" aria-label="알림은 준비 중이에요">
+            {isGeneral && (
+              <span className="chip gmail-chip" role="status">
+                ✉ Gmail 읽음 · {formatReceivedAt(new Date().toISOString()).replace(/^\d+\. \d+\. /, "")}
+              </span>
+            )}
+            {isGeneral && (
+              <Link href="/inbox?f=need" className="icon-button bell-link bell-phone" aria-label={`알림: 확인 필요 ${needs}건`}>
+                <Icon name="bell" />
+                {needs > 0 && <span className="tab-badge" aria-hidden="true">{needs}</span>}
+              </Link>
+            )}
+            <span className="icon-button bell-web" role="img" aria-label="알림은 준비 중이에요">
               <Icon name="bell" />
             </span>
             <span className="user-chip">
@@ -57,6 +71,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         </header>
         <main id="main" className="content">{children}</main>
       </div>
+      <BottomTabs tabs={tabsFor(role)} badges={{ "/approvals": badges["/approvals"], "/inbox": needs }} />
       {isGeneral && <GlobalKeys />}
     </div>
   );
