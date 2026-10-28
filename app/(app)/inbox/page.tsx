@@ -4,7 +4,8 @@ import { Icon } from "@/web/components/Icon";
 import { Notice } from "@/web/components/Notice";
 import { Toast } from "@/web/components/Toast";
 import { getCustomerInfo } from "@/web/data/mockCustomers";
-import { loadInbox } from "@/web/data/inboxSource";
+import { LIMIT, loadInbox } from "@/web/data/inboxSource";
+import { truncationNotice } from "@/web/domain/inboxFromDb";
 import { getOrders } from "@/web/data/mockOrders";
 import { getReview } from "@/web/data/mockReview";
 import { filterInbox, formatReceivedAt, isInboxFilter, isSortOption, pageOf, sortInboxBy, summarize } from "@/web/domain/inbox";
@@ -33,7 +34,7 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
   const sort = isSortOption(sp.o) ? sp.o : "attention";
   const now = new Date();
 
-  const { items: all, testData, error: loadError } = await loadInbox();
+  const { items: all, testData, error: loadError, truncatedTotal } = await loadInbox();
   const counts = summarize(all, now);
   const found = sortInboxBy(filterInbox(all, filter, query, now), sort);
   const paged = pageOf(found, Number(text(sp.p)), PAGE_SIZE);
@@ -72,6 +73,7 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
       )}
       {result === "rejected" && <Notice text="반려했어요. 사유는 처리 기록에 남았어요." />}
       {loadError && <Notice text={loadError} />}
+      {truncationNotice(truncatedTotal, LIMIT) && <Notice text={truncationNotice(truncatedTotal, LIMIT)!} />}
       {testData && <GmailStatus checkedAt={formatReceivedAt(now.toISOString())} />}
       <UploadForm result={result} />
       {query && (
