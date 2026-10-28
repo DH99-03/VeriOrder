@@ -48,7 +48,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <header className="topbar">
           <PageSearch />
           <div className="topbar-end">
-            {isGeneral && <ChatDrawer />}
             {isGeneral && (
               <span className="chip gmail-chip" role="status">
                 ✉ Gmail 읽음 · {formatReceivedAt(new Date().toISOString()).replace(/^\d+\. \d+\. /, "")}
@@ -73,6 +72,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </div>
       <BottomTabs tabs={tabsFor(role)} badges={{ "/approvals": badges["/approvals"], "/inbox": needs }} />
       {isGeneral && <GlobalKeys />}
+      {isGeneral && <ChatDrawer />}
     </div>
   );
 }
