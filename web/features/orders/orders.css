@@ -1,0 +1,29 @@
+.order-list {
+  list-style: none;
+}
+
+.touch-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.version h3 {
+  font-size: 1.05rem;
+}
+
+.version ul,
+.items {
+  margin: 0.5rem 0 0.5rem 1.25rem;
+}
+
+ins {
+  background: var(--status-bg);
+  color: var(--status-text);
+  text-decoration: none;
+  padding: 0 0.25rem;
+}
+
+del {
+  color: var(--muted);
+}
