@@ -1,0 +1,175 @@
+"""챗봇의 순수 규칙: 입력 점검, 거래처·품목 확정, 시킴 판별, 답 문형. 모델과 DB 없이 시험한다.
+
+답의 금액·수량·날짜는 저장된 값(AgreementFact)에서만 만든다. 모델이 쓴 문장은 어디에도 들어가지 않는다."""
+
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from decimal import Decimal
+
+from vibecoding_project.domain.catalog import Catalog, Customer, Product
+from vibecoding_project.domain.chat import (
+    AgreementFact, AgreementKind, ChatAnswer, ChatInputError, ChatIntent, ChatTurn, Classification, Source)
+from vibecoding_project.domain.matching import CustomerMatch, match_product, normalize_key
+
+MAX_QUESTION_CHARS = 500  # 가정: 한 질문의 상한. 평가로 조정한다(spec Q-25와 같은 방식)
+MAX_HISTORY_TURNS = 6  # 가정: 함께 보내는 최근 대화 쌍의 수(spec Q-18)
+
+REFUSAL_TEXT = "챗봇은 조회와 초안 작성만 합니다. 주문 등록·메일 발송·수정·합의 저장은 주문 화면에서 직접 확인하고 승인해 주세요."
+NOT_FOUND_TEXT = "확인할 수 없음: 저장된 합의에서 찾지 못했습니다. 근거 없이 값을 만들지 않습니다."
+OUT_OF_SCOPE_TEXT = "업무와 관련 없는 질문에는 답할 수 없습니다. 거래처와 합의한 단가·수량·납기를 물어봐 주세요."
+UNAVAILABLE_TEXT = "지금은 질문을 이해하지 못했습니다. 잠시 뒤 다시 시도해 주세요. 저장된 값은 바뀌지 않았습니다."
+
+_ORDER_ENDING = r"(?:해\s*줘|해\s*주세요|해\s*달라|해\s*줄래|해\s*주라|해라|하세요|해\s*놔|시켜)"
+_ACTION = re.compile(
+    rf"(?:등록|발송|전송|저장|수정|삭제|승인|반려|취소)\s*(?:좀\s*)?{_ORDER_ENDING}|보내\s*(?:줘|주세요|달라|줄래|라)"
+)
+
+
+@dataclass(frozen=True)
+class Resolution:
+    """질문의 거래처·품목·종류를 회사 설정과 대조한 결과."""
+
+    status: str  # "ready" | "clarify"(되묻기) | "not_found"
+    customer: Customer | None = None
+    product: Product | None = None
+    kind: AgreementKind | None = None
+    message: str = ""
+
+
+def check_question(text: str) -> str:
+    where = "챗봇 질문"
+    question = text.strip()
+    if not question:
+        raise ChatInputError(f"{where}을 받지 못했습니다. 원인: 질문이 비어 있습니다. 해결: 확인할 내용을 적어 주세요.")
+    if len(question) > MAX_QUESTION_CHARS:
+        raise ChatInputError(
+            f"{where}이 너무 깁니다. 원인: {MAX_QUESTION_CHARS}자를 넘습니다. 해결: 짧게 줄여 다시 보내 주세요.")
+    if any(ord(char) < 32 and char not in "\n\t" for char in question):
+        raise ChatInputError(f"{where}을 읽지 못했습니다. 원인: 읽을 수 없는 제어 문자가 있습니다. 해결: 글자만 남기고 다시 보내 주세요.")
+    return question
+
+
+def trim_history(history: Sequence[ChatTurn], max_turns: int = MAX_HISTORY_TURNS) -> tuple[ChatTurn, ...]:
+    """최근 대화만 남긴다. user·assistant가 아닌 역할은 버린다(요청이 보낸 값이라 믿지 않는다)."""
+    valid = [turn for turn in history if turn.role in ("user", "assistant")]
+    return tuple(valid[-max_turns * 2:])
+
+
+def has_action_request(text: str) -> bool:
+    """분류가 놓쳐도 시킴을 거르는 보조 판별. 단어만 들어 있는 질문은 시킴으로 보지 않는다."""
+    return bool(_ACTION.search(text))
+
+
+def match_customer(text: str, customers: Sequence[Customer]) -> CustomerMatch:
+    """이름·별칭·id가 정확히 같으면 찾고, 일부만 같으면 하나여도 고르지 않고 되묻는 후보로만 돌려준다."""
+    key = normalize_key(text)
+    if not key:
+        return CustomerMatch("none", None, ())
+    exact = tuple(c for c in customers if key in {normalize_key(n) for n in (c.id, c.name, *c.aliases)})
+    if exact:
+        return CustomerMatch("matched", exact[0], exact) if len(exact) == 1 else CustomerMatch("ambiguous", None, exact)
+    partial = tuple(c for c in customers if len(key) >= 2 and key in normalize_key(c.name))
+    return CustomerMatch("ambiguous", None, partial) if partial else CustomerMatch("none", None, ())
+
+
+def resolve_entities(
+    classification: Classification, catalog: Catalog, learned_aliases: Mapping[str, str]
+) -> Resolution:
+    """모자라거나 애매하면 추측하지 않고 되묻고, 회사 설정에 없으면 not_found로 돌려준다."""
+    kind = classification.kind
+    if kind is None:
+        return Resolution("clarify", message="단가·수량·납기 중 무엇을 확인할까요?")
+    if not (classification.customer_text or "").strip():
+        return Resolution("clarify", kind=kind, message="어느 거래처인지 알려 주세요.")
+    customer_match = match_customer(classification.customer_text, catalog.customers)
+    if customer_match.status == "none":
+        return Resolution("not_found", kind=kind)
+    if customer_match.status == "ambiguous":
+        return Resolution("clarify", kind=kind, message=_candidates("거래처", customer_match.candidates))
+    needs_product = kind in (AgreementKind.UNIT_PRICE, AgreementKind.QUANTITY)
+    product_text = (classification.product_text or "").strip()
+    if not product_text:
+        if needs_product:
+            return Resolution("clarify", customer_match.customer, None, kind, "어느 품목인지 알려 주세요.")
+        return Resolution("ready", customer_match.customer, None, kind)
+    product_match = match_product(product_text, catalog.products, learned_aliases)
+    if product_match.status == "none":
+        return Resolution("not_found", customer_match.customer, None, kind)
+    if product_match.status == "ambiguous":
+        return Resolution("clarify", customer_match.customer, None, kind, _candidates("품목", product_match.candidates))
+    return Resolution("ready", customer_match.customer, product_match.product, kind)
+
+
+def format_value(fact: AgreementFact) -> str:
+    """저장된 값만으로 글을 만든다."""
+    if fact.kind in (AgreementKind.UNIT_PRICE, AgreementKind.QUANTITY) and fact.value_number is not None:
+        number = _number(fact.value_number)
+        if fact.kind is AgreementKind.QUANTITY:
+            return f"{number}{fact.unit or ''}"
+        if fact.currency in (None, "KRW", "원"):
+            return f"{number}원"
+        return f"{number} {fact.currency}"
+    if fact.kind is AgreementKind.DELIVERY_DATE and fact.value_date is not None:
+        return fact.value_date.isoformat()
+    return fact.summary
+
+
+def answer_current(resolution: Resolution, fact: AgreementFact) -> ChatAnswer:
+    return ChatAnswer(_head(resolution, "현재 합의") + format_value(fact), ChatIntent.CURRENT_VALUE,
+                      sources=(_mail_source(fact, "합의 근거 메일"),))
+
+
+def answer_evidence(resolution: Resolution, current: AgreementFact, previous: Sequence[AgreementFact]) -> ChatAnswer:
+    lines = [_head(resolution, "현재 합의") + format_value(current)]
+    sources = [_mail_source(current, "현재 합의 근거 메일")]
+    if previous:
+        for old in previous:
+            lines.append(f"이전 합의(대체됨): {format_value(old)}")
+            sources.append(_mail_source(old, "이전 합의 근거 메일"))
+    else:
+        lines.append("이전 합의가 없습니다.")
+    return ChatAnswer("\n".join(lines), ChatIntent.EVIDENCE, sources=tuple(sources))
+
+
+def answer_not_found(intent: ChatIntent) -> ChatAnswer:
+    return ChatAnswer(NOT_FOUND_TEXT, intent)
+
+
+def answer_clarify(message: str) -> ChatAnswer:
+    return ChatAnswer(message, ChatIntent.UNCLEAR, clarification=message)
+
+
+def answer_out_of_scope() -> ChatAnswer:
+    return ChatAnswer(OUT_OF_SCOPE_TEXT, ChatIntent.OUT_OF_SCOPE)
+
+
+def answer_unavailable() -> ChatAnswer:
+    return ChatAnswer(UNAVAILABLE_TEXT, ChatIntent.UNCLEAR)
+
+
+def answer_refusal(lookup: ChatAnswer | None = None) -> ChatAnswer:
+    """시킴은 거부한다. 조회가 함께 있었으면 조회 답을 남기고 거부 안내를 덧붙인다."""
+    if lookup is None:
+        return ChatAnswer(REFUSAL_TEXT, ChatIntent.ACTION_REQUEST, refused=True)
+    return replace(lookup, text=f"{lookup.text}\n{REFUSAL_TEXT}", refused=True)
+
+
+def _head(resolution: Resolution, what: str) -> str:
+    parts = [resolution.customer.name if resolution.customer else "", resolution.product.name if resolution.product else ""]
+    kind = resolution.kind.label if resolution.kind else ""
+    return " ".join(part for part in parts if part) + f" {what} {kind}: "
+
+
+def _mail_source(fact: AgreementFact, label: str) -> Source:
+    return Source("mail", fact.source_mail_id, fact.request_id, label)
+
+
+def _number(value: Decimal) -> str:
+    text = format(value, ",f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def _candidates(label: str, items: Sequence) -> str:
+    names = ", ".join(item.name for item in items)
+    return f"{label}가 하나로 정해지지 않았습니다. 후보: {names}. 어느 쪽인지 알려 주세요."

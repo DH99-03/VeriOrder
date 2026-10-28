@@ -36,7 +36,7 @@
 src/vibecoding_project/
   domain/
     chat.py                  (신규) 의도 종류, 질문 해석 결과, 답 값 객체(문장·근거·거부 여부)
-    chat_ports.py            (신규) 약속: QuestionClassifier, AgreementReader, OrderReader, DraftComposer
+    chat_ports.py            (신규) 약속: QuestionClassifier, AgreementReader (OrderReader는 단계 D, DraftComposer는 단계 G에서 필요할 때 더한다)
     chat_rules.py            (신규) 순수 규칙: 거래처·품목 확정, 답 문형(숫자는 값으로만), 거부 안내, 입력 점검
     draft_review.py          (신규) 초안 검토 규칙(필수 항목, 금지 표현) — 순수 함수
   adapters/
@@ -121,6 +121,10 @@ LangGraph는 어댑터 층에 둔다. 그래야 업무 규칙(의도 종류, 답
 - 하는 일: 실패하는 시험부터 쓴다 → 의도 종류와 질문 해석 결과 정의, 거래처·품목 확정(기존 `matching` 재사용), 답 문형(숫자는 값으로만), 거부 안내, 입력 점검(빈·너무 긴), 시킴 문장 보조 판별(분류가 틀려도 안전하게).
 - 건드리는 파일: `domain/chat.py`, `chat_ports.py`, `chat_rules.py`, `tests/test_chat_rules.py`, `tests/test_architecture.py`.
 - **끝 확인:** `test_chat_rules`와 `test_architecture` 통과. 시킴 문장 10개 중 등록·발송·수정·저장 호출이 0건인지는 순수 규칙 수준에서.
+- **단계 B 결과 (2026-10-28):** 시험 먼저 쓰고 실패(모듈 없음)를 확인한 뒤 구현했다. `test_architecture`(3개)는 `domain/`이 이미 규칙을 지키고 있어 처음부터 통과했고, 이제 자동으로 지켜 준다. `test_chat_rules`(25개) 통과. 전체 554개 통과(이전 526 + 28), 14개 건너뜀.
+  - 정한 가정 두 가지: 질문 상한 **500자**, 함께 보내는 대화 **최근 6쌍**(둘 다 평가로 조정, Q-18·Q-25와 같은 성격).
+  - 거래처 이름은 정확히 같을 때만 정하고, 일부만 같으면 후보 하나여도 고르지 않고 되묻는다(EC-2). 거래처 별칭 표가 ERD에 없어 이름·id로만 대조한다.
+  - 시킴 판별은 "등록해줘"처럼 동사+요청 어미가 함께 있을 때만 걸린다(분류가 놓쳐도 거부하는 보조 장치). "단가가 수정된 적 있어?"처럼 단어만 든 질문은 시킴으로 보지 않는다. 판별은 한국어 어미 패턴이라 못 잡는 표현이 있을 수 있어 단계 C의 분류·거부 시험으로 보강한다(미검증).
 - 시연 가능한가: 아니오(단계 C가 이어 받는다).
 
 ### 단계 C: 챗봇 그래프 — 가짜 분류기와 메모리 읽기로 (FR-501~508, 511, 512, SC-502~506)
