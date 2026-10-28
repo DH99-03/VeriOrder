@@ -1,7 +1,7 @@
 """등록된 주문과 버전. 바뀐 값은 지우지 않고 이전 버전을 '대체됨'으로 남긴다(FR-014)."""
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
@@ -30,6 +30,7 @@ class OrderItem:
     unit_price_krw: Decimal | None = None
     fx_rate: Decimal | None = None
     fx_as_of: date | None = None  # 환산에 쓴 환율의 기준일(EC-14)
+    checks: dict[str, str] = field(default_factory=dict)  # 검증에서 걸린 것: 문제 코드 → 안내 문장(ERD order_items.checks)
 
 
 @dataclass(frozen=True)

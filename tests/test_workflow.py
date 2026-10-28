@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from itertools import count
@@ -19,6 +20,7 @@ from vibecoding_project.domain.outbound import OutboundKind, OutboundStatus, app
 from vibecoding_project.domain.request import AiStage, RequestStatus
 from vibecoding_project.domain.request_flow import TransitionError, change_status
 from vibecoding_project.domain.roles import Actor, Role
+from vibecoding_project.domain.validation import IssueCode
 from vibecoding_project.domain.workflow import WorkflowContext, handle_incoming_mail, process_approved
 
 D = Decimal
@@ -166,6 +168,14 @@ class ReviewFlagsTest(unittest.TestCase):
         result, _ = World().handle("flow_normal.eml", data)
         self.assertEqual(result.request.ai_stage, AiStage.NEEDS_REVIEW)
         self.assertIsNone(result.products[0])
+
+    def test_unset_tolerance_needs_review_instead_of_passing_silently(self):
+        w = World()
+        ctx = replace(w.context(ScriptedModel(NORMAL)), settings=CompanySettings(tolerance_pct=None))
+        raw = (ROOT / "mail" / "flow_normal.eml").read_bytes()
+        result = handle_incoming_mail(ctx, raw, now=NOW)
+        self.assertEqual(result.request.ai_stage, AiStage.NEEDS_REVIEW)
+        self.assertTrue(all(IssueCode.TOLERANCE_UNSET in {i.code for i in c.issues} for c in result.checks))
 
     def test_already_flagged_request_stays_flagged(self):
         result, _ = World().handle("flow_missing.eml", MISSING)

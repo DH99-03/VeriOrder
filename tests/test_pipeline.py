@@ -155,6 +155,7 @@ class ProcessMailTest(unittest.TestCase):
         result = run(repo, request.request_id, FakeModel(CLEAN_ANSWER))
         outcome, = result.attachments
         self.assertEqual((outcome.filename, outcome.readable), ("order.xlsx", False))
+        self.assertEqual((outcome.content_type, outcome.size_bytes), ("application/octet-stream", len(b"not a zip")))
         self.assertIn("읽지 못", outcome.error)
         self.assertEqual(repo.attachments(request.request_id), result.attachments)
         self.assertEqual(len(repo.extractions(request.request_id)), 1)
@@ -166,6 +167,7 @@ class ProcessMailTest(unittest.TestCase):
         model = FakeModel(CLEAN_ANSWER)
         result = run(repo, request.request_id, model)
         self.assertTrue(result.attachments[0].readable)
+        self.assertEqual(result.attachments[0].size_bytes, len(xlsx_bytes()))
         texts = [text for _, text in model.seen_sources]
         self.assertIn("양파", texts)
         self.assertIn("50", texts)
