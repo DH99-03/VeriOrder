@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { StageChip } from "../../components/Chips";
 import { DelayedForm } from "../../components/DelayedForm";
-import { REQUEST_STATUS_LABEL } from "../../domain/requestLabels";
+import type { SortDir, SortKey } from "../../domain/inbox";
+import { AI_STAGE_LABEL, REQUEST_STATUS_LABEL } from "../../domain/requestLabels";
 import { approveRequest } from "../review/actions";
 import type { ExpandView, RowView } from "./rows";
 import "./inbox.css";
@@ -76,19 +76,43 @@ function Panel({ row }: { row: RowView }) {
   );
 }
 
-export function InboxTable({ rows }: { rows: RowView[] }) {
+export type TableSort = { key: SortKey | null; dir: SortDir; base: string };
+
+// 정렬 가능한 열 제목: 누르면 오름차순 → 내림차순 → 기본 순서로 돈다(링크라서 키보드로도 된다).
+function SortHead({ label, k, sort }: { label: string; k: SortKey; sort: TableSort }) {
+  const active = sort.key === k;
+  const next = !active ? "asc" : sort.dir === "asc" ? "desc" : null;
+  const params = new URLSearchParams(sort.base);
+  if (next) {
+    params.set("s", k);
+    params.set("d", next);
+  }
+  const arrow = !active ? "↕" : sort.dir === "asc" ? "↑" : "↓";
+  return (
+    <th aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
+      <Link href={`/inbox${params.size ? `?${params}` : ""}`} className="sort-link">
+        {label} <span aria-hidden="true">{arrow}</span>
+      </Link>
+    </th>
+  );
+}
+
+export function InboxTable({ rows, sort }: { rows: RowView[]; sort: TableSort }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const toggle = (id: string) => setOpenId((cur) => (cur === id ? null : id));
   return (
-    <table className="table">
+    <table className="table table-list">
       <thead>
         <tr>
-          <th style={{ width: "13%" }}>거래처</th>
-          <th>원문(한 줄)</th>
-          <th style={{ width: "11%" }}>품목</th>
-          <th style={{ width: "6%" }}>수량</th>
-          <th style={{ width: "9%" }}>단위</th>
-          <th style={{ width: "19%" }}>상태</th>
+          <SortHead label="거래처" k="customer" sort={sort} />
+          <th>메일 제목</th>
+          <th>출처</th>
+          <th>품목</th>
+          <th>수량</th>
+          <th>단위</th>
+          <th>요청 상태</th>
+          <th>AI 단계</th>
+          <SortHead label="받은 시각" k="time" sort={sort} />
         </tr>
       </thead>
       <tbody>
@@ -106,34 +130,35 @@ export function InboxTable({ rows }: { rows: RowView[] }) {
               onKeyDown={(e) => e.target === e.currentTarget && e.key === "Enter" && toggle(row.id)}
             >
               <td data-label="거래처">{row.customer ?? "거래처 미식별"}</td>
-              <td data-label="원문">
+              <td data-label="메일 제목">
                 <span className="clamp">{row.subject}</span>
                 {row.judgement && (
                   <span className="tag">
                     {row.judgement.low ? "판정 확신 낮음" : row.judgement.label} · {row.judgement.basis}
                   </span>
                 )}
-                <span className="muted small">
-                  {row.format} · {row.source} · {row.time}
-                </span>
+              </td>
+              <td data-label="출처">
+                {row.source}
+                <span className="muted small"> · {row.format}</span>
               </td>
               <td data-label="품목">{row.product || <span className="muted">추출 전</span>}</td>
               <td data-label="수량">{row.quantity}</td>
               <td data-label="단위">{row.unit ? row.unit : row.product ? <span className="empty-cell">비어 있음</span> : null}</td>
-              <td data-label="상태">
-                <span>
+              <td data-label="요청 상태">
+                <span className={`status-bar status-${row.status}`}>
                   {row.icon && <span aria-hidden="true">{row.icon} </span>}
                   {REQUEST_STATUS_LABEL[row.status]}
                 </span>
-                <span className="block">
-                  <StageChip stage={row.stage} />
-                  {row.reason && <span className="small"> ({row.reason})</span>}
-                </span>
               </td>
+              <td data-label="AI 단계">
+                <span className={`ai-pill ai-pill-${row.stage}`}>{row.need && row.reason ? `⚠ ${row.reason}` : AI_STAGE_LABEL[row.stage]}</span>
+              </td>
+              <td data-label="받은 시각" className="nowrap">{row.time}</td>
             </tr>,
             open && (
               <tr key={`${row.id}-open`} className="expand-row">
-                <td colSpan={6}>
+                <td colSpan={9}>
                   <Panel row={row} />
                 </td>
               </tr>

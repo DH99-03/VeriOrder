@@ -158,7 +158,48 @@ kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; ba
 .login-brand li::before { content: "✓ "; }
 .login { width: 100%; max-width: 26rem; margin: 0 auto; padding: 2rem 1rem; display: grid; gap: 0.5rem; align-content: center; }
 
+/* 접수함 목록(참고 화면 스타일): 가로선만, 줄무늬·세로선 없이. 열 제목만 옅은 구분선을 둔다. */
+.table-list { border: 0; border-radius: 0; }
+.table-list th { background: var(--surface); color: var(--muted); font-weight: 500; border-right: 1px solid var(--color-line); border-bottom: 1px solid var(--grid); padding: 0.7rem 0.75rem; }
+.table-list th:last-child { border-right: 0; }
+.table-list td { border-right: 0; border-bottom: 1px solid var(--color-line); padding: 0.8rem 0.75rem; vertical-align: middle; }
+.table-list tbody tr:nth-child(even) > td { background: transparent; }
+.table-list tbody tr:hover > td { background: var(--color-brand-weak); }
+.table-list tbody tr.row-need > td { background: var(--color-alert-bg); border-color: color-mix(in srgb, var(--color-alert) 20%, var(--surface)); color: var(--text); font-weight: 400; }
+.table-list tbody tr.row-need:hover > td { background: color-mix(in srgb, var(--color-alert-bg) 70%, var(--color-alert)); }
+.table-list .row-done > td { color: var(--muted); }
+.sort-link { color: inherit; text-decoration: none; white-space: nowrap; }
+.sort-link:hover { color: var(--color-brand-deep); }
+.nowrap { white-space: nowrap; }
+/* 요청 상태: 왼쪽 색 막대 + 글자(글자와 아이콘이 있어 색에만 의존하지 않는다). AI 단계는 알약으로 따로 보인다. */
+.status-bar { display: inline-block; border-left: 4px solid var(--muted); padding-left: 0.5rem; white-space: nowrap; }
+.status-requested { border-color: var(--color-brand); }
+.status-approved, .status-processing { border-color: color-mix(in srgb, var(--color-brand) 55%, var(--surface)); }
+.status-done { border-color: var(--color-brand-deep); }
+.status-rejected { border-color: var(--muted); color: var(--muted); }
+.ai-pill { display: inline-block; padding: 0.1rem 0.65rem; border-radius: 8px; border: 1px solid var(--color-brand); background: var(--color-brand-weak); color: var(--color-brand-deep); font-size: 0.85rem; white-space: nowrap; }
+.ai-pill-needs_review { border-color: var(--color-alert); background: var(--surface); color: var(--color-alert); font-weight: 500; }
+.head-summary { margin: 0 0 0 auto; color: var(--muted); }
+.need-count { color: var(--color-alert); }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.25rem; }
+.pager-links { display: inline-flex; align-items: center; gap: 0.75rem; }
+.pager [aria-disabled="true"] { opacity: 0.45; }
+
+/* 사이드바 접기/펼치기 */
+.sidebar-toggle { display: none; align-self: flex-end; min-width: var(--touch-min); min-height: var(--touch-min); border: 1px solid var(--grid); border-radius: var(--radius-control); background: var(--surface); color: var(--color-brand-deep); font: inherit; cursor: pointer; }
+
 @media (min-width: 768px) {
+  .sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  .app-shell[data-collapsed="true"] { --sidebar-width: 4.5rem; }
+  .app-shell[data-collapsed="true"] .sidebar { padding: 1rem 0.5rem; align-items: center; }
+  .app-shell[data-collapsed="true"] .nav-label,
+  .app-shell[data-collapsed="true"] .wm-rest { display: none; }
+  .app-shell[data-collapsed="true"] .sidebar-toggle { align-self: center; }
+  .app-shell[data-collapsed="true"] .nav a { justify-content: center; padding: 0; width: var(--touch-min); }
+  .app-shell[data-collapsed="true"] .badge-count { position: absolute; top: 2px; right: 2px; min-width: 1.1rem; margin: 0; padding: 0 0.2rem; font-size: 0.65rem; line-height: 1.1rem; }
+  .app-shell[data-collapsed="true"] .sidebar-foot { align-items: center; }
+  .app-shell[data-collapsed="true"] .chip-test { font-size: 0.65rem; padding: 0.1rem 0.3rem; text-align: center; }
+  .app-shell[data-collapsed="true"] .nav-logout { justify-content: center; padding: 0; width: var(--touch-min); }
   .app-shell { flex-direction: row; }
   .sidebar { width: var(--sidebar-width); flex: none; border-bottom: 0; border-right: 1px solid var(--border); padding: 1rem 0.75rem; position: sticky; top: 0; height: 100vh; }
   .nav { flex-direction: column; overflow: visible; margin-top: 0.5rem; }

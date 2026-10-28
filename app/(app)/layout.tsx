@@ -4,6 +4,7 @@ import { ChatPanel } from "@/web/components/ChatPanel";
 import { GlobalKeys } from "@/web/components/GlobalKeys";
 import { Icon } from "@/web/components/Icon";
 import { Nav } from "@/web/components/Nav";
+import { SidebarToggle } from "@/web/components/SidebarToggle";
 import { Wordmark } from "@/web/components/Wordmark";
 import { getInboxItems } from "@/web/data/mockInbox";
 import { getOutbox } from "@/web/data/mockPanels";
@@ -27,13 +28,14 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <a className="skip" href="#main">본문으로 건너뛰기</a>
       <aside className="sidebar">
         <Wordmark href={firstScreen(role)} />
+        <SidebarToggle />
         <Nav items={items} />
         <div className="sidebar-foot">
           <span className="chip chip-test">시험 자료</span>
           <form action={signOut}>
             <button type="submit" className="nav-logout">
               <Icon name="logout" />
-              로그아웃
+              <span className="nav-label">로그아웃</span>
             </button>
           </form>
         </div>
