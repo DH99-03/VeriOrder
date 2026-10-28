@@ -1,3 +1,4 @@
+import time
 import urllib.parse
 from collections.abc import Callable, Sequence
 from datetime import date, timedelta
@@ -22,12 +23,13 @@ class KamisSource:
 
     def __init__(self, items: Sequence[Target], cert_key: str, cert_id: str, *, region: str = "1101", days: int = 7,
                  preferred_market: str = "가락도매", http_get: HttpGet = get_json,
-                 today: Callable[[], date] = date.today) -> None:
+                 today: Callable[[], date] = date.today, retries: int = 1,
+                 sleep: Callable[[float], None] = time.sleep) -> None:
         if region not in REGION_NAMES:
             raise ValueError(f"도매 지역 코드가 아닙니다: {region}")
         self._items, self._key, self._id = items, cert_key, cert_id
         self._region, self._days, self._preferred = region, days, preferred_market
-        self._get, self._today = http_get, today
+        self._get, self._today, self._retries, self._sleep = http_get, today, retries, sleep
 
     def targets(self) -> Sequence[Target]:
         return self._items
@@ -50,13 +52,21 @@ class KamisSource:
             "action": "periodWholesaleProductList", "p_cert_key": self._key, "p_cert_id": self._id, "p_returntype": "json",
             "p_startday": str(end - timedelta(days=self._days)), "p_endday": str(end), "p_countrycode": self._region,
             "p_itemcode": item, "p_kindcode": kind, "p_productrankcode": rank, "p_convert_kg_yn": "Y"})
-        try:
-            status, body = self._get(f"{URL}?{query}", {})
-        except OSError:
-            raise SourceError("연결하지 못했습니다") from None  # 오류 문구에 요청 주소(키 포함)가 섞이지 않게 원인을 버린다
-        if status != 200 or body is None:
-            raise SourceError("서버 응답을 읽지 못했습니다")
-        return body
+        for attempt in range(self._retries + 1):
+            last = attempt == self._retries
+            try:
+                status, body = self._get(f"{URL}?{query}", {})
+            except OSError:
+                # 서버가 몇 초~1분씩 늦어지는 일이 있어(2026-10-28 시험) 바로 실패로 기록하지 않고 다시 시도한다
+                if last:
+                    raise SourceError("연결하지 못했습니다") from None  # 오류 문구에 요청 주소(키 포함)가 섞이지 않게 원인을 버린다
+            else:
+                if status == 200 and body is not None:
+                    return body
+                if last or status < 500:
+                    raise SourceError("서버 응답을 읽지 못했습니다")
+            self._sleep(2 * (attempt + 1))
+        raise SourceError("서버 응답을 읽지 못했습니다")  # 도달하지 않는다(마지막 시도에서 반드시 반환하거나 예외)
 
     def _readings(self, target: Target, rows: list[dict]) -> list[MarketReading]:
         # 응답에는 시장 줄 말고 '평균', '평년' 줄도 섞여 온다. 선택한 지역의 시장 줄만 쓴다

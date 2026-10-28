@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from vibecoding_project.adapters.fx_metal_sources import FrankfurterSource, MetalchartsSource
+from vibecoding_project.adapters.fx_metal_sources import FrankfurterSource, MetalchartsHistorySource, MetalchartsSource
 from vibecoding_project.domain.market import ReadStatus
 from vibecoding_project.domain.market_collect import SourceError, Target
 
@@ -80,6 +80,52 @@ class Metalcharts(unittest.TestCase):
                 broken["data"]["HG"][field] = value
                 with self.assertRaises(SourceError):
                     MetalchartsSource(KEY, http_get=fake((200, broken))).fetch(Target("HG", ""))
+
+
+BARS = {"success": True, "symbol": "HG", "currency": "USD", "unit": "lb", "exchange": "COMEX", "data": [
+    {"timestamp": "2026-10-27T00:00:00.000Z", "price": 6.6, "open": 6.5, "high": 6.7, "low": 6.4, "close": 6.61, "volume": 0},
+    {"timestamp": "2026-10-28T00:00:00.000Z", "price": 6.7, "open": 6.6, "high": 6.8, "low": 6.5, "close": 6.62, "volume": 0}]}
+
+
+class FrankfurterHistory(unittest.TestCase):
+    def test_a_window_asks_for_every_day_between_from_and_to(self):
+        calls = []
+        FrankfurterSource(fake((200, FX), calls), days=365, today=lambda: date(2026, 10, 28)).fetch(Target("USD/KRW", "KRW"))
+        self.assertIn("from=2025-10-28&to=2026-10-28", calls[0][0])
+
+    def test_without_a_window_it_asks_only_for_the_latest(self):
+        calls = []
+        FrankfurterSource(fake((200, FX), calls)).fetch(Target("USD/KRW", "KRW"))
+        self.assertNotIn("from=", calls[0][0])
+
+    def test_every_row_of_the_window_becomes_its_own_dated_reading(self):
+        rows = [{"date": f"2026-10-{d}", "base": "USD", "quote": "KRW", "rate": 1300 + d} for d in (26, 27, 28)]
+        readings = FrankfurterSource(fake((200, rows)), days=3).fetch(Target("USD/KRW", "KRW"))
+        self.assertEqual([r.as_of.day for r in readings], [26, 27, 28])
+
+
+class MetalchartsHistory(unittest.TestCase):
+    def test_each_daily_bar_becomes_a_reading_using_the_close(self):
+        readings = MetalchartsHistorySource(KEY, http_get=fake((200, BARS))).fetch(Target("HG", ""))
+        self.assertEqual([(r.as_of, r.value, r.unit) for r in readings],
+                         [(date(2026, 10, 27), Decimal("6.61"), "USD/lb"), (date(2026, 10, 28), Decimal("6.62"), "USD/lb")])
+
+    def test_one_history_call_per_metal_with_the_range_and_daily_interval(self):
+        calls = []
+        source = MetalchartsHistorySource(KEY, http_get=fake((200, BARS), calls))
+        for target in source.targets():
+            source.fetch(target)
+        self.assertEqual([c[0] for c in calls], [
+            "https://api.metalcharts.org/v1/history/HG?range=1M&interval=1d",
+            "https://api.metalcharts.org/v1/history/ALI?range=1M&interval=1d"])
+
+    def test_plan_errors_and_bad_shapes_are_source_errors_without_the_key(self):
+        for response in ((403, None), (429, None), (200, {"data": "x"}), (200, {"data": [{"close": 1}]}),
+                         (200, {"data": [{"timestamp": "2026-10-28", "close": 0}]})):
+            with self.subTest(response):
+                with self.assertRaises(SourceError) as caught:
+                    MetalchartsHistorySource(KEY, http_get=fake(response)).fetch(Target("HG", ""))
+                self.assertNotIn(KEY, caught.exception.reason)
 
 
 if __name__ == "__main__":

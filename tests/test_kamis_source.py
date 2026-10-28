@@ -21,7 +21,8 @@ def source(response, calls=None, **options):
             raise response
         return response
 
-    return KamisSource([TARGET], KEY, ID, http_get=http_get, today=lambda: date(2026, 10, 28), **options)
+    return KamisSource([TARGET], KEY, ID, http_get=http_get, today=lambda: date(2026, 10, 28),
+                       **{"sleep": lambda seconds: None, **options})  # 시험에서는 재시도 사이에 기다리지 않는다
 
 
 def body(rows=None, code="000"):
@@ -73,6 +74,53 @@ class RowRules(unittest.TestCase):
 
     def test_row_with_unreadable_date_is_skipped(self):
         self.assertEqual(source((200, body([row(day="오늘")]))).fetch(TARGET), [])
+
+
+class Retries(unittest.TestCase):
+    def flaky(self, failures, retries, failure=ConnectionError("끊김")):
+        outcomes = [failure] * failures + [(200, FIXTURE)]
+        calls, sleeps = [], []
+
+        def http_get(url, headers):
+            calls.append(url)
+            outcome = outcomes.pop(0)
+            if isinstance(outcome, Exception):
+                raise outcome
+            return outcome
+
+        src = KamisSource([TARGET], KEY, ID, http_get=http_get, today=lambda: date(2026, 10, 28), retries=retries,
+                          sleep=sleeps.append)
+        return src, calls, sleeps
+
+    def test_a_slow_or_dropped_call_is_tried_again_and_then_succeeds(self):
+        src, calls, sleeps = self.flaky(failures=2, retries=2)
+        self.assertEqual(len(src.fetch(TARGET)), 5)
+        self.assertEqual((len(calls), sleeps), (3, [2, 4]))  # 기다리는 시간이 조금씩 늘어난다
+
+    def test_a_server_error_is_retried_but_a_client_error_is_not(self):
+        src, calls, _ = self.flaky(failures=1, retries=2, failure=(500, None))
+        self.assertEqual(len(src.fetch(TARGET)), 5)
+        outcomes = [(404, None), (200, FIXTURE)]
+        calls404 = []
+        src404 = KamisSource([TARGET], KEY, ID, http_get=lambda u, h: (calls404.append(u), outcomes.pop(0))[1],
+                             today=lambda: date(2026, 10, 28), retries=2, sleep=lambda s: None)
+        with self.assertRaises(SourceError):
+            src404.fetch(TARGET)
+        self.assertEqual(len(calls404), 1)
+
+    def test_it_gives_up_after_the_last_attempt_without_leaking_the_key(self):
+        src, calls, _ = self.flaky(failures=5, retries=2, failure=ConnectionError(f"실패 {KEY}"))
+        with self.assertRaises(SourceError) as caught:
+            src.fetch(TARGET)
+        self.assertEqual(len(calls), 3)
+        self.assertNotIn(KEY, caught.exception.reason)
+        self.assertIsNone(caught.exception.__cause__)
+
+    def test_default_is_one_retry_to_keep_the_daily_run_short(self):
+        src, calls, _ = self.flaky(failures=2, retries=1)
+        with self.assertRaises(SourceError):
+            src.fetch(TARGET)
+        self.assertEqual(len(calls), 2)
 
 
 class ErrorsAndEmpty(unittest.TestCase):

@@ -103,6 +103,43 @@ class PrefetchedSource(unittest.TestCase):
         self.assertNotIn("SECRET-1", caught.exception.reason)
 
 
+class History(unittest.TestCase):
+    def test_history_mode_asks_for_the_long_windows_of_each_source(self):
+        urls = []
+
+        def spy(url, headers):
+            urls.append(url)
+            return http_get(url, headers)
+
+        run_collection(SETTINGS.get, store=MemoryMarketStore(), http_get=spy, rest=rest(), history=True)
+        kamis = next(u for u in urls if "kamis.or.kr" in u)
+        self.assertIn("from=", next(u for u in urls if "frankfurter" in u))
+        self.assertIn("/v1/history/HG?range=1M", next(u for u in urls if "metalcharts" in u))
+        self.assertIn("p_startday=2025-", kamis)  # 거의 1년 전부터
+
+    def test_only_calls_the_named_sources_and_nothing_else(self):
+        urls = []
+
+        def spy(url, headers):
+            urls.append(url)
+            return http_get(url, headers)
+
+        result = run_collection(SETTINGS.get, store=MemoryMarketStore(), http_get=spy, rest=rest(), history=True, only={"kamis"})
+        self.assertTrue(urls and all("kamis.or.kr" in u for u in urls))
+        self.assertEqual(result["saved"], 10)  # 환율·금속을 부르지 않아 KAMIS 2품목의 5일치만
+
+    def test_normal_mode_still_asks_for_the_latest_only(self):
+        urls = []
+
+        def spy(url, headers):
+            urls.append(url)
+            return http_get(url, headers)
+
+        run_collection(SETTINGS.get, store=MemoryMarketStore(), http_get=spy, rest=rest())
+        self.assertTrue(any(u.endswith("/v1/prices") for u in urls))
+        self.assertFalse(any("from=" in u for u in urls if "frankfurter" in u))
+
+
 class Run(unittest.TestCase):
     def test_one_run_collects_all_three_sources_and_saves_each_item(self):
         store = MemoryMarketStore()
