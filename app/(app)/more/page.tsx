@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/web/components/Icon";
-import { getRole } from "@/web/data/devSession";
+import { getRole } from "@/web/data/session";
 import { menuFor, ROLE_LABEL, tabsFor } from "@/web/domain/access";
 import { requireAccess } from "@/web/features/auth/guard";
 import { signOut } from "../../login/actions";

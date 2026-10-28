@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canOpen, firstScreen, landingFor, menuFor, parseRole, tabsFor } from "./access.ts";
+import { canOpen, firstScreen, landingFor, menuFor, parseRole, safeNext, tabsFor } from "./access.ts";
 
 test("일반은 업무 화면을 열고 관리자 화면은 못 연다", () => {
   assert.equal(canOpen("general", "/inbox"), true);
@@ -59,4 +59,11 @@ test("웹 사이드바에는 홈이 없고, 폰에서만 일반이 홈에서 시
   assert.equal(landingFor("general", true), "/home");
   assert.equal(landingFor("executive", true), "/analysis");
   assert.equal(landingFor("admin", true), "/admin");
+});
+
+test("로그인 뒤 이동 주소는 같은 사이트 경로만 허용한다", () => {
+  assert.equal(safeNext("/inbox"), "/inbox");
+  assert.equal(safeNext("/orders?o=ord-5"), "/orders?o=ord-5");
+  for (const bad of ["//evil.example", "https://evil.example", "inbox", "/\\evil.example", undefined, 3]) assert.equal(safeNext(bad), "/");
+  assert.equal(safeNext("https://evil.example", "/login"), "/login");
 });
