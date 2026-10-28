@@ -48,7 +48,7 @@
 
 ## 남은 일
 
-1. 로그인(지현 담당)이 `sb-access-token` 쿠키(Supabase 접근 토큰, httpOnly)를 세우게 하거나 `actions.ts`의 쿠키 이름을 로그인에 맞춘다. 지금은 개발용 쿠키(`dev-role`)라 실제 질문은 "다시 로그인한 뒤 질문해 주세요"가 나오는 것이 정상이다.
+1. 로그인(지현 담당, PR #125)이 `sb-access-token` 쿠키(Supabase 접근 토큰, httpOnly)를 세우도록 연결됐고 쿠키 이름이 `actions.ts`와 같다(`web/infra/accessTokenCookie.ts`). 진짜 Google 로그인 사용자로 질문이 끝까지 되는지는 아직 확인하지 못했다(아래).
 2. 접수 건 화면(S-03)에서 챗봇을 열 때 `request_id`를 보내 초안 요청이 되게 한다(`api-flow.md` 5-1). 지금 `ChatDrawer`는 보내지 않는다. 주문·이메일 선택 컨텍스트를 대화창에 넘기는 연결은 이때 함께 한다.
 3. `docs/IA.md` 10장의 "챗봇 패널은 오른쪽 옆 패널로 확정"(지현 문서)은 이 변경과 달라 지현이 고쳐야 한다.
 
