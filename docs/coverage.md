@@ -15,7 +15,7 @@
 | 005·006 | 수정·중복 판정 | `test_amendment`, `test_comparable` | 코드 | 화면·DB 미검증 |
 | 007 | 승인 전 발송 0건 | `test_nothing_is_sent_before_approval`, `test_rejected_mail_is_never_sent` | 코드(가짜 발송기) | 실제 메일 발송은 하지 않음 |
 | 008 | 반려·완료 규칙 | `test_rejected_and_completed_requests_are_never_reopened`, `test_complete_requires_order_number` | 코드, DB 일부 | |
-| 009 | 서버 권한 | `supabase/tests/owner_rls.sql`, `screen_read_rls.sql`, `scripts/smoke_check.py`(PR #134) | DB, 로컬 서버 함수의 인증 거절 | **운영 확인 미실행**, 서버 키로 읽는 곳의 소유자 확인 시험 없음(조각 32 예정), 화면의 두 계정 확인 미검증 |
+| 009 | 서버 권한 | `supabase/tests/owner_rls.sql`, `screen_read_rls.sql`, `scripts/smoke_check.py`(PR #134) | DB, 로컬 서버 함수의 인증 거절 | **운영 확인 미실행**, 화면의 두 계정 확인 미검증. 서버 키로 읽는 곳의 남의 건 시험은 이미 있다(단위 `test_entrypoints_decide.OtherOwnerTest`, `test_entrypoints`의 업로드 409, 시험용 DB `test_entrypoints_flow_live`). 이번 세션에서는 단위만 실행했고 live는 건너뜀 30개에 들어 있어 **실행 결과는 미확인**(한솔이 통과했다고 기능 문서에 기록) |
 | 010·011 | 챗봇 조회·근거·거부 | `test_chat_rules`, `test_chat_graph`, `test_claude_classifier`, `scripts/run_chat_eval.py` | 코드, 로컬 일부(서버 키 경로) | **로그인 토큰으로 화면에서 답이 나오는지 미확인**, 분류 정확도는 `decisions.md` 2026-10-28 |
 | 012 | 외부 값 실패 표시(읽음·내용 없음·못 읽음) | `test_kamis_source`, `test_fx_metal_sources`, `test_market_collect` | 코드, DB(T18~T21) | 화면 확인 미실행 |
 | 013 | 허용 오차 경계 | `test_exactly_on_the_boundary_is_no…`(T04), `test_price_card` | 코드 | 허용 오차 값(10%)은 시험용 가정 |
@@ -33,9 +33,10 @@
 | 타입·린트·빌드 | — | `npx tsc --noEmit`, `npm run lint`, `npm run build` |
 | DB 규칙 시험(롤백) | `supabase/tests/*.sql` | SQL Editor에서 직접. 끝에서 일부러 오류를 내 시험 자료를 되돌린다 |
 | 배포 스모크 점검 | `scripts/smoke_check.py`(PR #134) | `py scripts/smoke_check.py [주소]` |
+| 실제 DB 시험(live) | `tests/*_live*.py` 10개 파일 | `RUN_LIVE_SUPABASE=1`. **한솔의 시험용 프로젝트 `order-mail-dev`에서만 돈다**(팀 DB VeriOrder에는 시험 자료를 쓰지 못하게 막혀 있다) |
 | 챗봇 평가 | `scripts/run_chat_eval.py` | 질문 20~22개. 질문·정답은 가정이라 낙관적인 값이다 |
 
-건너뛴 30개는 외부 DB·메일 접속이 필요한 시험으로 보이나 하나씩 확인하지는 않았다(**미확인**).
+건너뛴 30개는 `RUN_LIVE_SUPABASE=1`이 필요한 실제 DB 시험이 대부분인 것으로 보인다(위 10개 파일이 이 조건을 쓴다). 정확히 30개가 그것인지는 **미확인**이다.
 
 ## 3. 규칙을 망가뜨려 시험이 실패하는지 확인한 것
 
@@ -53,7 +54,7 @@
 - 로그인한 사용자 토큰으로 챗봇이 화면에서 답하는 것, 화면의 두 계정 확인(화면 대부분이 아직 가짜 데이터).
 - 실제 모델 추출 정확도, 375px·Tab 키·스크린리더.
 - 사용자별 Gmail 연결의 실제 구글 동의 왕복.
-- 서버 키로 읽는 서버 함수(`request_decide`, `request_register`, `mail_upload`)에서 남의 건을 막는 코드 시험.
+- 실제 DB 시험(live)의 이번 실행: 시험용 프로젝트가 필요하고 이 저장소의 `.env`는 팀 DB를 가리켜 거부된다. 한솔의 실행 결과는 `features/agreement-screen.md`, `features/langgraph-plan.md`에 있고 재실행은 하지 않았다.
 
 ## 5. 갱신 방법
 
