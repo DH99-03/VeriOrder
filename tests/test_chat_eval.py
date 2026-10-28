@@ -108,7 +108,13 @@ class MainTest(unittest.TestCase):
         self.assertIn("가상 자료", text)
 
     def test_the_live_model_option_without_a_key_stops_with_a_clear_message(self):
-        code, text = self.run_main(["--live-model", "--env-root", str(Path(__file__).parent / "no_env_here")])
+        import os
+        import tempfile
+        from unittest import mock
+
+        # 저장소 밖의 빈 폴더와 비워 둔 환경변수로 키가 없는 상태를 만든다(저장소의 .env에 키가 있어도 이 시험은 그대로 통과해야 한다)
+        with tempfile.TemporaryDirectory() as empty, mock.patch.dict(os.environ, {"LLM_API_KEY": "", "LLM_MODEL": ""}):
+            code, text = self.run_main(["--live-model", "--env-root", empty])
         self.assertEqual(code, 2)
         self.assertIn("LLM_API_KEY", text)
 

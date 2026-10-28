@@ -61,6 +61,12 @@ class MessagesTest(unittest.TestCase):
             self.assertIn(part, SYSTEM_PROMPT)
         self.assertNotIn("sk-", SYSTEM_PROMPT)
 
+    def test_a_lookup_mixed_with_an_order_is_classified_by_the_lookup_so_the_lookup_still_gets_answered(self):
+        # 실제 모델 평가(D4)에서 "섞이면 시킴으로 분류"라는 지시가 조회 답까지 지워 버렸다. 시키는 부분은 서버 규칙이 따로 거부한다
+        self.assertIn("조회 쪽 intent", SYSTEM_PROMPT)
+        self.assertIn("서버가 따로 거부", SYSTEM_PROMPT)
+        self.assertNotIn("이것으로 분류한다", SYSTEM_PROMPT)
+
 
 class FailureTest(unittest.TestCase):
     def test_any_model_error_becomes_unavailable_without_leaking_its_text(self):
