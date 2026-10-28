@@ -38,3 +38,18 @@ del { color: var(--muted); }
   .bottom-bar { left: var(--sidebar-width); }
   .chunks { position: sticky; top: 4.5rem; }
 }
+
+/* 합의로 저장 창 */
+.agreement-dialog { width: min(36rem, calc(100vw - 2rem)); }
+.agreement-grid { display: grid; gap: 0 0.75rem; grid-template-columns: 1fr; }
+.field-error { display: block; margin-top: 0.2rem; color: var(--color-alert); font-size: 0.85rem; }
+.agreement-summary { display: grid; gap: 0.3rem; margin: 0.5rem 0; }
+.agreement-summary > div { display: grid; grid-template-columns: 5rem 1fr; gap: 0.5rem; }
+.agreement-summary dt { color: var(--muted); font-size: 0.85rem; }
+.agreement-summary dd { margin: 0; }
+.agreement-list { list-style: none; display: grid; gap: 0.4rem; }
+.agreement-old { color: var(--muted); }
+
+@media (min-width: 560px) {
+  .agreement-grid { grid-template-columns: 1fr 1fr; }
+}
