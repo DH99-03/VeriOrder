@@ -69,7 +69,7 @@ export function ReviewBoard({ detail, canDecide, previousText, progress }: Props
     <div>
       <div className="review-top">
         <Link href="/inbox" className="button-quiet">목록으로</Link>
-        {progress && <span className="muted" aria-label={`${progress.total}건 중 ${progress.index}번째`}>{progress.index} / {progress.total}</span>}
+        {progress && <span className="muted" aria-label={`확인 필요 ${progress.total}건 중 ${progress.index}번째`}>확인 필요 {progress.index}/{progress.total}</span>}
       </div>
 
       {detail.customerName === null && (

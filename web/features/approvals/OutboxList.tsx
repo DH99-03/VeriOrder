@@ -11,20 +11,40 @@ function Decision({ id }: { id: string }) {
         <input type="hidden" name="id" value={id} />
         <button type="submit" className="button">발송 승인</button>
       </form>
-      <form action={rejectMail} className="field reject-mini">
-        <input type="hidden" name="id" value={id} />
-        <label htmlFor={`reason-${id}`}>반려 사유 (필수)</label>
-        <textarea id={`reason-${id}`} name="reason" rows={2} required />
-        <button type="submit" className="button-quiet">반려</button>
-      </form>
+      <details className="reject-mini">
+        <summary className="button-quiet">반려</summary>
+        <form action={rejectMail} className="field">
+          <input type="hidden" name="id" value={id} />
+          <label htmlFor={`reason-${id}`}>반려 사유 (필수)</label>
+          <textarea id={`reason-${id}`} name="reason" rows={2} required />
+          <button type="submit" className="button-quiet">반려하기</button>
+        </form>
+      </details>
     </div>
   );
 }
 
+// 승인 대기 메일을 위에, 처리가 끝난 메일(발송·반려)은 아래 "처리 끝난 메일"로 나눠 보인다.
 export function OutboxList({ mails }: { mails: OutboundMail[] }) {
   if (mails.length === 0) return <p className="empty">승인을 기다리는 메일이 없습니다.</p>;
+  const pending = mails.filter((m) => m.status === "pending");
+  const done = mails.filter((m) => m.status !== "pending");
   return (
-    <ul className="outbox" aria-label="발송 대기 메일">
+    <>
+      {pending.length === 0 ? <p className="empty">승인을 기다리는 메일이 없습니다.</p> : <MailItems mails={pending} label="발송 대기 메일" />}
+      {done.length > 0 && (
+        <>
+          <h2>처리 끝난 메일</h2>
+          <MailItems mails={done} label="처리 끝난 메일" />
+        </>
+      )}
+    </>
+  );
+}
+
+function MailItems({ mails, label }: { mails: OutboundMail[]; label: string }) {
+  return (
+    <ul className="outbox" aria-label={label}>
       {mails.map((mail) => (
         <li key={mail.id} className="panel">
           <div className="outbox-head">
