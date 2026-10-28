@@ -11,6 +11,7 @@
 .chat-exchange { display: flex; flex-direction: column; gap: 0.5rem; }
 .chat-user { align-self: flex-end; max-width: 85%; padding: 0.5rem 0.75rem; border-radius: var(--radius-row, 10px); background: var(--status-bg, #eeedfe); color: var(--status-text, #3c3489); overflow-wrap: anywhere; }
 .chat-bot { max-width: 95%; padding: 0.5rem 0.75rem; border: 1px solid var(--border, #e0def2); border-radius: var(--radius-row, 10px); display: flex; flex-direction: column; gap: 0.5rem; overflow-wrap: anywhere; }
+.chat-bot p { white-space: pre-line; } /* 서버 답의 줄바꿈(현재 값, 이전 값)을 줄로 보인다 */
 .chat-sources { list-style: none; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.875rem; }
 .chat-sources a { color: var(--primary, #534ab7); }
 .chat-chip { align-self: flex-start; padding: 0 0.5rem; border-radius: 999px; background: var(--status-bg, #eeedfe); color: var(--status-text, #3c3489); font-size: 0.75rem; }

@@ -21,10 +21,21 @@ export function ChatDrawer() {
   const nextId = useRef(1);
   const inputRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const openButtonRef = useRef<HTMLButtonElement>(null);
+
+  // 닫으면 열기 버튼으로 포커스를 돌려줘 키보드 사용자가 자리를 잃지 않게 한다.
+  const closePanel = () => {
+    setOpen(false);
+    openButtonRef.current?.focus();
+  };
 
   useEffect(() => {
     if (!open) return;
-    const close = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const close = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      openButtonRef.current?.focus();
+    };
     window.addEventListener("keydown", close);
     inputRef.current?.focus();
     return () => window.removeEventListener("keydown", close);
@@ -52,14 +63,14 @@ export function ChatDrawer() {
 
   return (
     <>
-      <button type="button" className="chat-open" aria-expanded={open} aria-controls="chat-panel" onClick={() => setOpen((v) => !v)}>
+      <button ref={openButtonRef} type="button" className="chat-open" aria-expanded={open} aria-controls="chat-panel" onClick={() => setOpen((v) => !v)}>
         질문하기
       </button>
       {open && (
         <aside id="chat-panel" className="chat-drawer" aria-label="챗봇">
           <header className="chat-head">
             <strong>질문하기</strong>
-            <button type="button" className="chat-quiet" onClick={() => setOpen(false)}>닫기 (Esc)</button>
+            <button type="button" className="chat-quiet" onClick={closePanel}>닫기 (Esc)</button>
           </header>
           <p className="chat-note">저장된 합의 값과 근거 메일로만 답해요. 조회와 메일 초안만 하고, 등록·발송·수정은 하지 못해요. 대화는 저장되지 않아요.</p>
           <div ref={logRef} className="chat-log" role="log" aria-live="polite" aria-label="대화">
@@ -102,9 +113,10 @@ function Exchange({ entry }: { entry: Entry }) {
           {reply.refused && <p className="chat-note">이 요청은 챗봇이 하지 않아요. 확인 화면과 승인 대기함에서 직접 해 주세요.</p>}
           {reply.sources.length > 0 && (
             <ul className="chat-sources" aria-label="근거">
-              {reply.sources.map((source) => {
+              {reply.sources.map((source, index) => {
                 const href = sourceHref(source);
-                return <li key={`${source.kind}-${source.id}`}>{href ? <Link href={href}>{source.label}</Link> : source.label}</li>;
+                // 한 메일에 단가·수량 합의가 함께 있으면 같은 메일이 근거로 여러 번 나오므로 순번을 키에 넣는다
+                return <li key={`${index}-${source.kind}-${source.id}`}>{href ? <Link href={href}>{source.label}</Link> : source.label}</li>;
               })}
             </ul>
           )}
