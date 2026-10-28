@@ -10,7 +10,8 @@ from vibecoding_project.adapters.supabase_request_repository import SupabaseRequ
 from vibecoding_project.adapters.supabase_rw import SupabaseRw
 from vibecoding_project.domain.order_extraction import OrderTextModel
 from vibecoding_project.domain.workflow import WorkflowContext
-from vibecoding_project.entrypoints.auth import authenticate
+from vibecoding_project.entrypoints.auth import Caller, authenticate
+from vibecoding_project.entrypoints.chat import ChatDependencies
 from vibecoding_project.entrypoints.http import HttpError, Setting
 from vibecoding_project.entrypoints.decide import DecideDependencies
 from vibecoding_project.entrypoints.register import RegisterDependencies
@@ -80,3 +81,20 @@ def register_dependencies(setting: Setting) -> RegisterDependencies:
     return RegisterDependencies(
         authenticate=_login_check(values, rest), context=lambda: build_workflow_context(rest, _NoModel(), "none"),
         now=lambda: datetime.now(timezone.utc), new_order_id=lambda: str(uuid4()), new_order_number=next_order_number(rest))
+
+
+def chat_dependencies(setting: Setting) -> ChatDependencies:
+    values = _required(setting, (*_DB_NAMES, "LLM_API_KEY", "LLM_MODEL"))
+    url, anon = values["NEXT_PUBLIC_SUPABASE_URL"], values["NEXT_PUBLIC_SUPABASE_ANON_KEY"]
+    service = SupabaseRw(url, values["SUPABASE_SERVICE_ROLE_KEY"])  # 로그인 확인과 회사 설정(카탈로그) 읽기에만 쓴다. 사용자 데이터는 읽지 않는다
+
+    def graph_for(caller: Caller):
+        # 처음 쓸 때만 불러 로그인 확인 실패 같은 빠른 거절이 import 시간(약 4초)을 치르지 않게 한다
+        from vibecoding_project.adapters.claude_classifier import build_claude_classifier
+        from vibecoding_project.adapters.graphs.chat_graph import ChatGraph
+        from vibecoding_project.adapters.supabase_agreement_reader import SupabaseAgreementReader
+
+        reader = SupabaseAgreementReader(SupabaseRw(url, anon, user_jwt=caller.token))  # 사용자 토큰으로 읽는다(본인 것만 보임)
+        return ChatGraph(build_claude_classifier(values["LLM_API_KEY"], values["LLM_MODEL"]), reader, load_catalog_from_db(service))
+
+    return ChatDependencies(_login_check(values, service), graph_for, test_data=setting("TEST_DATA_MODE") == "1")
