@@ -20,12 +20,13 @@
 | 새로 들이는 것 | `langgraph` **1.2.18**, `langchain-core` **1.7.0**, `langchain-anthropic` **1.7.7** | PyPI 최신 조회값. 한솔이 설치를 승인함(2026-10-28). **아직 설치하지 않았다.** 설치 때 실제로 풀린 버전을 아래에 기록한다 |
 | 호환 근거 | langgraph: `langchain-core>=1.4.7,<2`, `pydantic>=2.7.4`. langchain-anthropic: `anthropic>=0.120.0`, `langchain-core>=1.6.10,<2`. 둘 다 Python 3.10 이상 | 위 두 요구를 설치된 anthropic 2.3.0, pydantic 2.14.1과 대조한 것(메타데이터만 봄). **설치 시험으로 확인한다** |
 | 저장소 | **변경 없음**(새 표·열 없음) | 읽는 표: `agreements`, `orders`·`order_versions`·`order_items`, `requests`, `mail_messages`. 쓰는 표(초안 단계): `outbound_mails` |
-| 실행 환경 | Windows 11, 서버는 Vercel Python 함수 | 로컬 시험 `uv run python -m unittest discover tests`(README). **이 PC에는 `uv`가 없고 `.venv`에 `pip`도 없다**(`py.exe`만 있음) → [확인 필요: 설치 도구] |
+| 실행 환경 | Windows 11, 서버는 Vercel Python 함수 | 로컬 시험 `uv run python -m unittest discover tests`(README). 이 PC에서는 `uv`가 PATH에 없어 **`py -3.11 -m uv ...`로 부른다**(uv 0.13.6, `.venv`도 같은 버전으로 만들어짐, 2026-10-28 확인). `.venv`에 `pip`는 없으므로 설치는 `uv`로 한다 |
 | 테스트 도구 | 표준 `unittest` | 기준선: **466개 통과, 14개 건너뜀**(실제 DB 시험, 2026-10-28) |
 | 프로젝트 형태 | 웹 + Python 서버 함수(`api/`) | |
 | 성능 목표 | 정하지 않음, **측정해 기록** | 모델 호출 지연·번들 크기·함수 시간은 단계 A에서 처음 잰다 |
 | 모델 | `LLM_MODEL` 환경변수. 강사님 Claude 키는 아직 없음 | 키 전에는 고정된 가짜 분류기로 만들고 시험한다. 이름은 코드에 넣지 않는다 |
-| 배포 의존성 | [확인 필요: Q-23] | `requirements.txt`에 anthropic·openpyxl·pypdf가 없다. Vercel이 무엇으로 설치하는지 확인 전에는 배포 시험의 결과를 믿지 않는다 |
+| 배포 의존성 | `requirements.txt`를 `uv.lock`에서 다시 만들어 `pyproject.toml`과 맞춤(PR #84, 머지됨). **Vercel이 실제로 어느 파일을 쓰는지는 [확인 필요: Q-23]** | Vercel 공식 문서(2026-08-12 판)는 `pyproject.toml`·`requirements.txt`·`Pipfile`을 모두 인정하지만 둘이 같이 있을 때의 우선순위는 적혀 있지 않다. 배포 시험으로 확인한다. `api/` 안의 `handler(BaseHTTPRequestHandler)` 형식은 문서가 지원한다고 적었다 |
+| Vercel 번들 한도 | 압축을 푼 크기 **500MB**(같은 문서). 닿는 파일을 모두 번들에 넣고 나무 가지치기를 하지 않는다 | `vercel.json`에서 `tests/`, `docs/`, `supabase/`, `scripts/`를 제외함(PR #84). 새 라이브러리를 더한 뒤의 실제 크기는 단계 A에서 잰다 |
 
 ## 2. 구조와 파일
 
@@ -106,7 +107,7 @@ LangGraph는 어댑터 층에 둔다. 그래야 업무 규칙(의도 종류, 답
 각 단계 끝에서 **전체 시험을 돌려 기준선(466개 통과) 이상**을 확인하고, 한솔의 승인을 받고 커밋한다.
 
 ### 단계 A: 설치와 배포 위험 먼저 확인 (FR-512, NFR-504, Spec Q-20·Q-23)
-- 하는 일: 설치 도구를 정하고(Ask first) 세 라이브러리를 설치해 실제 버전을 기록한다. 가짜 분류기로 빈 그래프 한 개를 만든다. 번들 크기와 로컬 실행 시간을 잰다. 동현과 Vercel 의존성 설치 방식(Q-23)을 확인하고, 배포해서 함수가 도는지 본다.
+- 하는 일: `py -3.11 -m uv`로 세 라이브러리를 설치(Ask first)해 실제 버전을 기록하고 `requirements.txt`를 다시 만든다. 가짜 분류기로 빈 그래프 한 개를 만든다. 번들 크기와 로컬 실행 시간을 잰다. 동현과 Vercel 의존성 설치 방식(Q-23)을 확인하고, 배포해서 함수가 도는지 본다.
 - 건드리는 파일: `pyproject.toml`, `uv.lock`, `requirements.txt`, `tests/test_graph_smoke.py`(임시, 이후 정리).
 - **끝 확인:** 기존 전체 시험이 그대로 통과 + 가짜 분류기 그래프 시험 통과. 설치한 버전, 번들 크기, 로컬 실행 시간을 이 문서 1장에 기록. 배포에서의 크기·시간은 동현과 확인하고, 한도를 넘으면 **여기서 멈추고** 방식을 다시 정한다.
 - 이 단계만으로 시연 가능한가: 예(그래프가 설치되어 돈다).
@@ -198,7 +199,7 @@ LangGraph는 어댑터 층에 둔다. 그래야 업무 규칙(의도 종류, 답
 | SC-512 | 배포 후 질문 호출 시간 기록 | Vercel 배포 | 수작업(동현과), **미측정** |
 | SC-513 | 전체 시험 | `uv run python -m unittest discover tests` | 자동 |
 
-- **실행 명령:** `uv run python -m unittest discover tests`(`uv`가 없으면 `.venv/Scripts/python.exe -m unittest discover tests`와 `PYTHONPATH=src:.`). 실제 DB 시험은 `RUN_LIVE_SUPABASE=1`을 붙인다.
+- **실행 명령:** `py -3.11 -m uv run python -m unittest discover tests`(또는 `.venv/Scripts/python.exe -m unittest discover tests`와 `PYTHONPATH=src:.`). 실제 DB 시험은 `RUN_LIVE_SUPABASE=1`을 붙인다.
 - **기준선:** 466개 통과, 14개 건너뜀(2026-10-28).
 - **먼저 실패해야 하는 시험:** `test_chat_rules`, `test_architecture`, `test_chat_graph`, `test_draft_review`, `test_draft_graph`, `test_mail_graph_equivalence`, `test_graph_trace`, `test_chat_entrypoint`는 각각 구현 전에 쓰고 실패를 확인한다.
 - **수작업으로만 볼 수 있는 것:** 배포 환경 시간(SC-512), 실제 모델 응답의 품질, 정답 질문 20개의 타당성(한솔 확인). 점검표는 `docs/qa/`에 둔다(`running-qa`).
@@ -209,7 +210,7 @@ LangGraph는 어댑터 층에 둔다. 그래야 업무 규칙(의도 종류, 답
 | 단계 | 쓸 것 |
 |---|---|
 | Always | 시험 먼저·전체 시험 통과 확인, 용어집 용어 사용, 문서 먼저 갱신, 커밋 전 `git diff --staged`로 키 확인, 도메인에 프레임워크를 가져오지 않기 |
-| Ask first | **설치 도구**(`uv` 설치 등)와 세 라이브러리 설치 실행, `requirements.txt`·`pyproject.toml` 변경, `test_architecture.py`(층 규칙 시험) 추가, 공개 계약(`/api/chat` JSON 키·오류 코드) 변경, 마이그레이션(이번엔 없음), 팀 DB에서의 실제 시험, 배포 |
+| Ask first | 세 라이브러리 설치 실행(설치 도구는 이미 있음), `requirements.txt`·`pyproject.toml` 변경, `test_architecture.py`(층 규칙 시험) 추가, 공개 계약(`/api/chat` JSON 키·오류 코드) 변경, 마이그레이션(이번엔 없음), 팀 DB에서의 실제 시험, 배포 |
 | Never | 키·토큰을 파일·로그·화면·응답·단계 기록에 남기기, 챗봇 경로에 등록·발송·수정·합의 저장 호출 넣기, 숫자를 모델이 쓴 문장으로 내보내기, 실제 회사 자료를 외부 모델에 보내기, 다른 일반 사용자 데이터 조회 |
 
 - **키와 접속 정보:** `LLM_API_KEY`와 모델 이름은 서버 환경변수에만 둔다(`.env`는 저장소에 올리지 않음). 한솔이 직접 넣고 저는 값을 묻거나 쓰지 않는다. 키가 오기 전에는 가짜 분류기만 쓴다.
