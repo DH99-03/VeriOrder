@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from vibecoding_project.adapters.gmail_job import PollResult, Setting, poll_inbox
 from vibecoding_project.adapters.gmail_source import GmailCredentials, GmailError, GmailSource
+from vibecoding_project.adapters.supabase_catalog import load_trusted_senders_from_db
 from vibecoding_project.adapters.supabase_mail_connections import SupabaseMailConnections
 from vibecoding_project.adapters.supabase_request_repository import SupabaseRequestRepository
 from vibecoding_project.adapters.supabase_rw import SupabaseRw
@@ -29,8 +30,11 @@ class Mailbox:
 
 
 def run_poll_all(setting: Setting, *, repo: RequestRepository | None = None, connections: SupabaseMailConnections | None = None,
-                 now: datetime | None = None, source_factory: SourceFactory = GmailSource) -> PollResult:
-    """연결된 사용자별 메일함과 환경변수 메일함(시연용)을 모두 한 번씩 읽는다. 설정이 없으면 RuntimeError(원인에 값이 들어가지 않는다)."""
+                 now: datetime | None = None, source_factory: SourceFactory = GmailSource,
+                 trusted_senders: frozenset[str] | None = None) -> PollResult:
+    """연결된 사용자별 메일함과 환경변수 메일함(시연용)을 모두 한 번씩 읽는다. 설정이 없으면 RuntimeError(원인에 값이 들어가지 않는다).
+
+    trusted_senders는 링크를 거를 때 믿는 보낸 사람(등록된 거래처 발신 주소)이다. 안 주고 DB를 쓰면 DB에서 읽는다."""
     now = now or datetime.now(timezone.utc)
     if repo is None or connections is None:
         url, secret = setting("NEXT_PUBLIC_SUPABASE_URL"), setting("SUPABASE_SERVICE_ROLE_KEY")
@@ -39,10 +43,11 @@ def run_poll_all(setting: Setting, *, repo: RequestRepository | None = None, con
         rest = SupabaseRw(url, secret)
         repo = SupabaseRequestRepository(rest) if repo is None else repo
         connections = SupabaseMailConnections(rest) if connections is None else connections
+        trusted_senders = load_trusted_senders_from_db(rest) if trusted_senders is None else trusted_senders
     mailboxes = [*_connected(setting, connections), *_environment(setting)]
     if not mailboxes:
         return PollResult("empty", now, message="연결된 메일함이 없습니다.")
-    results = [_poll_one(box, repo, connections, source_factory, now) for box in mailboxes]
+    results = [_poll_one(box, repo, connections, source_factory, now, trusted_senders or frozenset()) for box in mailboxes]
     return _summarize(results, now)
 
 
@@ -71,10 +76,11 @@ def _environment(setting: Setting) -> list[Mailbox]:
 
 
 def _poll_one(box: Mailbox, repo: RequestRepository, connections: SupabaseMailConnections,
-              source_factory: SourceFactory, now: datetime) -> PollResult:
+              source_factory: SourceFactory, now: datetime, trusted_senders: frozenset[str]) -> PollResult:
     if box.credentials is None:
         return PollResult("failed", now, message=box.problem or "메일함 설정이 없습니다.")
-    result = poll_inbox(source_factory(box.credentials), repo, now=now, owner_id=box.owner_id, query=box.query)
+    result = poll_inbox(source_factory(box.credentials), repo, now=now, owner_id=box.owner_id, query=box.query,
+                        trusted_senders=trusted_senders)
     if box.connection_id:
         connections.mark(box.connection_id, status="expired" if result.expired else "connected", checked_at=now)
     return result

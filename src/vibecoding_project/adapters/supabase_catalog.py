@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 from vibecoding_project.adapters.catalog_json import CatalogFormatError
 from vibecoding_project.adapters.supabase_rest import SupabaseRest
 from vibecoding_project.domain.catalog import Catalog, CompanySettings, Customer, Product
+from vibecoding_project.domain.mail_triage import trusted_senders
 
 # 거래처 별칭 표는 ERD에 없다(거래처는 발신 주소로만 식별한다, FR-006). 그래서 aliases는 비어 있다.
 
@@ -11,6 +12,12 @@ def load_catalog_from_db(rest: SupabaseRest) -> Catalog:
     products = rest.select("products", select="*,product_aliases(alias),product_units(unit,factor)", order="id.asc")
     customers = rest.select("customers", select="*,customer_senders(address)", order="id.asc")
     return Catalog(tuple(_product(row) for row in products), tuple(_customer(row) for row in customers))
+
+
+def load_trusted_senders_from_db(rest: SupabaseRest) -> frozenset[str]:
+    """메일 거르기가 믿는 보낸 사람(등록된 거래처 발신 주소)만 읽는다. 상품·단위까지 읽는 load_catalog_from_db보다 가볍다."""
+    rows = rest.select("customer_senders", select="address")
+    return trusted_senders(Customer(id="", name="", aliases=(), sender_addresses=(row["address"],), currency="") for row in rows)
 
 
 def load_settings_from_db(rest: SupabaseRest) -> CompanySettings:

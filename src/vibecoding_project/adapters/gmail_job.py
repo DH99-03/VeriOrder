@@ -51,7 +51,8 @@ class GmailTaggedRepository:
 
 
 def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, new_id: Callable[[], str] = lambda: str(uuid4()),
-               parse: Callable[[bytes], ParsedMail] = parse_eml, limit: int = 25, owner_id: str, query: str | None = None) -> PollResult:
+               parse: Callable[[bytes], ParsedMail] = parse_eml, limit: int = 25, owner_id: str, query: str | None = None,
+               trusted_senders: frozenset[str] = frozenset()) -> PollResult:
     """받은편지함의 최근 메일 중 아직 접수하지 않은 것을 접수한다. 새 메일 감지 기준을 따로 저장하지 않는다.
 
     같은 Message-ID는 다시 접수하지 않으므로(receive_mail) 중간에 끊겼다가 다시 불러도 같은 결과로 수렴한다.
@@ -73,7 +74,7 @@ def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, n
             continue
         try:
             result = receive_mail(source.fetch_raw(ref.gmail_id), tagged, now=now, new_id=new_id, parse=parse,  # type: ignore[arg-type]
-                                 owner_id=owner_id)
+                                 owner_id=owner_id, trusted_senders=trusted_senders)
         except MailRejected as rejected:
             skipped += 1
             skip_reasons.update(rejected.reasons)

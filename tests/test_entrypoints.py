@@ -169,6 +169,17 @@ class UploadTest(unittest.TestCase):
         self.assertNotIn("123456", response.body["error"])
         self.assertEqual(world.requests.all(), [])
 
+    def test_a_registered_customer_may_sign_with_its_own_homepage_but_others_may_not(self):
+        world = World()
+        accepted = post(world, body=eml("signature_link_order.eml"))  # 보낸 사람이 등록 거래처 C001, 링크는 그 회사 홈페이지
+        self.assertEqual(accepted.status, 200)
+        self.assertEqual(len(world.requests.all()), 1)
+        stranger = (b"From: stranger@gasang-sikdang.example\nMessage-ID: <sig-2@gasang-sikdang.example>\nSubject: s\n"
+                    b"Content-Type: text/plain; charset=UTF-8\n\nwww.gasang-sikdang.example")
+        refused = post(World(), body=stranger)  # 같은 회사 도메인이어도 등록된 주소가 아니면 링크는 제외한다
+        self.assertEqual(refused.status, 422)
+        self.assertIn("링크 포함", refused.body["error"])
+
 
 class CompositionTest(unittest.TestCase):
     def test_missing_settings_are_named_without_values_and_nothing_is_connected(self):

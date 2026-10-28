@@ -29,12 +29,14 @@ def receive_mail(
     new_id: Callable[[], str],
     parse: Callable[[bytes], ParsedMail],
     owner_id: str,
+    trusted_senders: frozenset[str] = frozenset(),
 ) -> IntakeResult:
     """메일을 읽어 접수 건('신청')을 만든다. 같은 Message-ID는 새로 만들지 않는다.
 
     시각과 번호는 밖에서 넣어 같은 입력이면 같은 결과가 나오게 한다.
     읽을 수 없는 메일은 parse가 낸 오류가 그대로 올라가고 아무것도 저장하지 않는다.
     주문 처리 대상이 아닌 메일(광고·자동 발송, 링크, 개인정보)은 MailRejected를 내고 아무것도 저장하지 않는다.
+    trusted_senders(등록된 거래처 발신 주소)가 보낸 메일은 자기 회사 사이트 링크를 허용한다.
     접수 건은 owner_id(접수한 담당자)의 것이다. 같은 메일을 다른 담당자가 이미 접수했으면 ForeignMailError.
     """
     mail = parse(raw_eml)
@@ -42,7 +44,7 @@ def receive_mail(
     if existing is not None:
         return _duplicate(existing, owner_id)
     # 주문 처리 대상이 아닌 메일(광고, 링크, 개인정보)은 저장하기 전에 거른다. 저장도 외부 모델 호출도 하지 않는다
-    reasons = reject_reasons(mail)
+    reasons = reject_reasons(mail, trusted_senders)
     if reasons:
         raise MailRejected(reasons)
     request = IntakeRequest(
