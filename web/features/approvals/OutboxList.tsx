@@ -77,12 +77,15 @@ function MailItems({ mails, label, folded = false }: { mails: OutboundMail[]; la
     <ul className="outbox" aria-label={label}>
       {mails.map((mail) =>
         folded ? (
-          <li key={mail.id} className="panel">
+          <li key={mail.id} className="panel panel-fold">
             <details className="mail-fold">
               <summary>
-                <div>
-                  <MailHead mail={mail} />
-                </div>
+                <strong>{mail.subject}</strong>
+                <span className="chip">{OUTBOUND_LABEL[mail.status]}</span>
+                <span className="chip">{CREATED_BY_LABEL[mail.createdBy]}</span>
+                <span className="muted small fold-meta">
+                  {mail.toAddress} · {formatReceivedAt(mail.createdAt)}
+                </span>
               </summary>
               <MailBody mail={mail} />
             </details>
