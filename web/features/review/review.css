@@ -35,6 +35,6 @@ del { color: var(--muted); }
 @media (min-width: 768px) {
   .review-grid { grid-template-columns: 1fr 1.4fr; align-items: start; }
   .cols { grid-template-columns: 1fr 1fr; }
-  .bottom-bar { left: 11rem; }
+  .bottom-bar { left: var(--sidebar-width); }
   .chunks { position: sticky; top: 4.5rem; }
 }

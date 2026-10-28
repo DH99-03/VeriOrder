@@ -8,7 +8,7 @@
   min-height: 44px;
 }
 
-.pinned { position: sticky; top: 3.6rem; z-index: 4; border: 2px solid var(--color-brand); }
+.pinned { position: sticky; top: 0.5rem; z-index: 4; border: 2px solid var(--color-brand); }
 .pinned p { margin: 0.25rem 0 0; }
 .version h3 {
   font-size: 1.05rem;
