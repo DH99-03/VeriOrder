@@ -1,0 +1,220 @@
+# Plan: 챗봇과 메일 처리의 단계형 AI 흐름
+
+| 항목 | 내용 |
+|---|---|
+| 상태 | **초안** (한솔 검토 전. Spec 승인 전에는 개발하지 않는다) |
+| 날짜 | 2026-10-28 |
+| 입력 | [langgraph-spec.md](langgraph-spec.md) (초안), [Intent.md](../Intent.md) |
+| 참고 | IA(8장 개별 접수함), PRD(F11~F13, F23), ERD(`agreements`, `outbound_mails`), GLOSSARY, `decisions.md`, `features/api-flow.md`, `features/orders-save.md` 3-1 |
+
+**요약:** 요구사항은 "챗봇이 저장된 합의 값과 근거로만 답하고 시킨 일은 거부하며, 메일 처리를 단계와 분기가 보이게 하되 결과는 그대로"다. 접근은 **LangGraph 그래프를 어댑터 층에 두고**, 의도 종류·답 문형·거부 규칙·읽기 약속은 도메인 층의 순수 코드와 약속으로 두며, 위험이 큰 설치·배포 시험을 먼저 한다.
+
+## 1. 기술과 버전
+
+확인한 날: **2026-10-28**.
+
+| 칸 | 값 | 비고 |
+|---|---|---|
+| 언어 | Python 3.12.16 | `.venv`의 인터프리터를 직접 실행해 확인 |
+| 이미 쓰는 라이브러리 | anthropic 2.3.0, pydantic 2.14.1, openpyxl 3.1.5, pypdf 6.21.2 | 설치된 값 확인. `pyproject.toml`은 하한만 지정(`anthropic>=2.3.0` 등), 정확한 고정은 `uv.lock` |
+| 새로 들이는 것 | `langgraph` **1.2.18**, `langchain-core` **1.7.0**, `langchain-anthropic` **1.7.7** | PyPI 최신 조회값. 한솔이 설치를 승인함(2026-10-28). **아직 설치하지 않았다.** 설치 때 실제로 풀린 버전을 아래에 기록한다 |
+| 호환 근거 | langgraph: `langchain-core>=1.4.7,<2`, `pydantic>=2.7.4`. langchain-anthropic: `anthropic>=0.120.0`, `langchain-core>=1.6.10,<2`. 둘 다 Python 3.10 이상 | 위 두 요구를 설치된 anthropic 2.3.0, pydantic 2.14.1과 대조한 것(메타데이터만 봄). **설치 시험으로 확인한다** |
+| 저장소 | **변경 없음**(새 표·열 없음) | 읽는 표: `agreements`, `orders`·`order_versions`·`order_items`, `requests`, `mail_messages`. 쓰는 표(초안 단계): `outbound_mails` |
+| 실행 환경 | Windows 11, 서버는 Vercel Python 함수 | 로컬 시험 `uv run python -m unittest discover tests`(README). **이 PC에는 `uv`가 없고 `.venv`에 `pip`도 없다**(`py.exe`만 있음) → [확인 필요: 설치 도구] |
+| 테스트 도구 | 표준 `unittest` | 기준선: **466개 통과, 14개 건너뜀**(실제 DB 시험, 2026-10-28) |
+| 프로젝트 형태 | 웹 + Python 서버 함수(`api/`) | |
+| 성능 목표 | 정하지 않음, **측정해 기록** | 모델 호출 지연·번들 크기·함수 시간은 단계 A에서 처음 잰다 |
+| 모델 | `LLM_MODEL` 환경변수. 강사님 Claude 키는 아직 없음 | 키 전에는 고정된 가짜 분류기로 만들고 시험한다. 이름은 코드에 넣지 않는다 |
+| 배포 의존성 | [확인 필요: Q-23] | `requirements.txt`에 anthropic·openpyxl·pypdf가 없다. Vercel이 무엇으로 설치하는지 확인 전에는 배포 시험의 결과를 믿지 않는다 |
+
+## 2. 구조와 파일
+
+### 파일 트리 (신규·변경만)
+
+```
+src/vibecoding_project/
+  domain/
+    chat.py                  (신규) 의도 종류, 질문 해석 결과, 답 값 객체(문장·근거·거부 여부)
+    chat_ports.py            (신규) 약속: QuestionClassifier, AgreementReader, OrderReader, DraftComposer
+    chat_rules.py            (신규) 순수 규칙: 거래처·품목 확정, 답 문형(숫자는 값으로만), 거부 안내, 입력 점검
+    draft_review.py          (신규) 초안 검토 규칙(필수 항목, 금지 표현) — 순수 함수
+  adapters/
+    graphs/
+      __init__.py            (신규)
+      trace.py               (신규) 단계 기록(이름·시각·소요·요약만, 키·원문 제외)
+      chat_graph.py          (신규) 챗봇 그래프: 분류→해석→조회→답/거부, 단계 상한
+      draft_graph.py         (신규) 초안 그래프: 작성→검토→재작성(최대 2회)
+      mail_graph.py          (신규) 메일 처리 그래프: 기존 도메인 함수를 노드로 감싼다
+    claude_classifier.py     (신규) QuestionClassifier 구현(langchain-anthropic, 구조화 출력)
+    claude_draft_composer.py (신규) DraftComposer 구현
+    supabase_agreement_reader.py (신규) 합의 읽기(사용자 토큰, REST)
+    supabase_order_reader.py     (신규) 주문 읽기(사용자 토큰, REST)
+  entrypoints/
+    chat.py                  (신규) 챗봇 요청 처리(토큰 확인, 입력 점검, 그래프 호출)
+    composition.py           (변경) 챗봇 조립(환경변수 점검, 사용자 토큰 클라이언트)
+    upload.py                (변경, 단계 H) 환경변수로 메일 그래프를 고르는 선택지
+api/
+  chat.py                    (신규) 연결만 하는 Vercel 함수
+fixtures/chat/
+  eval_questions.json        (신규) 평가 질문 20개와 정답(가정, Q-26)
+  hostile_mail.eml           (신규) 본문에 지시가 든 시험 메일(EC-7)
+scripts/
+  run_chat_eval.py           (신규) 평가 실행·결과표 출력(FR-530)
+tests/
+  test_chat_rules.py, test_draft_review.py, test_chat_graph.py, test_draft_graph.py,
+  test_mail_graph_equivalence.py, test_chat_entrypoint.py, test_graph_trace.py,
+  test_architecture.py(신규: 층 규칙), test_chat_live.py(실제 DB, 건너뜀 기본)
+docs/features/api-flow.md    (변경) 챗봇 요청·응답 모양, 환경변수
+docs/prd.md·01-prd.md, docs/spec.md, docs/IA.md, GLOSSARY.md, decisions.md (단계 J에서 변경)
+pyproject.toml, uv.lock, requirements.txt (변경, 단계 A: Ask first)
+```
+
+### 의존 방향
+- `domain/`은 `langgraph`·`langchain*`·`anthropic`·`supabase*`를 가져오지 않는다. 약속(Protocol)만 정의한다.
+- `adapters/graphs/`는 `domain/`의 약속과 기존 도메인 함수를 가져와 그래프를 만든다. 서로 다른 어댑터끼리 부르지 않고 위층(`entrypoints/composition.py`)이 조립한다.
+- 지금 이 규칙은 손으로만 확인한다(`domain/`에서 `adapters`·`entrypoints`를 가져오는 줄 0개). **`tests/test_architecture.py`를 새로 두어 `domain/`이 위 라이브러리를 가져오면 실패하게 한다**(Ask first: 구조 규칙 시험 추가).
+
+### 계약 (화면이 의존하는 모양, 단계 F에서 `api-flow.md`에도 적는다)
+
+`POST /api/chat` — `Authorization: Bearer <토큰>`, 일반 역할만.
+
+```json
+요청: { "question": "가상식당 양파 지금 단가 얼마야?",
+        "history": [ { "role": "user|assistant", "text": "…" } ] }
+응답 200: { "answer": "가상식당 양파 현재 합의 단가는 1,400원입니다.",
+            "intent": "current_value | evidence | status | action_request | draft_request | out_of_scope | unclear",
+            "refused": false,
+            "sources": [ { "kind": "mail | order", "id": "…", "request_id": "…", "label": "…" } ],
+            "clarification": null,
+            "test_data": false }
+오류: { "error": "위치·원인·해결 힌트" }  (401 토큰 없음·거부, 403 일반이 아님, 400 형식·빈 질문·너무 긴 질문, 503 모델 연결 실패)
+```
+
+- `answer`의 금액·수량·날짜는 저장된 값으로 만든 문형이고, 모델이 쓴 문장은 들어가지 않는다.
+- `sources[].id`는 메일 또는 주문의 id이고 화면이 링크를 만든다(S-03·S-10이 아직 없어 주소 규칙은 화면 조각이 정함).
+- 시킴이면 `refused: true`, `intent: "action_request"`, 안내 문장에 주문 화면을 가리키는 `sources`.
+- 오류 코드와 JSON 키는 공개 계약이라 바꿀 때 Ask first다.
+
+### 데이터
+**변경 없음.** 새 표·열·마이그레이션 없음. 읽기는 사용자 토큰으로 하고 DB의 행 단위 권한(`agreements_read`, `owns_*`)이 본인 것만 보이게 한다. 챗봇 코드에는 쓰기 호출이 없다. 초안(단계 G)만 `outbound_mails`에 `pending`으로 쓰며 기존 승인 대기함 규칙(`queue_draft`)을 쓴다.
+
+### 구조 결정
+LangGraph는 어댑터 층에 둔다. 그래야 업무 규칙(의도 종류, 답 문형, 거부 규칙)을 DB·모델·프레임워크 없이 시험할 수 있고, 프레임워크가 바뀌어도 규칙은 그대로다. 그래프는 분류→해석→조회→답/거부의 **고정된 단계**와 호출 상한을 갖고, 모델은 분류와 초안에만 쓰며 숫자는 조회값으로만 만든다. 이 결정은 `decisions.md`에 근거와 함께 적는다(되돌리기 어렵고 의외이며 대안이 있었다: 직선 함수, 자유 에이전트).
+
+## 3. 단계별 접근
+
+각 단계 끝에서 **전체 시험을 돌려 기준선(466개 통과) 이상**을 확인하고, 한솔의 승인을 받고 커밋한다.
+
+### 단계 A: 설치와 배포 위험 먼저 확인 (FR-512, NFR-504, Spec Q-20·Q-23)
+- 하는 일: 설치 도구를 정하고(Ask first) 세 라이브러리를 설치해 실제 버전을 기록한다. 가짜 분류기로 빈 그래프 한 개를 만든다. 번들 크기와 로컬 실행 시간을 잰다. 동현과 Vercel 의존성 설치 방식(Q-23)을 확인하고, 배포해서 함수가 도는지 본다.
+- 건드리는 파일: `pyproject.toml`, `uv.lock`, `requirements.txt`, `tests/test_graph_smoke.py`(임시, 이후 정리).
+- **끝 확인:** 기존 전체 시험이 그대로 통과 + 가짜 분류기 그래프 시험 통과. 설치한 버전, 번들 크기, 로컬 실행 시간을 이 문서 1장에 기록. 배포에서의 크기·시간은 동현과 확인하고, 한도를 넘으면 **여기서 멈추고** 방식을 다시 정한다.
+- 이 단계만으로 시연 가능한가: 예(그래프가 설치되어 돈다).
+
+### 단계 B: 도메인 약속과 규칙, 시험 먼저 (FR-501~503, 505, 507, 510~512, SC-502·503)
+- 하는 일: 실패하는 시험부터 쓴다 → 의도 종류와 질문 해석 결과 정의, 거래처·품목 확정(기존 `matching` 재사용), 답 문형(숫자는 값으로만), 거부 안내, 입력 점검(빈·너무 긴), 시킴 문장 보조 판별(분류가 틀려도 안전하게).
+- 건드리는 파일: `domain/chat.py`, `chat_ports.py`, `chat_rules.py`, `tests/test_chat_rules.py`, `tests/test_architecture.py`.
+- **끝 확인:** `test_chat_rules`와 `test_architecture` 통과. 시킴 문장 10개 중 등록·발송·수정·저장 호출이 0건인지는 순수 규칙 수준에서.
+- 시연 가능한가: 아니오(단계 C가 이어 받는다).
+
+### 단계 C: 챗봇 그래프 — 가짜 분류기와 메모리 읽기로 (FR-501~508, 511, 512, SC-502~506)
+- 하는 일: 시험 먼저. 그래프 노드(분류, 해석, 조회, 답, 거부)와 분기, 단계·호출 상한, 모델 실패 처리. 읽기 약속은 메모리 구현으로 시험한다. 단계 기록(`trace.py`)도 여기서 만든다(FR-521·523 챗봇 쪽).
+- 건드리는 파일: `adapters/graphs/chat_graph.py`, `trace.py`, `tests/test_chat_graph.py`, `tests/test_graph_trace.py`.
+- **끝 확인:** 합의 1,300→1,400원, 없는 품목, 시킴 섞인 문장, 모델 실패 주입, 다른 사용자 합의, 대화 맥락("그럼 납기는?")을 넣은 시험이 통과하고, 기록에 키 형식 문자열이 없다.
+- 시연 가능한가: 예(가짜 분류기로 콘솔에서).
+
+### 단계 D: Supabase 읽기 어댑터와 실제 DB 시험 (FR-508, SC-504, 506)
+- 하는 일: 시험 먼저. 사용자 토큰으로 합의·주문을 읽는 어댑터. 실제 시험은 시험용 DB에서 시험 사용자 두 명으로 합의를 `record_agreement`(사용자 토큰)로 저장해 만든다(조각 23 전이라 시험 안에서만).
+- 건드리는 파일: `supabase_agreement_reader.py`, `supabase_order_reader.py`, `tests/test_chat_live.py`.
+- **끝 확인:** `RUN_LIVE_SUPABASE=1` 실제 시험에서 사용자 A는 값을, 사용자 B는 "확인할 수 없음"을 받는다. 시험용 프로젝트가 아니면 실행을 거부한다(기존 장치).
+- 시연 가능한가: 예(그래프 + 실제 DB, 분류기는 가짜).
+
+### 단계 E: Claude 분류기 어댑터 (FR-501, 502, 510, 511)
+- 하는 일: 시험 먼저(가짜 응답으로 구조화 출력 파싱·오류 처리). `langchain-anthropic`으로 의도·개체를 구조화 출력으로 받는다. 모델 이름은 `LLM_MODEL`. 키가 오면 `.env`에 한솔이 직접 넣고 가상 질문으로 **스모크 1회**만 실제 호출한다.
+- 건드리는 파일: `claude_classifier.py`, `tests/test_chat_graph.py`(보강).
+- **끝 확인:** 가짜 응답 시험 통과. 키가 있으면 실제 호출 결과를 기록(없으면 "미검증"으로 둔다).
+- 시연 가능한가: 예(키가 있으면 실제 모델로).
+
+### 단계 F: 서버 함수와 계약 문서 (FR-501~513, SC-502~507)
+- 하는 일: 시험 먼저. `entrypoints/chat.py`(토큰 확인, 일반만, 입력 점검, 사용자 토큰으로 읽기, 그래프 호출, 오류 상태 코드), `api/chat.py`, `composition.py` 조립, `api-flow.md`.
+- **끝 확인:** `test_chat_entrypoint` 통과(401·403·400·503, 시험 자료 표시). 시험용 DB에서 시험 사용자 토큰으로 `POST /api/chat`을 끝까지 실행한 결과를 기록(분류기는 가짜).
+- 시연 가능한가: 예(요청·응답이 화면이 쓸 모양).
+
+### 단계 G: 질문 메일 초안 그래프 [Could] (FR-515, SC-508)
+- 하는 일: 시험 먼저(`draft_review` 규칙, 검토 루프 상한 2회, 실패 시 표시 후 올림 — Q-24 가정). 초안은 기존 `queue_draft`로 승인 대기함에만 올린다.
+- 건드리는 파일: `domain/draft_review.py`, `draft_graph.py`, `claude_draft_composer.py`, `tests/test_draft_review.py`, `tests/test_draft_graph.py`.
+- **끝 확인:** 시험 통과 + 시험용 DB에서 초안 요청 → `pending` 1건, 발송 0건.
+- 시연 가능한가: 예.
+
+### 단계 H: 메일 처리 그래프와 동일 결과 시험 (FR-520~523, SC-509·510)
+- 하는 일: 시험 먼저. 같은 메일 네 상황(정상·누락·수정·중복)과 모델 실패·첨부 읽기 실패를 **기존 직선 흐름과 새 그래프에 모두 넣어 결과를 비교**하는 동등성 시험을 쓴다. 그다음 `mail_graph.py`를 만든다(각 노드는 기존 도메인 함수 호출). `upload`는 환경변수로 선택하고 기본값은 기존 흐름이다.
+- 건드리는 파일: `mail_graph.py`, `upload.py`, `composition.py`, `tests/test_mail_graph_equivalence.py`.
+- **끝 확인:** 동등성 시험과 기존 전체 시험 통과. 단계 기록에 단계 순서·소요가 있고 키 문자열 0건. 시험용 DB에서 업로드를 새 그래프로 한 번 실행해 결과가 같음을 기록.
+- 시연 가능한가: 예.
+
+### 단계 I: 평가와 관찰 (FR-530, SC-501·511)
+- 하는 일: 평가 질문 20개와 정답(가정)을 `fixtures/chat/`에 만들고(정답은 한솔 확인), 실행 스크립트가 결과표(값·근거 일치, 거부, 호출 수·토큰·시간)를 낸다. 가짜 분류기로 규칙 부분, 키가 있으면 실제 모델로 한 번.
+- 건드리는 파일: `fixtures/chat/eval_questions.json`, `scripts/run_chat_eval.py`.
+- **끝 확인:** 스크립트가 20개 결과표와 "가상 자료" 표시를 출력. 정확도 목표 수치는 이 결과를 보고 정한다.
+- 시연 가능한가: 예.
+
+### 단계 J: 문서 상태 맞추기
+- PRD 14장 D17과 변경 이력(`prd.md`와 `01-prd.md` 같게), `docs/spec.md`에 FR 연결과 Q 반영, IA 7장 용어, `GLOSSARY.md`("의도", "단계 기록"), `decisions.md`, `02-plan.md` 결정 기록, `plan.md` 조각 13 상태, `api-flow.md`, `Intent.md` 지난 작업. 확인한 것과 못 한 것(배포·실제 모델)을 그대로 적는다.
+- **끝 확인:** 문서 간 어긋남 점검(조각 표 두 파일, PRD 두 파일).
+
+### 결정 대기 (Spec 확인 필요가 걸린 단계)
+
+| Spec Q | 걸린 단계 | 정해지기 전의 진행 |
+|---|---|---|
+| Q-23 배포 의존성 | A | 배포 시험의 결과를 믿지 않고 동현과 먼저 확인 |
+| Q-20 크기·시간 | A | 로컬 측정까지만, 배포 값은 비워 둠 |
+| Q-25 호출 상한 | B, C | 가정(모델 호출 최대 2회)으로 만들고 측정 뒤 조정 |
+| Q-18 대화 턴 수·저장 | C, F | 최근 몇 턴을 요청에 싣는 방식, 서버 저장 없음 |
+| Q-16 합의 저장 담당 | D | 시험 안에서 `record_agreement`로 합의를 만들어 씀 |
+| Q-17 합의의 공유 범위 | D | 지금 DB 규칙(기록한 사용자만)을 따름 |
+| Q-15 질문 문장 | E, I | 가정한 예시 문장 |
+| Q-19 챗봇 패널 위치 | F | 서버 응답 모양만 정함, 화면은 조각 15 |
+| Q-24 초안 검토 실패 | G | 검토 문제를 표시해 올림 |
+| Q-21 그래프 이득 확인 | H | "결과 동일 + 단계 기록 존재"로만 확인 |
+| Q-26 평가 20개 정답 | I | 가정한 정답, 한솔이 확인 |
+| Q-14 PRD 반영 | J | 문서만 마지막에 맞춤 |
+| Q-22 협의 상태 | (단계 없음) | FR-514(질문 3)는 이 계획에서 만들지 않는다 |
+
+## 4. 테스트 전략
+
+| SC | 확인 수단 | 어디에 | 자동/수작업 |
+|---|---|---|---|
+| SC-501 | 평가 스크립트(질문 20개) | `scripts/run_chat_eval.py`, `fixtures/chat/` | 자동(정답 확인은 수작업) |
+| SC-502 | 시킴 문장 주입 시험(섞인 문장 포함), 호출 0건 확인 | `tests/test_chat_rules.py`, `test_chat_graph.py`, `test_chat_live.py` | 자동 |
+| SC-503 | 없는 품목·종류 질문 시험 | `tests/test_chat_graph.py` | 자동 |
+| SC-504 | 사용자 두 명 실제 DB 시험 | `tests/test_chat_live.py` | 자동(실제 DB, 기본 건너뜀) |
+| SC-505 | 모델 실패 주입 시험 | `tests/test_chat_graph.py`, `test_chat_entrypoint.py` | 자동 |
+| SC-506 | 합의 두 번 저장 시험 | `tests/test_chat_graph.py`, `test_chat_live.py` | 자동 |
+| SC-507 | 지시가 든 근거 메일 시험 | `fixtures/chat/hostile_mail.eml`, `tests/test_chat_graph.py` | 자동 |
+| SC-508 | 초안 그래프 시험, 승인 대기 1건·발송 0건 | `tests/test_draft_graph.py`, 실제 DB 1회 | 자동 |
+| SC-509 | 동등성 시험 + 기존 전체 시험 | `tests/test_mail_graph_equivalence.py`, `discover` | 자동 |
+| SC-510 | 단계 기록 시험(키 형식 문자열 0건) | `tests/test_graph_trace.py` | 자동 |
+| SC-511 | 평가 스크립트 출력 확인 | `scripts/run_chat_eval.py` | 자동 |
+| SC-512 | 배포 후 질문 호출 시간 기록 | Vercel 배포 | 수작업(동현과), **미측정** |
+| SC-513 | 전체 시험 | `uv run python -m unittest discover tests` | 자동 |
+
+- **실행 명령:** `uv run python -m unittest discover tests`(`uv`가 없으면 `.venv/Scripts/python.exe -m unittest discover tests`와 `PYTHONPATH=src:.`). 실제 DB 시험은 `RUN_LIVE_SUPABASE=1`을 붙인다.
+- **기준선:** 466개 통과, 14개 건너뜀(2026-10-28).
+- **먼저 실패해야 하는 시험:** `test_chat_rules`, `test_architecture`, `test_chat_graph`, `test_draft_review`, `test_draft_graph`, `test_mail_graph_equivalence`, `test_graph_trace`, `test_chat_entrypoint`는 각각 구현 전에 쓰고 실패를 확인한다.
+- **수작업으로만 볼 수 있는 것:** 배포 환경 시간(SC-512), 실제 모델 응답의 품질, 정답 질문 20개의 타당성(한솔 확인). 점검표는 `docs/qa/`에 둔다(`running-qa`).
+- **테스트 데이터:** 기존 `fixtures/`(상품·거래처·메일), 새 `fixtures/chat/`. 합의 데이터는 시험 안에서 만든다(조각 23 전). 가짜 분류기는 질문 문자열 → 분류 결과를 고정한 표로 만든다.
+
+## 5. 제약과 주의점
+
+| 단계 | 쓸 것 |
+|---|---|
+| Always | 시험 먼저·전체 시험 통과 확인, 용어집 용어 사용, 문서 먼저 갱신, 커밋 전 `git diff --staged`로 키 확인, 도메인에 프레임워크를 가져오지 않기 |
+| Ask first | **설치 도구**(`uv` 설치 등)와 세 라이브러리 설치 실행, `requirements.txt`·`pyproject.toml` 변경, `test_architecture.py`(층 규칙 시험) 추가, 공개 계약(`/api/chat` JSON 키·오류 코드) 변경, 마이그레이션(이번엔 없음), 팀 DB에서의 실제 시험, 배포 |
+| Never | 키·토큰을 파일·로그·화면·응답·단계 기록에 남기기, 챗봇 경로에 등록·발송·수정·합의 저장 호출 넣기, 숫자를 모델이 쓴 문장으로 내보내기, 실제 회사 자료를 외부 모델에 보내기, 다른 일반 사용자 데이터 조회 |
+
+- **키와 접속 정보:** `LLM_API_KEY`와 모델 이름은 서버 환경변수에만 둔다(`.env`는 저장소에 올리지 않음). 한솔이 직접 넣고 저는 값을 묻거나 쓰지 않는다. 키가 오기 전에는 가짜 분류기만 쓴다.
+- **속도·용량·비용:** 모델 호출은 질문당 최대 2회(분류 1회 + 필요 시 해석 보조, 가정, Q-25)로 시작하고 측정해 기록한다. 번들 크기와 시간은 단계 A에서 처음 잰다. 호출 비용은 측정 안 함.
+- **지금 돌아가는 기능을 깨지 않는 방법:** 메일 처리는 단계 H의 동등성 시험으로 같은 결과를 확인하고, 기본값은 기존 직선 흐름이다. 새 그래프는 환경변수로 켠다. 매 단계 끝에서 전체 시험이 기준선 이상이어야 한다. `domain/`의 기존 함수는 시그니처를 바꾸지 않는다.
+- **롤백:** 단계마다 커밋이 분리되어 되돌릴 수 있고, 메일 그래프는 환경변수를 끄면 기존 흐름으로 돌아간다. 마이그레이션이 없어서 DB 롤백은 없다. 라이브러리를 빼야 하면 `pyproject.toml`·`uv.lock`·`requirements.txt`를 되돌린다.
+- **원칙 점검(complexity tracking):** 의도 세 개짜리 조회에 그래프 프레임워크를 쓰는 것은 직선 함수보다 단순하지 않다. **더 단순한 대안은 직선 함수 + 분류 한 번**이다. 그래도 그래프를 쓰는 이유는 한솔의 목표(실제 에이전트 오케스트레이션을 구현해 보이는 것)와 단계 기록·분기·평가를 구조로 갖기 위해서다. 그 대가는 새 의존성 3개, 배포 크기·시간 위험, 추상이 한 겹 더 생기는 것이다. 이 판단은 `decisions.md`에 한솔의 결정으로 적는다.
+- **일정:** 한솔 3일차 조각 11·13·22 중 챗봇 몫이 이 문서의 단계 A~F(핵심)이고 G·H·I는 여유가 있을 때다. 자르는 순서는 PRD 11장(챗봇 초안 → 질문 3 → 분석 카드 → 질문 2)을 따른다. 지금 며칠째이고 남은 시간이 얼마인지는 정하지 않았다.
