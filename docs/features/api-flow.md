@@ -73,6 +73,19 @@
 | 같은 요청을 다시 보내면 | 주문은 한 건이다(등록 키는 요청마다 하나). 같은 주문이 `200`으로 돌아온다 |
 | 거부 | 승인되지 않은 요청 `409`, 상품이 없거나 단위·수량을 환산할 수 없으면 `422`(상태는 승인에 그대로), 거래처 누락 등으로 등록이 실패하면 `422`(상태는 처리 중에 두고 사유가 요청 기록에 남음 → 고쳐서 같은 요청으로 다시 등록), 없는 요청이거나 **남의 요청** `404`, 형식 오류 `400`(숫자는 문자열로 보내야 함) |
 
+## 3-3. `POST /api/agreement_save` — 합의 사실 저장(S-03, 조각 23 서버 쪽)
+
+| 항목 | 내용 |
+|---|---|
+| 누가 | 일반만(관리자·경영은 `403`). **AI·챗봇은 이 길을 쓰지 않는다.** 호출한 사람의 토큰으로 DB 함수 `record_agreement`를 불러 DB가 역할을 한 번 더 확인한다 |
+| 요청 | JSON `{ "customer_id", "product_id": null 가능, "kind": "unit_price \| quantity \| delivery_date \| other", "value_number": "문자열 또는 null", "value_date": "YYYY-MM-DD 또는 null", "unit", "currency", "summary": "한 줄 설명(필수, 300자 이하)", "effective_from": "YYYY-MM-DD", "source_mail_id", "request_id": null 가능, "evidence": { "source", "location" } }` |
+| 규칙 | 단가·수량·납기는 값(숫자 또는 날짜)이 있어야 한다(기타는 설명만). 숫자는 문자열이고 0은 허용, 음수는 거부. **근거 메일은 본인 접수 건의 메일이어야 한다**(사용자 토큰으로 읽어 보이지 않으면 `404`). `request_id`를 보내면 그 메일의 접수 건이어야 한다(아니면 `422`) |
+| 응답 `200` | `{ "agreement": { "id", "customer_id", "product_id", "kind", "value_number", "value_date", "unit", "currency", "summary", "state": "current", "source_mail_id", "request_id", "effective_from", "created_at" } }` |
+| 같은 거래처·품목·종류를 다시 저장하면 | 이전 줄은 지우지 않고 `대체됨`으로 남고 유효한 줄은 하나뿐이다(DB가 처리). 값은 고치거나 지울 수 없다(서버 키로도) |
+| 거부 | 일반이 아님 `403`, 본인 메일이 아님 `404`, 값·형식 오류 `400`, 거래처·상품 없음·값 조건 위반 `422` |
+
+DB 쪽 메모(동현 확인 요청): `record_agreement`는 `source_mail_id`가 호출한 사람의 접수 건 메일인지 확인하지 않고(`request_id`만 `owns_request`로 확인), 값 조건 위반을 `agreement_has_value` 같은 원래 Postgres 오류로 돌려준다(메시지 앞부분 코드 없음). 서버 함수가 앞에서 메일 소유를 확인하고 SQLSTATE로 오류를 바꿔 주지만, DB에서도 막으려면 함수에 확인을 더하는 것이 좋다.
+
 ## 4. 이번에 하지 않은 것 (뒤 조각)
 
 - 메일 발송(발송 도구는 Gmail 조각 19), 챗봇(조각 13), 환율을 읽어 외화 주문을 환산(없으면 `fx_missing` 문제로 "확인 필요")
