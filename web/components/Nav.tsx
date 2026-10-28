@@ -2,8 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Icon, type IconName } from "./Icon";
 
-type Item = { path: string; label: string };
+type Item = { path: string; label: string; badge?: number };
+
+const ICONS: Record<string, IconName> = {
+  "/inbox": "inbox",
+  "/approvals": "send",
+  "/orders": "box",
+  "/analysis": "chart",
+  "/settings": "settings",
+  "/admin": "shield",
+};
 
 export function Nav({ items }: { items: Item[] }) {
   const pathname = usePathname();
@@ -13,7 +23,13 @@ export function Nav({ items }: { items: Item[] }) {
         const current = pathname === item.path || pathname.startsWith(`${item.path}/`);
         return (
           <Link key={item.path} href={item.path} aria-current={current ? "page" : undefined}>
+            <Icon name={ICONS[item.path] ?? "inbox"} />
             {item.label}
+            {item.badge !== undefined && item.badge > 0 && (
+              <span className="badge-count" aria-label={`대기 ${item.badge}건`}>
+                {item.badge}
+              </span>
+            )}
           </Link>
         );
       })}

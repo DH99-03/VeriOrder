@@ -8,8 +8,13 @@ export default async function Page() {
   await requireAccess("/orders");
   return (
     <section>
-      <h1>주문</h1>
-      <p className="muted">내가 접수한 메일로 등록된 주문입니다. 값이 바뀌면 이전 값은 지우지 않고 &ldquo;대체됨&rdquo;으로 남습니다. (시험 자료)</p>
+      <div className="actions" style={{ justifyContent: "space-between" }}>
+        <h1>주문</h1>
+        <a href="/orders/export" className="button-quiet" download>
+          ⤓ 엑셀·CSV 내보내기
+        </a>
+      </div>
+      <p className="muted">내가 접수한 메일로 등록된 주문이에요. 값이 바뀌면 이전 값은 지우지 않고 &ldquo;대체됨&rdquo;으로 남아요. (시험 자료)</p>
       <OrderList orders={getOrders()} />
     </section>
   );

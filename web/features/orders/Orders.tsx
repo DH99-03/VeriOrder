@@ -36,8 +36,23 @@ type RequestLink = { requestId: string; exists: boolean; history: HistoryEvent[]
 // 버전마다 값, 만든 접수 건, 앞 버전과 달라진 곳을 보인다. 이전 버전은 지우지 않고 "대체됨"으로 남는다(FR-014).
 export function OrderDetail({ order, requests }: { order: Order; requests: RequestLink[] }) {
   const versions = [...order.versions].sort((a, b) => b.version - a.version);
+  const [latest, previous] = versions;
+  const latestChanges = previous ? diffVersions(previous.items, latest.items) : [];
+  const source = requests.find((r) => r.requestId === latest.fromRequestId);
   return (
     <div>
+      <section className="panel pinned" aria-label="근거 메일과 변경 이력 요약">
+        <strong>근거 메일 + 변경 이력 요약</strong>
+        <p>
+          {source?.exists ? <Link href={`/inbox/${encodeURIComponent(latest.fromRequestId)}`}>근거 메일(접수 건) 보기 ↗</Link> : `근거 접수 건 ${latest.fromRequestId} (시험 자료에 없음)`}
+          {" · "}
+          {latestChanges.length > 0
+            ? latestChanges.map((c) => `${c.productName} ${FIELD_LABEL[c.field]} ${c.before ?? "없음"} → ${c.after ?? "없음"}`).join(", ")
+            : "변경 이력 없음 (버전 1)"}
+          {" · "}
+          {formatReceivedAt(latest.createdAt)}
+        </p>
+      </section>
       <section aria-labelledby="versions-title">
         <h2 id="versions-title">버전</h2>
         {versions.map((version) => {

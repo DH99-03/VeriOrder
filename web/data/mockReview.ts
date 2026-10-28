@@ -87,7 +87,49 @@ type Store = { __review?: Record<string, ReviewDetail>; __events?: Record<string
 // shortcut: 서버 메모리 저장소다. 요청 기록은 추가만 하고(수정·삭제 함수가 없다) DB 연결 때 요청 기록 표로 바꾼다.
 const store = globalThis as unknown as Store;
 
-export const getReview = (itemId: string): ReviewDetail | null => (store.__review ??= seed())[itemId] ?? null;
+// 시안의 위험 건(단가 편차), 거래처 미식별, 추천 단위 예시를 더한다.
+function fullSeed(): Record<string, ReviewDetail> {
+  const base = seed();
+  const sender = (address: string): Chunk => ({ kind: "header", location: "From", text: address });
+  base["sample-2"].lines[0].unitSuggestion = { unit: "kg", basis: "최근 3건 기준 이 거래처는 항상 kg으로 주문했어요" };
+  base["sample-11"] = {
+    itemId: "sample-11",
+    customerName: "가상식당",
+    header: { poNumber: none, shipTo: none, desiredDate: none },
+    chunks: [
+      sender("가상식당 구매팀 <purchase@sample-restaurant.example>"),
+      { ...body(1), text: "안녕하세요. 내일 오전까지 양파 10 부탁드립니다." },
+      { ...body(2), text: "주소는 지난번과 같습니다." },
+    ],
+    lines: [{ ...line(f("양파", 1), f("10", 1), none, none, { level: "unknown", message: "단위가 없어 검증하지 못했습니다. 단위를 자동으로 채우지 않았습니다." }), unitSuggestion: { unit: "kg", basis: "최근 3건 기준 이 거래처는 항상 kg으로 주문했어요" } }],
+    verdict: { kind: "new" },
+    unknowns: ["이번 주문도 같은 단위인지", ...UNKNOWNS],
+  };
+  base["sample-8"] = {
+    itemId: "sample-8",
+    customerName: "가상식당",
+    header: { poNumber: none, shipTo: none, desiredDate: none },
+    chunks: [sender("가상식당 구매팀 <purchase@sample-restaurant.example>"), { ...body(1), text: "감자 50kg 주문합니다." }, { ...body(2), text: "단가는 1,416원/kg으로 부탁드립니다." }],
+    lines: [
+      line(f("감자", 1), f("50", 1), f("kg", 1), f("1,416", 2), { level: "warn", message: "단가 1,416원은 계약 단가 1,200원보다 18% 높아요(허용 범위 ±10%). 코드가 계산했습니다.", deviationPct: 18 }),
+    ],
+    verdict: { kind: "new" },
+    unknowns: ["단가가 오른 이유", ...UNKNOWNS],
+  };
+  base["sample-9"] = {
+    itemId: "sample-9",
+    customerName: null,
+    senderAddress: "buy@unknown.example",
+    header: { poNumber: none, shipTo: none, desiredDate: none },
+    chunks: [sender("buy@unknown.example"), { ...body(1), text: "감자 30kg 보내 주세요." }],
+    lines: [line(f("감자", 1), f("30", 1), f("kg", 1), none, { level: "unknown", message: "거래처를 식별하지 못해 단가를 검증하지 못했습니다." })],
+    verdict: { kind: "new" },
+    unknowns: ["보낸 사람이 실제 거래처인지(사칭 검증은 하지 않음)", ...UNKNOWNS],
+  };
+  return base;
+}
+
+export const getReview = (itemId: string): ReviewDetail | null => (store.__review ??= fullSeed())[itemId] ?? null;
 
 export function getHistory(itemId: string): HistoryEvent[] {
   store.__events ??= {};
@@ -104,11 +146,12 @@ const addEvent = (itemId: string, event: Omit<HistoryEvent, "at">) =>
 export type DecisionResult = "approved" | "rejected" | "closed";
 
 // 승인: 신청 → 승인(일반) → 처리 중(시스템) → 완료(시스템, 주문 번호). 주문 등록은 흉내만 낸다.
-export function approve(itemId: string, edits: ReviewDetail["lines"]): DecisionResult {
+export function approve(itemId: string, edits: ReviewDetail["lines"], customer?: string): { result: DecisionResult; orderNo: string | null } {
   const item = getInboxItems().find((i) => i.id === itemId);
   const detail = getReview(itemId);
-  if (!item || !detail || item.status !== "requested") return "closed";
+  if (!item || !detail || item.status !== "requested") return { result: "closed", orderNo: null };
   detail.lines = edits;
+  if (customer && detail.customerName === null) detail.customerName = customer; // 담당자가 고른 거래처(거래처 미식별 건)
   addEvent(itemId, { from: "requested", to: "approved", actor: "일반(담당자)", note: "원문을 확인하고 등록을 승인함" });
   addEvent(itemId, { from: "approved", to: "processing", actor: "시스템", note: "주문 등록 시작" });
   const orderNo =
@@ -117,7 +160,7 @@ export function approve(itemId: string, edits: ReviewDetail["lines"]): DecisionR
       : createOrder(itemId, detail.customerName ?? "", detail.header.poNumber.value, edits);
   addEvent(itemId, { from: "processing", to: "done", actor: "시스템", note: `주문 번호 ${orderNo} (시험 자료, 실제 등록 아님)` });
   setInboxStatus(itemId, "done");
-  return "approved";
+  return { result: "approved", orderNo };
 }
 
 export function reject(itemId: string, reason: string): DecisionResult {

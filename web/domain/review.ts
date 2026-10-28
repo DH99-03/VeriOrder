@@ -16,8 +16,10 @@ export const FIELD_LABEL: Record<LineField, string> = {
 // 단가는 원문에 없어도 계약 단가로 검증하므로 필수가 아니다. 품명·수량·단위가 비면 등록할 수 없다(EC-3).
 const REQUIRED: readonly LineField[] = ["productName", "quantity", "unit"];
 
-export type LineCheck = { level: "ok" | "warn" | "unknown"; message: string };
-export type ReviewLine = Record<LineField, Field> & { check: LineCheck };
+export type LineCheck = { level: "ok" | "warn" | "unknown"; message: string; deviationPct?: number };
+// 추천 단위는 거래처 이력이 근거일 때만 있다. 미리 선택하지 않고 제안으로만 보인다(spec SC-003).
+export type UnitSuggestion = { unit: string; basis: string };
+export type ReviewLine = Record<LineField, Field> & { check: LineCheck; unitSuggestion?: UnitSuggestion };
 export type BeforeLine = Record<LineField, string | null>;
 
 export type Verdict =
@@ -28,6 +30,7 @@ export type Verdict =
 export type ReviewDetail = {
   itemId: string;
   customerName: string | null;
+  senderAddress?: string; // 거래처를 식별하지 못했을 때 보이는 발신 주소
   header: { poNumber: Field; shipTo: Field; desiredDate: Field };
   chunks: Chunk[];
   lines: ReviewLine[];
@@ -58,9 +61,25 @@ export function issuesOf(detail: ReviewDetail): Issue[] {
 }
 
 // 승인할 수 없는 이유. 비어 있어야 승인할 수 있다(spec 3-5: 필수 값 채움, 거래처 확정).
-export function approvalBlockers(detail: ReviewDetail, edits: Edits = {}): string[] {
+// shortcut: 거래처 선택 목록은 회사 설정의 거래처 대신 가상 거래처 3곳(fixtures/catalog)을 고정으로 쓴다.
+export const KNOWN_CUSTOMERS = ["가상식당", "가상급식센터", "가상수입식품"] as const;
+
+// 아직 비어 있거나 불확실한 값의 수. 담당자가 채우면 줄어든다("누락·불확실 N곳").
+export function remainingIssues(detail: ReviewDetail, edits: Edits = {}): number {
+  let count = 0;
+  detail.lines.forEach((line, i) => {
+    for (const field of REQUIRED) {
+      const typed = edits[editKey(i, field)];
+      const empty = valueOf(detail, i, field, edits) === "";
+      if (empty || (line[field].ambiguous && typed === undefined)) count += 1;
+    }
+  });
+  return count;
+}
+
+export function approvalBlockers(detail: ReviewDetail, edits: Edits = {}, customer: string | null = detail.customerName): string[] {
   const blockers: string[] = [];
-  if (detail.customerName === null) blockers.push("거래처를 아직 식별하지 못했습니다");
+  if (customer === null || customer === "") blockers.push("거래처를 선택해야 해요");
   if (detail.lines.length === 0) blockers.push("읽은 주문 줄이 없습니다");
   detail.lines.forEach((_, i) => {
     for (const field of REQUIRED) {
@@ -84,7 +103,13 @@ export function applyEdits(detail: ReviewDetail, edits: Edits): ReviewLine[] {
   });
 }
 
-export type Change ={ productName: string; field: LineField; before: string | null; after: string };
+// 위험한 건: 단가 편차가 허용 범위를 벗어난 줄이 있으면 승인 전에 한 번 더 확인한다. 낯선 발신자(거래처 미식별)는 승인할 수 없다.
+export function riskMessage(detail: ReviewDetail): string | null {
+  const worst = detail.lines.map((l) => l.check.deviationPct ?? 0).sort((a, b) => b - a)[0] ?? 0;
+  return worst > 0 ? `단가가 ${Math.round(worst)}% 높아요` : null;
+}
+
+export type Change = { productName: string; field: LineField; before: string | null; after: string };
 
 // 새 메일에서 읽은 값이 있고 이전 값과 다른 칸만 변경으로 본다. 원문에 없는 칸은 "그대로"로 둔다(이전 값은 지우지 않는다, FR-014).
 export function diffLines(before: readonly BeforeLine[], after: readonly ReviewLine[]): Change[] {

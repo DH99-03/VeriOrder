@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { acceptUpload, parseEmlHeaders, sortInbox, summarize, type InboxItem } from "./inbox.ts";
+import { acceptUpload, filterInbox, parseEmlHeaders, rowIcon, sortInbox, summarize, type InboxItem } from "./inbox.ts";
 
 const base: InboxItem = {
   id: "1",
@@ -13,6 +13,9 @@ const base: InboxItem = {
   stage: "extracted",
   receivedAt: "2026-05-11T01:00:00.000Z",
   source: "upload",
+  line: { product: "양파", quantity: "10", unit: "kg", more: 0 },
+  judgement: null,
+  reason: null,
 };
 
 test("주의 필요한 건이 위, 그 안에서는 최신순이다", () => {
@@ -41,6 +44,24 @@ test("메일 머리글에서 Message-ID·보낸 사람·제목을 읽는다", ()
 test("보낸 사람이나 Message-ID가 없으면 받지 않는다", () => {
   assert.equal(parseEmlHeaders("Subject: x\n\nbody"), null);
   assert.equal(parseEmlHeaders("From: a@x.example\nSubject: x\n\nbody"), null);
+});
+
+test("요약 숫자 필터와 검색으로 건을 걸러 보인다", () => {
+  const need = { ...base, id: "n", stage: "needs_review" as const, customerName: "A마트", line: { product: "대파", quantity: "1", unit: null, more: 0 } };
+  const done = { ...base, id: "d", status: "done" as const };
+  const all = [base, need, done];
+  const now = new Date("2026-05-11T05:00:00.000Z");
+  assert.deepEqual(filterInbox(all, "need", "", now).map((i) => i.id), ["n"]);
+  assert.deepEqual(filterInbox(all, "done", "", now).map((i) => i.id), ["d"]);
+  assert.deepEqual(filterInbox(all, "all", "대파", now).map((i) => i.id), ["n"]);
+  assert.equal(filterInbox(all, "all", "가상식당", now).length, 3);
+});
+
+test("줄 아이콘은 상태에 맞게 붙는다", () => {
+  assert.equal(rowIcon({ ...base, stage: "needs_review" }), "⚠");
+  assert.equal(rowIcon({ ...base, status: "done" }), "✓");
+  assert.equal(rowIcon({ ...base, judgement: { kind: "revision", basis: "발주번호 일치", low: false } }), "✎");
+  assert.equal(rowIcon(base), "");
 });
 
 test("같은 Message-ID를 두 번 올려도 한 건만 접수된다", () => {

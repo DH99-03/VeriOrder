@@ -42,6 +42,19 @@ export function diffVersions(before: readonly OrderItemView[], after: readonly O
   return changes;
 }
 
+// 엑셀·CSV 내보내기(B-03): 현재 버전의 품목을 한 줄씩 내보낸다. 엑셀에서 한글이 깨지지 않게 앞에 BOM을 붙인다.
+const csvCell = (value: string | null) => `"${(value ?? "").replace(/"/g, '""')}"`;
+export function ordersToCsv(orders: readonly Order[]): string {
+  const header = ["주문 번호", "거래처", "발주번호", "현재 버전", "품목", "수량", "단위", "단가"];
+  const lines = orders.flatMap((order) => {
+    const current = currentVersion(order);
+    return (current?.items ?? []).map((item) =>
+      [order.orderNo, order.customerName, order.poNumber, String(current?.version), item.productName, item.quantity, item.unit, item.unitPrice].map(csvCell).join(","),
+    );
+  });
+  return `﻿${[header.map(csvCell).join(","), ...lines].join("\r\n")}\r\n`;
+}
+
 // 새 버전을 더한다. 이전 유효 버전은 지우지 않고 "대체됨"으로 바꾼다.
 export function addVersion(order: Order, items: OrderItemView[], meta: { createdAt: string; fromRequestId: string }): Order {
   const next = Math.max(0, ...order.versions.map((v) => v.version)) + 1;
