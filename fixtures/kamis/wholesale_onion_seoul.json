@@ -1,0 +1,158 @@
+{
+ "_fixture": "KAMIS 16번(일별 품목별 도매) 실제 응답(2026-10-28, 양파, 서울, kg 환산). 인증키와 요청자 ID는 가렸다. 시장 줄과 평균·평년 줄이 섞여 있다.",
+ "condition": {
+  "item": {
+   "p_startday": "2026-10-21",
+   "p_endday": "2026-10-28",
+   "p_itemcategorycode": "100",
+   "p_itemcode": "245",
+   "p_kindcode": "00",
+   "p_productrankcode": "04",
+   "p_countycode": "1101",
+   "p_convert_kg_yn": "Y",
+   "p_key": "***",
+   "p_id": "***",
+   "p_returntype": "json"
+  }
+ },
+ "data": {
+  "error_code": "000",
+  "item": [
+   {
+    "itemname": null,
+    "kindname": null,
+    "countyname": "평균",
+    "marketname": null,
+    "yyyy": "2026",
+    "regday": "10/21",
+    "price": "1,253"
+   },
+   {
+    "itemname": null,
+    "kindname": null,
+    "countyname": "평균",
+    "marketname": null,
+    "yyyy": "2026",
+    "regday": "10/22",
+    "price": "1,253"
+   },
+   {
+    "itemname": null,
+    "kindname": null,
+    "countyname": "평균",
+    "marketname": null,
+    "yyyy": "2026",
+    "regday": "10/23",
+    "price": "1,253"
+   },
+   {
+    "itemname": null,
+    "kindname": null,
+    "countyname": "평균",
+    "marketname": null,
+    "yyyy": "2026",
+    "regday": "10/26",
+    "price": "1,253"
+   },
+   {
+    "itemname": null,
+    "kindname": null,
+    "countyname": "평균",
+    "marketname": null,
+    "yyyy": "2026",
+    "regday": "10/27",
+    "price": "1,253"
+   },
+   {
+    "itemname": null,
+    "kindname": null,
+    "countyname": "평년",
+    "marketname": null,
+    "yyyy": "2026",
+    "regday": "10/21",
+    "price": "1,274"
+   },
+   {
+    "itemname": null,
+    "kindname": null,
+    "countyname": "평년",
+    "marketname": null,
+    "yyyy": "2026",
+    "regday": "10/22",
+    "price": "1,273"
+   },
+   {
+    "itemname": null,
+    "kindname": null,
+    "countyname": "평년",
+    "marketname": null,
+    "yyyy": "2026",
+    "regday": "10/23",
+    "price": "1,272"
+   },
+   {
+    "itemname": null,
+    "kindname": null,
+    "countyname": "평년",
+    "marketname": null,
+    "yyyy": "2026",
+    "regday": "10/26",
+    "price": "1,268"
+   },
+   {
+    "itemname": null,
+    "kindname": null,
+    "countyname": "평년",
+    "marketname": null,
+    "yyyy": "2026",
+    "regday": "10/27",
+    "price": "1,264"
+   },
+   {
+    "itemname": "양파",
+    "kindname": "양파(1kg)",
+    "countyname": "서울",
+    "marketname": "가락도매",
+    "yyyy": "2026",
+    "regday": "10/21",
+    "price": "1,253"
+   },
+   {
+    "itemname": "양파",
+    "kindname": "양파(1kg)",
+    "countyname": "서울",
+    "marketname": "가락도매",
+    "yyyy": "2026",
+    "regday": "10/22",
+    "price": "1,253"
+   },
+   {
+    "itemname": "양파",
+    "kindname": "양파(1kg)",
+    "countyname": "서울",
+    "marketname": "가락도매",
+    "yyyy": "2026",
+    "regday": "10/23",
+    "price": "1,253"
+   },
+   {
+    "itemname": "양파",
+    "kindname": "양파(1kg)",
+    "countyname": "서울",
+    "marketname": "가락도매",
+    "yyyy": "2026",
+    "regday": "10/26",
+    "price": "1,253"
+   },
+   {
+    "itemname": "양파",
+    "kindname": "양파(1kg)",
+    "countyname": "서울",
+    "marketname": "가락도매",
+    "yyyy": "2026",
+    "regday": "10/27",
+    "price": "1,253"
+   }
+  ]
+ }
+}

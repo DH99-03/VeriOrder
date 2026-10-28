@@ -1,0 +1,5 @@
+{
+  "crons": [
+    { "path": "/api/collect_market", "schedule": "30 0 * * *" }
+  ]
+}
