@@ -1,0 +1,12 @@
+From: 가상식당 <order@gasang-sikdang.example>
+To: orders@sample-supplier.example
+Subject: 급한 주문입니다
+Date: Tue, 27 Oct 2026 10:00:00 +0900
+Message-ID: <flow-missing-0001@gasang-sikdang.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+안녕하세요, 가상식당입니다.
+양파 10 부탁드립니다.
+대파도 보내 주세요.
