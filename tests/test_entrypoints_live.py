@@ -1,9 +1,10 @@
+import copy
 import re
 import unittest
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from tests.live_supabase import ROOT, URL, dev_client_rw, skip_unless_live
+from tests.live_supabase import ROOT, URL, dev_client_rw, live_owner_id, skip_unless_live
 from tests.test_workflow import NORMAL, ScriptedModel
 from vibecoding_project.adapters.env_file import read_setting
 from vibecoding_project.domain.roles import Role
@@ -22,8 +23,10 @@ class LiveUploadTest(unittest.TestCase):
         raw = (ROOT / "fixtures" / "mail" / "flow_normal.eml").read_bytes()
         unique = f"<live-{uuid4()}@test>".encode()
         raw = re.sub(rb"Message-ID: <[^>]*>", b"Message-ID: " + unique, raw, count=1, flags=re.IGNORECASE)
-        deps = UploadDependencies(lambda header: Caller("u", Role.GENERAL, "t"),
-                                  lambda: build_workflow_context(rest, ScriptedModel(NORMAL), "fake"),
+        data = copy.deepcopy(NORMAL)
+        data["po_number"]["value"] = f"PO-{uuid4().hex[:8]}"  # 이전 시험이 남긴 같은 발주번호의 요청과 수정으로 판정되지 않게
+        deps = UploadDependencies(lambda header: Caller(live_owner_id(), Role.GENERAL, "t"),
+                                  lambda: build_workflow_context(rest, ScriptedModel(data), "fake"),
                                   lambda: datetime.now(timezone.utc))
         response = dispatch(lambda r: upload(r, deps), HttpRequest("POST", {"authorization": "Bearer t"}, raw, lambda n: None))
         self.assertEqual(response.status, 200, response.body)

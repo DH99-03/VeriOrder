@@ -48,7 +48,7 @@ class GmailTaggedRepository:
 
 
 def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, new_id: Callable[[], str] = lambda: str(uuid4()),
-               parse: Callable[[bytes], ParsedMail] = parse_eml, limit: int = 25) -> PollResult:
+               parse: Callable[[bytes], ParsedMail] = parse_eml, limit: int = 25, owner_id: str) -> PollResult:
     """받은편지함의 최근 메일 중 아직 접수하지 않은 것을 접수한다. 새 메일 감지 기준을 따로 저장하지 않는다.
 
     같은 Message-ID는 다시 접수하지 않으므로(receive_mail) 중간에 끊겼다가 다시 불러도 같은 결과로 수렴한다.
@@ -66,7 +66,8 @@ def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, n
             duplicates += 1
             continue
         try:
-            result = receive_mail(source.fetch_raw(ref.gmail_id), tagged, now=now, new_id=new_id, parse=parse)  # type: ignore[arg-type]
+            result = receive_mail(source.fetch_raw(ref.gmail_id), tagged, now=now, new_id=new_id, parse=parse,  # type: ignore[arg-type]
+                                 owner_id=owner_id)
         except (GmailError, MailParseError) as error:
             failed += 1
             if len(problems) < MAX_PROBLEMS:
@@ -90,4 +91,8 @@ def run_poll(setting: Setting, *, source: GmailSource | None = None, repo: Reque
         source = source or GmailSource(GmailCredentials.from_setting(setting))
     except GmailError as error:
         return PollResult("failed", now or datetime.now(timezone.utc), message=str(error))
-    return poll_inbox(source, repo, now=now or datetime.now(timezone.utc))
+    owner_id = setting("GMAIL_OWNER_PROFILE_ID")
+    if not owner_id:  # 접수 건은 담당자의 것이라 누구 접수함에 넣을지 알아야 한다(Gmail을 연결한 사람의 profiles.id)
+        return PollResult("failed", now or datetime.now(timezone.utc),
+                          message="수신 담당자 설정이 없습니다. 환경변수 GMAIL_OWNER_PROFILE_ID에 Gmail을 연결한 담당자의 회원 id를 넣어 주세요.")
+    return poll_inbox(source, repo, now=now or datetime.now(timezone.utc), owner_id=owner_id)

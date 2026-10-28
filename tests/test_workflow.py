@@ -29,6 +29,7 @@ CATALOG = load_catalog(ROOT / "catalog" / "products.json", ROOT / "catalog" / "c
 SETTINGS = CompanySettings(tolerance_pct=D("10"))
 NOW = datetime(2026, 10, 27, 9, 30, tzinfo=timezone.utc)
 GENERAL = Actor("u-general", Role.GENERAL)
+OWNER = "u-owner"
 
 
 def field(value="", source="", ambiguous=False):
@@ -93,7 +94,7 @@ class World:
     def handle(self, name, data=None, error=None, at=NOW):
         model = ScriptedModel(data, error)
         raw = (ROOT / "mail" / name).read_bytes()
-        return handle_incoming_mail(self.context(model), raw, now=at), model
+        return handle_incoming_mail(self.context(model), raw, now=at, owner_id=OWNER), model
 
 
 class FourSituationsTest(unittest.TestCase):
@@ -173,7 +174,7 @@ class ReviewFlagsTest(unittest.TestCase):
         w = World()
         ctx = replace(w.context(ScriptedModel(NORMAL)), settings=CompanySettings(tolerance_pct=None))
         raw = (ROOT / "mail" / "flow_normal.eml").read_bytes()
-        result = handle_incoming_mail(ctx, raw, now=NOW)
+        result = handle_incoming_mail(ctx, raw, now=NOW, owner_id=OWNER)
         self.assertEqual(result.request.ai_stage, AiStage.NEEDS_REVIEW)
         self.assertTrue(all(IssueCode.TOLERANCE_UNSET in {i.code for i in c.issues} for c in result.checks))
 
@@ -197,7 +198,7 @@ class DuplicateIntakeTest(unittest.TestCase):
     def test_a_request_that_was_received_but_never_processed_is_picked_up(self):
         w = World()
         raw = (ROOT / "mail" / "flow_normal.eml").read_bytes()
-        stuck = receive_mail(raw, w.requests, now=NOW, new_id=lambda: "req-0", parse=parse_eml).request
+        stuck = receive_mail(raw, w.requests, now=NOW, new_id=lambda: "req-0", parse=parse_eml, owner_id=OWNER).request
         result, model = w.handle("flow_normal.eml", NORMAL)
         self.assertEqual(result.request.request_id, stuck.request_id)
         self.assertEqual(model.calls, 1)
@@ -208,7 +209,7 @@ class EdgeCasesTest(unittest.TestCase):
     def test_unknown_sender_is_marked_and_the_flow_goes_on(self):
         w = World()
         raw = (ROOT / "mail" / "order_normal.eml").read_bytes()  # 카탈로그에 없는 발신 주소
-        result = handle_incoming_mail(w.context(ScriptedModel(NORMAL)), raw, now=NOW)
+        result = handle_incoming_mail(w.context(ScriptedModel(NORMAL)), raw, now=NOW, owner_id=OWNER)
         self.assertEqual((result.customer.status, result.customer.customer), ("none", None))
         self.assertIsNotNone(result.normalized)
         self.assertEqual(result.request.ai_stage, AiStage.NEEDS_REVIEW)  # 담당자가 거래처를 골라야 한다
@@ -216,7 +217,7 @@ class EdgeCasesTest(unittest.TestCase):
     def test_unknown_sender_gets_the_generic_greeting_in_questions(self):
         w = World()
         raw = (ROOT / "mail" / "order_missing.eml").read_bytes()
-        result = handle_incoming_mail(w.context(ScriptedModel(MISSING)), raw, now=NOW)
+        result = handle_incoming_mail(w.context(ScriptedModel(MISSING)), raw, now=NOW, owner_id=OWNER)
         self.assertTrue(result.draft.body.startswith("안녕하세요, 담당자님."))
 
     def test_model_failure_leaves_a_reviewable_request_without_questions(self):

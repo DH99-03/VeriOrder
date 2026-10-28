@@ -43,6 +43,7 @@ class LiveFlowTest(unittest.TestCase):
         cls.rest = dev_client_rw()
         cls.general_id, cls.general = ensure_login("live-test-general@example.com", "general")
         cls.admin_id, cls.admin = ensure_login("live-test-admin@example.com", "admin")
+        cls.other_id, cls.other = ensure_login("live-test-general2@example.com", "general")
 
     def upload_new_request(self) -> str:
         raw = (ROOT / "fixtures" / "mail" / "flow_normal.eml").read_bytes()
@@ -97,6 +98,25 @@ class LiveFlowTest(unittest.TestCase):
             as_admin.save_transition(current, result.request, result.entry)
         self.assertEqual(caught.exception.reason, "forbidden")
         self.assertEqual(service.get(request_id).status, RequestStatus.APPLIED)
+
+    def test_another_general_user_cannot_see_decide_register_or_upload_the_same_mail(self):
+        request_id = self.upload_new_request()
+        decide_deps = decide_dependencies(setting)
+        self.assertEqual(call(decide, decide_deps, self.other, {"request_id": request_id, "action": "approve"}).status, 404)
+        self.assertEqual(call(register, register_dependencies(setting), self.other, {"request_id": request_id, "customer_id": "x", "header": {}, "lines": []}).status, 404)
+        # 코드 층을 우회해도 DB가 막는다: 소유자가 아닌 일반 사용자의 토큰
+        service = SupabaseRequestRepository(self.rest)
+        current = service.get(request_id)
+        result = transition(current, RequestStatus.APPROVED, actor=Actor(self.other_id, Role.GENERAL), at=NOW)
+        as_other = SupabaseRequestRepository(SupabaseRw(URL, setting("NEXT_PUBLIC_SUPABASE_ANON_KEY"), user_jwt=self.other))
+        with self.assertRaises(SupabaseError) as caught:
+            as_other.save_transition(current, result.request, result.entry)
+        self.assertEqual(caught.exception.reason, "forbidden")
+        self.assertEqual(service.get(request_id).status, RequestStatus.APPLIED)
+        self.assertEqual(service.get(request_id).owner_id, self.general_id)
+        # 소유자가 아닌 사용자의 토큰으로는 요청 줄도 읽히지 않는다(RLS)
+        as_other_rest = SupabaseRw(URL, setting("NEXT_PUBLIC_SUPABASE_ANON_KEY"), user_jwt=self.other)
+        self.assertEqual(as_other_rest.select("requests", id=f"eq.{request_id}"), [])
 
     def test_reject_with_reason_and_no_token_is_401(self):
         request_id = self.upload_new_request()

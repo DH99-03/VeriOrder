@@ -12,19 +12,20 @@ from vibecoding_project.domain.roles import Role
 
 T1 = datetime(2026, 5, 11, 10, 0, tzinfo=timezone.utc)
 RID, MID = "00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"
+OWNER = "00000000-0000-4000-8000-0000000000aa"
 RAW = "From: a@example.com\r\n\r\n안녕".encode("utf-8")
 S = RequestStatus
 
 
 def request(status=S.APPLIED, **changes) -> IntakeRequest:
     base = IntakeRequest(RID, "m1@example.com", "a@example.com", "주문", T1, status, AiStage.CLASSIFIED, RAW,
-                         None, T1, None, "본문", "upload")
+                         None, T1, None, "본문", "upload", OWNER)
     from dataclasses import replace
     return replace(base, **changes)
 
 
 def request_row(status="requested", extractions=(), order=None):
-    return {"id": RID, "status": status, "ai_stage": "classified", "created_at": "2026-05-11T10:00:00+00:00",
+    return {"id": RID, "owner_id": OWNER, "status": status, "ai_stage": "classified", "created_at": "2026-05-11T10:00:00+00:00",
             "mail_messages": {"id": MID, "message_id": "m1@example.com", "from_address": "a@example.com", "subject": "주문",
                               "in_reply_to": None, "body_text": "본문", "source": "upload", "raw_path": f"{MID}/original.eml",
                               "received_at": "2026-05-11T10:00:00+00:00"},
@@ -65,6 +66,19 @@ class AddTest(unittest.TestCase):
         self.assertEqual((payload["request_id"], payload["mail_id"], payload["status"], payload["ai_stage"], payload["source"]),
                          (RID, MID, "requested", "classified", "upload"))
         self.assertEqual((payload["raw_path"], payload["accepted_at"]), (f"{MID}/original.eml", "2026-05-11T10:00:00+00:00"))
+        self.assertEqual(payload["owner_id"], OWNER)
+
+    def test_a_request_without_an_owner_is_refused_before_anything_is_sent(self):
+        store, router = repo()
+        with self.assertRaises(ValueError) as caught:
+            store.add(request(owner_id=None), at=T1)
+        self.assertIn("담당자", str(caught.exception))
+        self.assertEqual((router.calls, router.storage_calls), ([], []))
+
+    def test_unknown_owner_maps_to_a_clear_error(self):
+        store, _ = repo(("/rpc/add_request", (409, {"code": "23503", "message": "invalid_reference: 접수하는 담당자를 찾을 수 없습니다."})))
+        with self.assertRaises(SupabaseError):
+            store.add(request(), at=T1)
 
     def test_duplicate_message_id_maps_to_the_domain_error(self):
         store, _ = repo(("/rpc/add_request", (400, {"code": "23505", "message": "duplicate_message: 이미"})))

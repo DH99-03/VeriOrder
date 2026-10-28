@@ -66,3 +66,13 @@ def ensure_login(email: str, role: str) -> tuple[str, str]:
     if status != 200:
         raise RuntimeError(f"시험 사용자 로그인에 실패했습니다(상태 {status}).")
     return user_id, session["access_token"]
+
+
+_OWNER: list[str] = []
+
+
+def live_owner_id() -> str:
+    """시험이 직접 넣는 요청의 담당자(owner_id). 시험용 일반 사용자 한 명을 한 번만 만든다."""
+    if not _OWNER:
+        _OWNER.append(ensure_login("live-test-general@example.com", "general")[0])
+    return _OWNER[0]

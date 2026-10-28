@@ -66,12 +66,12 @@ class WorkflowResult:
     attachments: tuple[AttachmentOutcome, ...]
 
 
-def handle_incoming_mail(ctx: WorkflowContext, raw_eml: bytes, *, now: datetime) -> WorkflowResult:
+def handle_incoming_mail(ctx: WorkflowContext, raw_eml: bytes, *, now: datetime, owner_id: str) -> WorkflowResult:
     """메일 한 통을 접수해 확인 화면에 보일 것까지 만든다.
 
     같은 Message-ID가 이미 처리되었으면 다시 처리하지 않는다. 접수만 되고 처리되지 않은 요청
     (분류됨에서 멈춤)은 이어서 처리한다. 판정이 신규일 때만 질문 초안을 대기함에 올린다."""
-    intake = receive_mail(raw_eml, ctx.requests, now=now, new_id=ctx.new_request_id, parse=ctx.parse)
+    intake = receive_mail(raw_eml, ctx.requests, now=now, new_id=ctx.new_request_id, parse=ctx.parse, owner_id=owner_id)
     request = intake.request
     if intake.duplicate and request.ai_stage is not AiStage.CLASSIFIED:
         return WorkflowResult(request, True, intake.notice, None, None, (), (), None, None, ())

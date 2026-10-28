@@ -37,7 +37,7 @@ def register(request: HttpRequest, deps: RegisterDependencies) -> HttpResponse:
     header, lines = _header(body.get("header")), _lines(body.get("lines"))
     ctx = deps.context()
     try:
-        ctx.requests.get(request_id)
+        _own(ctx.requests.get(request_id), caller)
         items = items_from_confirmed(lines, {p.id: p for p in ctx.catalog.products}, ctx.settings, header.currency, ctx.fx)
         outcome = process_approved(
             ctx.requests, ctx.orders, request_id, customer_id=customer_id, header=header, items=items,
@@ -52,6 +52,12 @@ def register(request: HttpRequest, deps: RegisterDependencies) -> HttpResponse:
     if not outcome.ok:  # 상태는 '처리 중'에 두고 사유를 요청 기록에 남겼다. 고친 뒤 같은 요청으로 다시 등록할 수 있다
         raise HttpError(422, outcome.error)
     return HttpResponse(200, {"order": order_to_screen_dict(outcome.order), "request": request_to_dict(ctx.requests.get(request_id))})
+
+
+def _own(found, caller: Caller) -> None:
+    """서버 키로 읽으므로(DB의 RLS를 건너뜀) 소유자를 직접 확인한다. 남의 요청은 있는지도 알리지 않는다."""
+    if found.owner_id != caller.user_id:
+        raise KeyError(found.request_id)
 
 
 def _header(raw) -> OrderHeader:

@@ -65,3 +65,4 @@ class IntakeRequest:
     in_reply_to: str | None = None  # 수정 메일 판정에 쓰는 회신 헤더(ERD mail_messages.in_reply_to)
     body_text: str = ""
     source: str = "upload"  # "upload"(.eml 업로드) | "gmail"
+    owner_id: str | None = None  # 접수한 담당자(profiles.id). 개별 접수함이라 본인 건만 보고 처리한다. 접수할 때는 반드시 넣는다

@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import uuid4
 
-from tests.live_supabase import dev_client_rw, skip_unless_live
+from tests.live_supabase import dev_client_rw, live_owner_id, skip_unless_live
 from vibecoding_project.adapters.supabase_catalog import load_catalog_from_db
 from vibecoding_project.adapters.supabase_order_repository import SupabaseOrderRepository, next_order_number
 from vibecoding_project.adapters.supabase_request_repository import SupabaseRequestRepository
@@ -26,11 +26,12 @@ class LiveRequestsTest(unittest.TestCase):
     def setUp(self):
         self.rest = dev_client_rw()
         self.repo = SupabaseRequestRepository(self.rest)
+        self.owner = live_owner_id()
         self.raw = f"Message-ID: <x>\r\nSubject: 시험\r\n\r\n안녕 {uuid4()}".encode("utf-8")
 
     def new_request(self) -> IntakeRequest:
         request = IntakeRequest(str(uuid4()), f"live-{uuid4()}@test", "Live@Example.com", "시험 주문", NOW, S.APPLIED,
-                                AiStage.CLASSIFIED, self.raw, None, NOW, None, "본문", "upload")
+                                AiStage.CLASSIFIED, self.raw, None, NOW, None, "본문", "upload", self.owner)
         self.repo.add(request, at=NOW)
         return request
 

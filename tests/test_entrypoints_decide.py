@@ -4,9 +4,10 @@ from datetime import datetime, timezone
 from itertools import count
 
 from tests.test_entrypoints import UID, request
-from tests.test_workflow import NORMAL, World
+from tests.test_workflow import NORMAL, ROOT, ScriptedModel, World
 from vibecoding_project.domain.request import RequestStatus
 from vibecoding_project.domain.roles import Role
+from vibecoding_project.domain.workflow import handle_incoming_mail
 from vibecoding_project.entrypoints.auth import AuthError, Caller
 from vibecoding_project.entrypoints.decide import DecideDependencies, decide
 from vibecoding_project.entrypoints.http import dispatch
@@ -29,9 +30,10 @@ def authenticate_as(role):
 
 
 class Setup:
-    def __init__(self, role=Role.GENERAL):
+    def __init__(self, role=Role.GENERAL, owner=UID):
         self.world = World()
-        self.world.handle("flow_normal.eml", NORMAL)  # 접수 → req-1, 신청
+        raw = (ROOT / "mail" / "flow_normal.eml").read_bytes()
+        handle_incoming_mail(self.world.context(ScriptedModel(NORMAL)), raw, now=NOW, owner_id=owner)  # 접수 → req-1, 신청
         self.role, self.numbers = role, count(1)
         self.decide_deps = DecideDependencies(authenticate_as(role), self.world.requests, lambda caller: self.world.requests, lambda: NOW)
         self.register_deps = RegisterDependencies(
@@ -95,6 +97,24 @@ class DecideTest(unittest.TestCase):
         s2 = Setup()
         s2.decide("reject", "사유")
         self.assertEqual(s2.decide("approve").status, 409)
+
+
+class OtherOwnerTest(unittest.TestCase):
+    """서버 키로 읽으므로 코드가 소유자를 직접 확인한다. 남의 요청은 없는 것처럼 404다."""
+
+    def test_another_owners_request_cannot_be_decided_or_registered(self):
+        s = Setup(owner="u-someone-else")
+        self.assertEqual(s.decide("approve").status, 404)
+        self.assertEqual(s.status(), S.APPLIED)
+        self.world_approve(s)
+        self.assertEqual(s.register().status, 404)
+        self.assertEqual((s.status(), s.world.orders.all()), (S.APPROVED, []))
+
+    @staticmethod
+    def world_approve(s):  # 남의 요청이 승인된 상태를 직접 만든다(소유자 본인이 승인했다고 가정)
+        from vibecoding_project.domain.request_flow import change_status
+        from vibecoding_project.domain.roles import Actor
+        change_status(s.world.requests, "req-1", S.APPROVED, actor=Actor("u-someone-else", Role.GENERAL), at=NOW)
 
 
 class RegisterTest(unittest.TestCase):
