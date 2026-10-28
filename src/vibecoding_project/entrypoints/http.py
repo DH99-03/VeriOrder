@@ -48,17 +48,22 @@ def dispatch(handle: Callable[[HttpRequest], HttpResponse], request: HttpRequest
         return HttpResponse(500, {"error": "서버에서 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."})
 
 
-def serve_request(handler: BaseHTTPRequestHandler, handle: Callable[[HttpRequest], HttpResponse], setting: Setting) -> None:
-    """api/*.py의 `class handler(BaseHTTPRequestHandler)`가 부르는 공용 처리. 입출력만 하고 판단은 handle이 한다.
-
-    Vercel은 소스에서 `class handler(BaseHTTPRequestHandler)`를 글자 그대로 찾아 함수로 만들고, `handler = make_handler(...)`처럼
-    대입한 것은 조용히 건너뛴다(운영에서 404). 그래서 클래스는 각 파일에 직접 쓰고 이 함수만 공유한다(tests/test_api_functions.py가 확인)."""
-    length = int(handler.headers.get("Content-Length") or 0)
-    headers = {name.lower(): value for name, value in handler.headers.items()}
-    response = dispatch(handle, HttpRequest(handler.command, headers, handler.rfile.read(length), setting))
-    data = json.dumps(response.body, ensure_ascii=False).encode("utf-8")
-    handler.send_response(response.status)
+def write_json(handler: BaseHTTPRequestHandler, status: int, body: dict) -> None:
+    data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+    handler.send_response(status)
     handler.send_header("Content-Type", "application/json; charset=utf-8")
     handler.send_header("Content-Length", str(len(data)))
     handler.end_headers()
     handler.wfile.write(data)
+
+
+def serve_request(handler: BaseHTTPRequestHandler, handle: Callable[[HttpRequest], HttpResponse], setting: Setting) -> None:
+    """routes/<이름>.py의 serve가 부르는 공용 처리. 입출력만 하고 판단은 handle이 한다.
+
+    Vercel은 소스에서 `class handler(BaseHTTPRequestHandler)`를 글자 그대로 찾아 함수로 만들고, `handler = make_handler(...)`처럼
+    대입한 것은 조용히 건너뛴다(운영에서 404). 그래서 클래스는 api/index.py와 api/collect_market.py에 직접 쓰고
+    나머지 기능은 routes/<이름>.py의 serve로 모은다(tests/test_api_functions.py가 확인)."""
+    length = int(handler.headers.get("Content-Length") or 0)
+    headers = {name.lower(): value for name, value in handler.headers.items()}
+    response = dispatch(handle, HttpRequest(handler.command, headers, handler.rfile.read(length), setting))
+    write_json(handler, response.status, response.body)
