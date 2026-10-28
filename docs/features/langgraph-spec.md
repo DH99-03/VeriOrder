@@ -182,7 +182,7 @@
 
 | ID | 질문 | 지금의 가정 | 영향 | 정할 사람 | 결과를 반영할 곳 |
 |---|---|---|---|---|---|
-| Q-23 | **[배포 확인]** `requirements.txt`가 `pyproject.toml`과 어긋나 있다(anthropic·openpyxl·pypdf 없음, scikit-learn 계열만 있음). Vercel이 어느 파일로 설치하는지 확인하지 못했다 | 배포 때 `pyproject.toml`로 설치된다고 보지만 **확인 안 함**. 어긋나 있으면 업로드(`mail_upload`)·챗봇이 배포에서 import 오류 | SC-512, NFR-504, 서버 함수 전부 | 동현(배포) | `requirements.txt`, README, 플랜 단계 A |
+| Q-23 | **[배포 확인]** `requirements.txt`가 `pyproject.toml`과 어긋나 있었다. **PR #84로 `uv.lock`에서 다시 만들어 맞췄다(머지됨).** Vercel이 어느 파일을 우선하는지는 공식 문서에 없어 확인하지 못했다 | 두 파일이 맞으므로 어느 쪽이든 같은 의존성이 설치된다고 보지만 **배포로 확인 안 함**. 안 맞으면 업로드(`mail_upload`)·챗봇이 배포에서 import 오류 | SC-512, NFR-504, 서버 함수 전부 | 동현(배포) | `requirements.txt`, README, 플랜 단계 A |
 | Q-14 | PRD에 이 결정을 어떻게 적나(CLAUDE.md 4장). PRD에 AI 프레임워크 선택·단계 기록·평가가 없다 | PRD 14장에 D17을 더하고 spec에 이 FR을 연결 | FR-521, 530 | 한솔 | PRD 14장 D17, `docs/spec.md` |
 | Q-15 | 질문 1·2·3의 실제 문장 | 이 문서의 예시(가정). 평가 20개도 가정에서 만듦 | US-1~3, SC-501 | 한솔(실제 사람 인터뷰) | 이 문서, `fixtures/` |
 | Q-16 | 합의 저장(조각 23) 담당·시점 | 정해지기 전에는 시험 데이터로 합의를 넣어 시험 | US-1~3 시연 | 한솔 | `plan.md` 23 |
