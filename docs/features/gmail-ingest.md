@@ -13,7 +13,7 @@ Gmail 받은편지함의 새 메일을 서버가 읽어 `.eml` 업로드와 같�
 ## 3. 데이터 모양과 규칙
 - 연결 정보: `GmailCredentials(client_id, client_secret, refresh_token)`. 환경변수 `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`에서 읽는다(`gmail_token.json` 안의 값). 나중에 DB(`mail_connection_secrets`)로 바꿀 때는 `GmailCredentials.from_setting`만 바꾸면 된다.
 - 결과: `PollResult(status, checked_at, received, duplicates, failed, message, problems)`. `status`는 `read`(새 접수 건 있음), `empty`(새 메일 없음, 0이 아니라 안내 문장), `failed`(Gmail을 읽지 못함, 접수 0건).
-- **새 메일 감지 기준을 저장하지 않는다.** 받은편지함의 최근 2일 25통의 Message-ID를 읽고, 이미 접수한 것은 건너뛴다(`find_by_message_id`). 같은 Message-ID는 `receive_mail`이 다시 접수하지 않으므로 중간에 끊겼다가 다시 불러도 같은 결과로 수렴한다.
+- **새 메일 감지 기준을 저장하지 않는다.** 라벨 `VeriOrder`가 붙은 최근 2일 25통의 Message-ID를 읽고(수신 작업 `gmail_poll_all`의 검색어, 라벨 없이 받은편지함 전체를 읽던 처음 설계는 개인 메일이 들어오는 사고로 바뀌었다), 이미 접수한 것은 건너뛴다(`find_by_message_id`). 같은 Message-ID는 `receive_mail`이 다시 접수하지 않으므로 중간에 끊겼다가 다시 불러도 같은 결과로 수렴한다.
 - 한 통을 읽지 못해도(`MailParseError`, Gmail 오류) 나머지는 계속한다. 이유는 `problems`에 앞의 5개만 남긴다.
 - 접수할 때 출처를 `gmail`로 바꿔 저장한다(`GmailTaggedRepository`). 한솔의 `receive_mail`과 `IntakeRequest`는 고치지 않았다.
 - 오류 문구에는 키, 토큰, 주소를 넣지 않는다. 읽기 권한(`gmail.readonly`)만 쓴다.
