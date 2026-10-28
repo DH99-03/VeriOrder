@@ -20,7 +20,7 @@
   word-break: break-word;
   font: inherit;
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--grid);
   border-radius: 8px;
   padding: 0.5rem 0.75rem;
   margin: 0.5rem 0;

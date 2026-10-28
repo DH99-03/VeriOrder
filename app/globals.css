@@ -70,11 +70,11 @@ a { color: var(--color-brand); }
 .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.6rem 1rem; }
 .topbar-search { position: relative; flex: 1 1 12rem; max-width: 28rem; }
 .topbar-search .icon { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--muted); }
-.topbar-search input { width: 100%; min-height: var(--touch-min); padding: 0 0.75rem 0 2.4rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; }
+.topbar-search input { width: 100%; min-height: var(--touch-min); padding: 0 0.75rem 0 2.4rem; border: 1px solid var(--input-border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; }
 .topbar-end { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-left: auto; }
-.icon-button { display: inline-flex; align-items: center; justify-content: center; width: var(--touch-min); height: var(--touch-min); border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); }
+.icon-button { display: inline-flex; align-items: center; justify-content: center; width: var(--touch-min); height: var(--touch-min); border: 1px solid var(--grid); border-radius: 999px; background: var(--surface); color: var(--muted); }
 .avatar { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--color-brand-weak); color: var(--color-brand-deep); font-weight: 500; font-size: 0.85rem; }
-.user-chip { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.15rem 0.75rem 0.15rem 0.2rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 0.85rem; }
+.user-chip { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.15rem 0.75rem 0.15rem 0.2rem; border: 1px solid var(--grid); border-radius: 999px; background: var(--surface); font-size: 0.85rem; }
 .content { padding: 0.5rem 1rem 6rem; max-width: 76rem; width: 100%; }
 
 /* 페이지 머리: 제목 + 알약 탭 + 오른쪽 행동 */
