@@ -1,0 +1,52 @@
+from decimal import Decimal, InvalidOperation
+
+from vibecoding_project.adapters.catalog_json import CatalogFormatError
+from vibecoding_project.adapters.supabase_rest import SupabaseRest
+from vibecoding_project.domain.catalog import Catalog, CompanySettings, Customer, Product
+
+# 거래처 별칭 표는 ERD에 없다(거래처는 발신 주소로만 식별한다, FR-006). 그래서 aliases는 비어 있다.
+
+
+def load_catalog_from_db(rest: SupabaseRest) -> Catalog:
+    products = rest.select("products", select="*,product_aliases(alias),product_units(unit,factor)", order="id.asc")
+    customers = rest.select("customers", select="*,customer_senders(address)", order="id.asc")
+    return Catalog(tuple(_product(row) for row in products), tuple(_customer(row) for row in customers))
+
+
+def load_settings_from_db(rest: SupabaseRest) -> CompanySettings:
+    rows = rest.select("company_settings", id="eq.1")
+    if not rows:
+        raise _error("회사 설정", "company_settings에 id=1 행이 없습니다")
+    return CompanySettings(tolerance_pct=_decimal(rows[0].get("tolerance_pct"), "허용 오차"))
+
+
+def _product(row: dict) -> Product:
+    where = f"상품 {row['id']}"
+    price = _decimal(row.get("contract_price"), f"{where}의 contract_price")
+    if price is None or price <= 0:
+        raise _error(where, "contract_price가 비어 있거나 0 이하입니다")
+    units = {u["unit"]: _decimal(u["factor"], f"{where}의 단위 {u['unit']}") for u in row.get("product_units", [])}
+    if units.get(row["base_unit"]) != Decimal(1):
+        raise _error(where, f"base_unit '{row['base_unit']}'이 product_units에 없거나 배수가 1이 아닙니다")
+    return Product(id=row["id"], name=row["name"], aliases=tuple(a["alias"] for a in row.get("product_aliases", [])),
+                   base_unit=row["base_unit"], units=units, contract_price=price, category=row.get("category") or "")
+
+
+def _customer(row: dict) -> Customer:
+    return Customer(id=row["id"], name=row["name"], aliases=(),
+                    sender_addresses=tuple(s["address"] for s in row.get("customer_senders", [])),
+                    currency=row["currency"], delivery_address=row.get("delivery_address") or "",
+                    order_format=row.get("order_format") or "")
+
+
+def _decimal(value, where: str) -> Decimal | None:
+    if value is None:
+        return None
+    try:
+        return Decimal(str(value))
+    except InvalidOperation as error:
+        raise _error(where, f"숫자가 아닙니다({value!r})") from error
+
+
+def _error(where: str, cause: str) -> CatalogFormatError:
+    return CatalogFormatError(f"DB의 {where}을(를) 읽지 못했습니다. 원인: {cause}. 해결: supabase/seed/*.sql을 적용했는지, 화면의 회사 설정에서 값을 채웠는지 확인해 주세요.")
