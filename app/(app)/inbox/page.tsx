@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { Icon } from "@/web/components/Icon";
 import { Notice } from "@/web/components/Notice";
 import { Toast } from "@/web/components/Toast";
 import { getCustomerInfo } from "@/web/data/mockCustomers";
@@ -80,17 +81,18 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
       )}
       {found.length === 0 ? (
         <div className="empty">
+          <Icon name="inbox" />
           <strong>{filter === "all" && !query ? "아직 접수된 주문이 없어요" : "조건에 맞는 접수 건이 없어요"}</strong>
           <p>메일함을 연결하거나 .eml 파일을 올리면 AI가 읽어 줘요.</p>
           <div className="actions">
-            <Link href="/settings" className="button">메일함 연결하기</Link>
-            <span className="button-quiet" aria-disabled="true">샘플 체험(준비 중)</span>
+            <Link href="/settings" className="button">Gmail 연결하기</Link>
+            <Link href="#upload" className="button-quiet">.eml 올리기</Link>
           </div>
         </div>
       ) : (
         <>
           <p className="muted small">품목·수량·단위는 AI가 읽은 값이라 확인 전이에요(추출값, 미확인). 카드를 누르면 원문이 그 자리에서 펼쳐져요.</p>
-          <InboxCards rows={rows} />
+          <InboxCards rows={rows} defaultOpenId={text(sp.open)} />
           <nav className="pager" aria-label="쪽 이동">
             <span className="muted">
               {first}–{first + rows.length - 1} / 전체 {found.length}건

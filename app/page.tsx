@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
-import { firstScreen } from "@/web/domain/access";
+import { landingFor } from "@/web/domain/access";
+import { isMobileClient } from "@/web/infra/device";
 import { getRole } from "@/web/data/devSession";
 
 export default async function Home() {
   const role = await getRole();
-  redirect(role ? firstScreen(role) : "/login");
+  redirect(role ? landingFor(role, await isMobileClient()) : "/login");
 }

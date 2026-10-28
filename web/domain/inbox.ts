@@ -51,6 +51,10 @@ export function sortInboxBy(items: readonly InboxItem[], option: SortOption): In
   return [...items].sort((a, b) => sign * a.receivedAt.localeCompare(b.receivedAt));
 }
 
+// 홈의 "최근 접수": 조건(전체·확인 필요·신청 등)에 맞는 건을 최신순으로 몇 건만 보인다.
+export const recentItems = (items: readonly InboxItem[], filter: InboxFilter, now: Date, limit = 5): InboxItem[] =>
+  sortInboxBy(filterInbox(items, filter, "", now), "newest").slice(0, limit);
+
 // 쪽 이동: 범위를 벗어난 쪽 번호는 가까운 쪽으로 맞춘다.
 export function pageOf<T>(items: readonly T[], page: number, size: number) {
   const pages = Math.max(1, Math.ceil(items.length / size));

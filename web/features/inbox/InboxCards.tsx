@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DelayedForm } from "../../components/DelayedForm";
 import { Icon } from "../../components/Icon";
 import { AI_STAGE_LABEL, REQUEST_STATUS_LABEL } from "../../domain/requestLabels";
@@ -93,9 +93,13 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 // 접수 건 한 장: 왼쪽 상태 블록, 가운데 거래처와 연락 정보, 오른쪽 읽은 값(라벨은 작은 회색 글씨 위, 값은 아래).
 // 카드 어디를 눌러도 원문이 그 자리에서 펼쳐진다. 값은 AI가 읽은 것이라 확인 전이다.
-export function InboxCards({ rows }: { rows: RowView[] }) {
-  const [openId, setOpenId] = useState<string | null>(null);
+export function InboxCards({ rows, defaultOpenId }: { rows: RowView[]; defaultOpenId?: string }) {
+  const [openId, setOpenId] = useState<string | null>(rows.some((r) => r.id === defaultOpenId) ? (defaultOpenId ?? null) : null);
   const toggle = (id: string) => setOpenId((cur) => (cur === id ? null : id));
+  // ?open=<id>로 열린 채 시작한 행(앱 화면 시연)이 화면 가운데 오게 한 번 스크롤한다.
+  useEffect(() => {
+    if (defaultOpenId) document.getElementById(`row-${defaultOpenId}`)?.scrollIntoView({ block: "center" });
+  }, [defaultOpenId]);
   return (
     <ul className="ic-list" aria-label="접수 건">
       {rows.map((row) => {
@@ -105,6 +109,7 @@ export function InboxCards({ rows }: { rows: RowView[] }) {
         return (
           <li
             key={row.id}
+            id={`row-${row.id}`}
             data-row
             tabIndex={0}
             className={row.need ? "ic ic-need" : "ic"}
@@ -172,6 +177,14 @@ export function InboxCards({ rows }: { rows: RowView[] }) {
               <Link href={`/inbox/${encodeURIComponent(row.id)}`} className="ic-open">
                 확인 화면 열기 <Icon name="arrow" />
               </Link>
+            </div>
+
+            <div className="ic-phone-right">
+              <strong>{row.product ? `${row.product} ${row.quantity} ${row.unit ?? "단위 비어 있음"}` : "추출 전"}</strong>
+              <span className={row.need ? "app-status app-status-need" : "app-status"}>
+                <Icon name={row.need ? "alert" : STATUS_ICON[row.status]} />
+                {row.need && row.reason ? row.reason : REQUEST_STATUS_LABEL[row.status]}
+              </span>
             </div>
 
             {open && (

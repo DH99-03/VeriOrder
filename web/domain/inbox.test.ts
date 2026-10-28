@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { acceptUpload, filterInbox, pageOf, parseEmlHeaders, rowIcon, sortInbox, sortInboxBy, summarize, type InboxItem } from "./inbox.ts";
+import { acceptUpload, filterInbox, pageOf, parseEmlHeaders, recentItems, rowIcon, sortInbox, sortInboxBy, summarize, type InboxItem } from "./inbox.ts";
 
 const base: InboxItem = {
   id: "1",
@@ -100,4 +100,14 @@ test("쪽 이동: 범위 밖 쪽 번호는 맞춘다", () => {
   assert.equal(pageOf(items, 99, 15).items.length, 1);
   assert.equal(pageOf(items, Number.NaN, 15).page, 1);
   assert.deepEqual(pageOf([], 1, 15), { items: [], page: 1, pages: 1 });
+});
+
+test("홈의 최근 접수는 조건에 맞는 건을 최신순으로 limit건만 준다", () => {
+  const now = new Date("2026-10-28T05:00:00.000Z");
+  const mk = (id: string, hour: number, over: Partial<InboxItem> = {}) => ({ ...base, id, receivedAt: `2026-10-28T0${hour}:00:00.000Z`, ...over });
+  const items = [mk("a", 1), mk("b", 3, { stage: "needs_review" as const }), mk("c", 2), mk("d", 4, { status: "done" as const })];
+  assert.deepEqual(recentItems(items, "all", now, 3).map((i) => i.id), ["d", "b", "c"]);
+  assert.deepEqual(recentItems(items, "need", now).map((i) => i.id), ["b"]);
+  assert.deepEqual(recentItems(items, "requested", now).map((i) => i.id), ["b", "c", "a"]);
+  assert.deepEqual(recentItems([], "all", now), []);
 });

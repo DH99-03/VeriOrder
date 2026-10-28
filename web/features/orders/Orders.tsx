@@ -77,6 +77,14 @@ export function OrderList({ orders, customers, selectedId, query }: { orders: Or
                 상세 보기 <Icon name="arrow" />
               </Link>
             </div>
+
+            <div className="ic-phone-right">
+              <strong>{first ? `${first.productName}${more > 0 ? ` 외 ${more}건` : ""} ${first.quantity}${first.unit}` : "-"}</strong>
+              <span className="app-status">
+                <Icon name={revised ? "refresh" : "box"} />
+                버전 {current?.version}
+              </span>
+            </div>
           </li>
         );
       })}

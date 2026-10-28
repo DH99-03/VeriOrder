@@ -88,6 +88,14 @@ function MailCard({ mail, customer, selected }: { mail: OutboundMail; customer: 
         </Link>
       </div>
 
+      <div className="ic-phone-right">
+        <strong>{OUTBOUND_LABEL[mail.status]}</strong>
+        <span className={pending ? "app-status app-status-need" : "app-status"}>
+          <Icon name={BLOCK_ICON[mail.status]} />
+          {CREATED_BY_LABEL[mail.createdBy]}
+        </span>
+      </div>
+
       {pending && (
         <div className="ic-expand">
           <pre className="mail-body">{mail.body}</pre>
