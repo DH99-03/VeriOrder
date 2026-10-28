@@ -22,9 +22,9 @@ export function Nav({ items }: { items: Item[] }) {
       {items.map((item) => {
         const current = pathname === item.path || pathname.startsWith(`${item.path}/`);
         return (
-          <Link key={item.path} href={item.path} aria-current={current ? "page" : undefined}>
+          <Link key={item.path} href={item.path} title={item.label} aria-current={current ? "page" : undefined}>
             <Icon name={ICONS[item.path] ?? "inbox"} />
-            {item.label}
+            <span className="nav-label">{item.label}</span>
             {item.badge !== undefined && item.badge > 0 && (
               <span className="badge-count" aria-label={`대기 ${item.badge}건`}>
                 {item.badge}

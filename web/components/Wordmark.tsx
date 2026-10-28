@@ -4,7 +4,8 @@ import Link from "next/link";
 export function Wordmark({ href }: { href: string }) {
   return (
     <Link href={href} className="wordmark" aria-label="VeriOrder 첫 화면">
-      <span className="veri">Veri</span>Order
+      <span className="veri">V<span className="wm-rest">eri</span></span>
+      <span className="wm-rest">Order</span>
     </Link>
   );
 }
