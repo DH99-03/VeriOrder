@@ -35,35 +35,65 @@ export function OutboxList({ mails }: { mails: OutboundMail[] }) {
       {done.length > 0 && (
         <>
           <h2>처리 끝난 메일</h2>
-          <MailItems mails={done} label="처리 끝난 메일" />
+          <MailItems mails={done} label="처리 끝난 메일" folded />
         </>
       )}
     </>
   );
 }
 
-function MailItems({ mails, label }: { mails: OutboundMail[]; label: string }) {
+function MailHead({ mail }: { mail: OutboundMail }) {
+  return (
+    <>
+      <div className="outbox-head">
+        <strong>{mail.subject}</strong>
+        <span className={mail.status === "pending" ? "chip chip-status" : "chip"}>{OUTBOUND_LABEL[mail.status]}</span>
+        <span className="chip">{CREATED_BY_LABEL[mail.createdBy]}</span>
+      </div>
+      <p className="muted">
+        받는 사람 {mail.toAddress} · 만든 시각 {formatReceivedAt(mail.createdAt)}
+      </p>
+    </>
+  );
+}
+
+function MailBody({ mail }: { mail: OutboundMail }) {
+  return (
+    <>
+      <Link href={`/inbox/${encodeURIComponent(mail.requestId)}`} className="touch-link">
+        관련 접수 건 보기
+      </Link>
+      <pre className="mail-body">{mail.body}</pre>
+      {mail.status === "pending" && <Decision id={mail.id} />}
+      {mail.status === "sent" && <p className="muted">발송됨 (시험 자료, 실제 메일은 나가지 않았습니다)</p>}
+      {mail.status === "rejected" && <p className="muted">반려 사유: {mail.rejectReason}</p>}
+    </>
+  );
+}
+
+// 처리가 끝난 메일은 제목 줄만 보이고, 누르면 본문이 펼쳐진다(공간을 덜 차지하게).
+function MailItems({ mails, label, folded = false }: { mails: OutboundMail[]; label: string; folded?: boolean }) {
   return (
     <ul className="outbox" aria-label={label}>
-      {mails.map((mail) => (
-        <li key={mail.id} className="panel">
-          <div className="outbox-head">
-            <strong>{mail.subject}</strong>
-            <span className={mail.status === "pending" ? "chip chip-status" : "chip"}>{OUTBOUND_LABEL[mail.status]}</span>
-            <span className="chip">{CREATED_BY_LABEL[mail.createdBy]}</span>
-          </div>
-          <p className="muted">
-            받는 사람 {mail.toAddress} · 만든 시각 {formatReceivedAt(mail.createdAt)}
-          </p>
-          <Link href={`/inbox/${encodeURIComponent(mail.requestId)}`} className="touch-link">
-            관련 접수 건 보기
-          </Link>
-          <pre className="mail-body">{mail.body}</pre>
-          {mail.status === "pending" && <Decision id={mail.id} />}
-          {mail.status === "sent" && <p className="muted">발송됨 (시험 자료, 실제 메일은 나가지 않았습니다)</p>}
-          {mail.status === "rejected" && <p className="muted">반려 사유: {mail.rejectReason}</p>}
-        </li>
-      ))}
+      {mails.map((mail) =>
+        folded ? (
+          <li key={mail.id} className="panel">
+            <details className="mail-fold">
+              <summary>
+                <div>
+                  <MailHead mail={mail} />
+                </div>
+              </summary>
+              <MailBody mail={mail} />
+            </details>
+          </li>
+        ) : (
+          <li key={mail.id} className="panel">
+            <MailHead mail={mail} />
+            <MailBody mail={mail} />
+          </li>
+        ),
+      )}
     </ul>
   );
 }

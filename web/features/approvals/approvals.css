@@ -52,3 +52,28 @@
     align-items: start;
   }
 }
+
+.mail-fold > summary {
+  display: flex;
+  gap: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.mail-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mail-fold > summary::before {
+  content: "▸ ";
+  color: var(--color-brand);
+}
+
+.mail-fold[open] > summary::before {
+  content: "▾ ";
+}
+
+.mail-fold > summary p,
+.mail-fold > summary .outbox-head {
+  margin-bottom: 0;
+}
