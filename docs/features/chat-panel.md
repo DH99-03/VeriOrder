@@ -19,19 +19,18 @@
 
 - `web/features/chat/chat.ts`: 응답 모양, 질문 검사(500자), 근거 링크 주소, 대화 기록(최근 40개), 오류 문구. 순수 함수.
 - `web/features/chat/actions.ts`: 서버 동작. 토큰은 쿠키 `sb-access-token`에서 서버가 읽어 `/api/chat`에 실어 보낸다(브라우저 코드에 내려가지 않는다).
-- `web/features/chat/ChatDrawer.tsx`, `chat.css`: 패널. 지현님 화면의 색 토큰(`--primary` 등)을 쓰고 없으면 같은 값의 기본색이다.
-- `app/chat-demo/page.tsx`: **임시 확인 페이지.** 상단 막대에서 `ChatDrawer`를 부르게 되면 이 폴더를 지운다. 지현의 `web/components/ChatPanel.tsx`는 PR #99와 충돌하지 않게 이 PR에서는 건드리지 않았다.
+- `web/features/chat/ChatDrawer.tsx`, `chat.css`: 패널. 지현님 화면의 색 토큰(`--primary` 등)을 쓰고 없으면 같은 값의 기본색이다. 열리면 `body.chat-open`을 붙여 넓은 화면(768px 이상)에서 본문을 밀어 패널이 가리지 않게 한다. `app/globals.css`의 `body.chat-open .content { margin-right }`는 `.content`가 `width: 100%`라 본문을 줄이지 못해, `chat.css`에서 패널이 열렸을 때만 `width: auto`로 덮어쓴다(지현 파일은 고치지 않음).
+- `app/(app)/layout.tsx`(지현 파일): 상단 막대의 `ChatPanel` 자리를 `ChatDrawer`로 바꿨다(2026-10-28). 임시 확인 페이지 `app/chat-demo/`와 옛 `web/components/ChatPanel.tsx`(입력 칸이 막힌 껍데기)는 지웠다.
 - `tsconfig.json`: `allowImportingTsExtensions` 한 줄. 지현님 브랜치에 같은 줄이 있다.
 
-## 지현 화면(PR #99)이 머지된 뒤 한솔이 할 일
+## 지현 화면에 끼운 뒤 남은 일
 
-1. 최신 main을 받아 `app/(app)/layout.tsx`의 `ChatPanel` import를 `@/web/features/chat/ChatDrawer`의 `ChatDrawer`로 바꾼다.
-2. `app/chat-demo/`와 옛 `web/components/ChatPanel.tsx`를 지운다.
-3. 로그인이 `sb-access-token` 쿠키(Supabase 접근 토큰)를 세우게 하거나 `actions.ts`의 쿠키 이름을 로그인에 맞춘다(로그인은 지현 담당이므로 쿠키 이름을 지현과 정한다).
-4. layout.tsx는 지현의 파일이므로 고치기 전에 지현에게 알린다.
+1. 로그인(지현 담당)이 `sb-access-token` 쿠키(Supabase 접근 토큰, httpOnly)를 세우게 하거나 `actions.ts`의 쿠키 이름을 로그인에 맞춘다. 지금은 개발용 쿠키(`dev-role`)라 패널에서 질문하면 "다시 로그인한 뒤 질문해 주세요"가 나오는 것이 정상이다.
+2. 접수 건 화면(S-03)에서 챗봇을 열 때 `request_id`를 보내 초안 요청이 되게 한다(`api-flow.md` 5-1). 지금 `ChatDrawer`는 보내지 않는다.
 
 ## 아직 확인하지 못한 것
 
+- 지현 화면 위에서의 확인은 개발용 로그인(일반)과 가짜 응답으로 한 번만 했다(버튼이 상단 막대에 보임, 질문과 답·근거 링크, 본문이 밀림, 375px에서 가로 스크롤 없음). 실제 응답으로는 다시 보지 않았다.
 - 진짜 Google 로그인으로 들어온 사용자의 토큰(지금은 개발 DB 시험 사용자의 토큰을 로컬 서버가 대신 끼워 확인).
 - Vercel 배포 환경(같은 도메인의 `/api/chat` 호출, 첫 호출 시간).
 - 되묻기, 거부, 초안 요청 응답의 화면 표시는 코드와 규칙 시험만 했고 화면에서 직접 보지 않았다(초안 요청은 접수 건 id를 보내는 화면 연결이 아직 없다. `api-flow.md` 5-1).

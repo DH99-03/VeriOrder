@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { ChatPanel } from "@/web/components/ChatPanel";
 import { GlobalKeys } from "@/web/components/GlobalKeys";
 import { Icon } from "@/web/components/Icon";
 import { Nav } from "@/web/components/Nav";
 import { PageSearch } from "@/web/components/PageSearch";
 import { SidebarToggle } from "@/web/components/SidebarToggle";
 import { Wordmark } from "@/web/components/Wordmark";
+import { ChatDrawer } from "@/web/features/chat/ChatDrawer";
 import { getInboxItems } from "@/web/data/mockInbox";
 import { getOutbox } from "@/web/data/mockPanels";
 import { getRole } from "@/web/data/devSession";
@@ -45,7 +45,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <header className="topbar">
           <PageSearch />
           <div className="topbar-end">
-            {isGeneral && <ChatPanel />}
+            {isGeneral && <ChatDrawer />}
             <span className="icon-button" role="img" aria-label="알림은 준비 중이에요">
               <Icon name="bell" />
             </span>
