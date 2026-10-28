@@ -119,5 +119,23 @@ class MainTest(unittest.TestCase):
         self.assertIn("LLM_API_KEY", text)
 
 
+    def test_the_questions_option_runs_another_question_file(self):
+        import tempfile
+
+        raw = json.loads(EVAL_FILE.read_text(encoding="utf-8"))
+        raw["questions"] = raw["questions"][:3]
+        with tempfile.TemporaryDirectory() as folder:
+            other = Path(folder) / "other.json"
+            other.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+            code, text = self.run_main(["--questions", str(other)])
+        self.assertEqual(code, 0)
+        self.assertIn("3개 중 3개", text)
+
+    def test_a_missing_question_file_stops_with_a_clear_message(self):
+        code, text = self.run_main(["--questions", "없는파일.json"])
+        self.assertEqual(code, 2)
+        self.assertIn("없는파일.json", text)
+
+
 if __name__ == "__main__":
     unittest.main()

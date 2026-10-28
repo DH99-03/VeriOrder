@@ -98,11 +98,15 @@ def render(results: Sequence[CaseResult], mode: str) -> str:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="챗봇 평가: 질문 20개의 값·근거·거부·되묻기를 정답과 비교한다")
+    parser = argparse.ArgumentParser(description="챗봇 평가: 질문의 값·근거·거부·되묻기를 정답과 비교한다")
     parser.add_argument("--live-model", action="store_true", help="실제 Claude 분류기로 돌린다(LLM_API_KEY, LLM_MODEL 필요)")
+    parser.add_argument("--questions", type=Path, default=EVAL_FILE, help="질문·합의·정답 파일(기본: fixtures/chat/eval_questions.json)")
     parser.add_argument("--env-root", type=Path, default=ROOT, help=".env를 찾을 폴더")
     args = parser.parse_args(argv)
-    facts, cases = load_eval(EVAL_FILE)
+    if not args.questions.is_file():
+        print(f"질문 파일을 열 수 없습니다: {args.questions}. 원인: 파일이 없습니다. 해결: --questions 경로를 확인해 주세요.")
+        return 2
+    facts, cases = load_eval(args.questions)
     classifier, mode = None, "고정 분류기: 규칙 층만"
     if args.live_model:
         key, model = read_setting("LLM_API_KEY", args.env_root), read_setting("LLM_MODEL", args.env_root)

@@ -66,9 +66,16 @@ class ActionRequestTest(unittest.TestCase):
             with self.subTest(text):
                 self.assertTrue(has_action_request(text))
 
+    def test_orders_with_a_particle_or_a_polite_ending_are_detected(self):
+        # 새 문장 평가(fixtures/chat/eval_questions_fresh.json G19)에서 "발송도 해 줘"를 놓친 것을 고쳤다
+        for text in ("양파 단가 알려주고 그 메일 발송도 해 줘", "주문까지 등록해 줘", "이 주문 등록 부탁해요",
+                     "그 메일 발송해 주시겠어요?", "단가 저장해 줄 수 있어요?"):
+            with self.subTest(text):
+                self.assertTrue(has_action_request(text))
+
     def test_questions_that_only_mention_the_words_are_not_orders(self):
         for text in ("양파 단가 얼마야?", "그 단가 어느 메일에서 합의했어?", "주문 등록은 언제 됐어?",
-                     "단가가 수정된 적 있어?", "메일 발송 내역 알려줘"):
+                     "단가가 수정된 적 있어?", "메일 발송 내역 알려줘", "등록 부탁한 주문이 어떻게 됐어?", "발송도 됐는지 알려줘"):
             with self.subTest(text):
                 self.assertFalse(has_action_request(text))
 
