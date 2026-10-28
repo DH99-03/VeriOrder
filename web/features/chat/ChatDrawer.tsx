@@ -37,8 +37,12 @@ export function ChatDrawer() {
       openButtonRef.current?.focus();
     };
     window.addEventListener("keydown", close);
+    document.body.classList.add("chat-open"); // 넓은 화면에서 본문을 밀어 패널이 가리지 않게 한다(app/globals.css)
     inputRef.current?.focus();
-    return () => window.removeEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("keydown", close);
+      document.body.classList.remove("chat-open");
+    };
   }, [open]);
 
   useEffect(() => {
@@ -63,7 +67,7 @@ export function ChatDrawer() {
 
   return (
     <>
-      <button ref={openButtonRef} type="button" className="chat-open" aria-expanded={open} aria-controls="chat-panel" onClick={() => setOpen((v) => !v)}>
+      <button ref={openButtonRef} type="button" className="chat-toggle" aria-expanded={open} aria-controls="chat-panel" onClick={() => setOpen((v) => !v)}>
         질문하기
       </button>
       {open && (
