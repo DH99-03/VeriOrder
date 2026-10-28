@@ -1,0 +1,136 @@
+.outbox {
+  list-style: none;
+}
+
+.outbox-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.touch-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.mail-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: inherit;
+  background: var(--bg);
+  border: 1px solid var(--grid);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.decision-row {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.reject-mini {
+  margin-bottom: 0;
+}
+
+.reject-mini summary {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.reject-mini summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .decision-row {
+    grid-template-columns: 12rem 1fr;
+    align-items: start;
+  }
+}
+
+/* 처리 끝난 메일: 표처럼 열을 맞춘 한 줄. 열 제목 줄과 각 줄이 같은 칸 나눔을 쓴다 */
+.fold-table {
+  --fold-cols: 1.25rem 9.5rem 5rem 5.5rem minmax(0, 1fr) 15rem;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.fold-head {
+  display: none;
+  grid-template-columns: var(--fold-cols);
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--color-brand-weak);
+  color: var(--color-brand-deep);
+  font-size: 0.85rem;
+  font-weight: 500;
+  border-bottom: 1px solid var(--grid);
+}
+
+.fold-list > li + li {
+  border-top: 1px solid var(--color-line);
+}
+
+.mail-fold > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.mail-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mail-fold > summary::before {
+  content: "▸";
+  color: var(--color-brand);
+}
+
+.mail-fold[open] > summary::before {
+  content: "▾";
+}
+
+.mail-fold > summary:hover {
+  background: var(--color-brand-weak);
+}
+
+.fold-subject {
+  min-width: 0;
+}
+
+.fold-body {
+  padding: 0 0.75rem 0.75rem 2.25rem;
+}
+
+/* 칸이 충분히 넓을 때만 표처럼 열을 맞춘다(옆 창이 열려 좁아지면 줄바꿈으로 접힌다) */
+@container (min-width: 38rem) {
+  .fold-head {
+    display: grid;
+  }
+
+  .mail-fold > summary {
+    display: grid;
+    grid-template-columns: var(--fold-cols);
+    gap: 0.5rem;
+  }
+
+  .fold-subject,
+  .fold-to {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,40 @@
+/* 확인 화면(S-03, S-04): 2분할, 근거 카드, 하단 고정 바. 요청 상태와 AI 단계는 따로 보인다. */
+.review-top { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+.review-grid { display: grid; gap: 1rem; margin-top: 0.5rem; }
+.review-grid h2 { font-size: 1.05rem; margin-bottom: 0.5rem; }
+.tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--grid); margin: 0.5rem 0; }
+.tabs [role="tab"] { min-height: var(--touch-min); padding: 0 1rem; border: 1px solid var(--grid); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--bg); color: var(--muted); font: inherit; cursor: pointer; }
+.tabs [role="tab"][aria-selected="true"] { background: var(--color-brand-weak); color: var(--color-brand-deep); border-color: var(--color-brand); font-weight: 500; }
+.chunks { list-style: none; display: grid; gap: 0.5rem; }
+.chunk { background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius-control); padding: 0.5rem 0.75rem; }
+.chunk-label { display: block; color: var(--muted); font-size: 0.85rem; }
+.chunk-active { border: 3px solid var(--color-brand); background: var(--color-brand-weak); color: var(--color-brand-deep); }
+.chunk-active .chunk-label { color: inherit; font-weight: 500; }
+.values td { vertical-align: top; }
+.cell { width: 100%; min-height: var(--touch-min); min-width: 4rem; padding: 0 0.5rem; border: 1px solid var(--input-border); border-radius: var(--radius-row); background: var(--bg); color: var(--text); font: inherit; }
+.cell-problem { border: 1.5px dashed var(--color-alert); color: var(--color-alert); }
+.evidence-card { border: 2px solid var(--color-brand); background: var(--color-brand-weak); border-radius: var(--radius-card); padding: 0.6rem 0.9rem; margin: 0.75rem 0; color: var(--color-brand-deep); }
+.evidence-card p { margin: 0.25rem 0 0.5rem; }
+.check { margin: 0.25rem 0 0; font-size: 0.9rem; }
+.check-warn, .check-unknown { color: var(--color-alert); }
+.cols { display: grid; gap: 0.75rem; margin: 0.75rem 0; }
+.changes { margin-left: 1.25rem; }
+ins { background: var(--color-brand-weak); color: var(--color-brand-deep); text-decoration: none; padding: 0 0.25rem; }
+del { color: var(--muted); }
+.verdict { margin: 0.5rem 0; font-weight: 500; }
+.history { margin-top: 1rem; }
+.history ol { margin-left: 1.25rem; }
+.bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; padding: 0.6rem 1rem; background: var(--surface); border-top: 1px solid var(--grid); }
+.bottom-bar .grow { flex: 1 1 8rem; margin: 0; }
+.more-menu { position: relative; }
+.more-menu summary { list-style: none; cursor: pointer; }
+.more-menu summary::-webkit-details-marker { display: none; }
+.more-panel { position: absolute; right: 0; bottom: 3.2rem; width: 18rem; background: var(--surface); border: 1px solid var(--color-brand); border-radius: var(--radius-card); padding: 0.75rem; }
+.more-panel .field { margin-bottom: 0.5rem; }
+
+@media (min-width: 768px) {
+  .review-grid { grid-template-columns: 1fr 1.4fr; align-items: start; }
+  .cols { grid-template-columns: 1fr 1fr; }
+  .bottom-bar { left: var(--sidebar-width); }
+  .chunks { position: sticky; top: 4.5rem; }
+}
