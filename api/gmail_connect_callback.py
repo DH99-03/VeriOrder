@@ -1,6 +1,6 @@
 """Vercel 서버 함수: 구글 동의 화면이 사용자를 돌려보내는 곳(조각 19, S-11). 열쇠를 저장하고 연결 화면으로 되돌려 보낸다.
 
-JSON이 아니라 화면 이동(302)으로 답하므로 공용 make_handler를 쓰지 않는다.
+JSON이 아니라 화면 이동(302)으로 답하므로 공용 serve_request(JSON 응답)를 쓰지 않는다.
 """
 import os
 import sys
