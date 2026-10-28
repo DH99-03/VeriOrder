@@ -4,12 +4,27 @@
 """
 import os
 import sys
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from vibecoding_project.entrypoints.chat import chat  # noqa: E402
 from vibecoding_project.entrypoints.composition import chat_dependencies  # noqa: E402
-from vibecoding_project.entrypoints.http import make_handler  # noqa: E402
+from vibecoding_project.entrypoints.http import serve_request  # noqa: E402
 
-handler = make_handler(lambda request: chat(request, chat_dependencies(request.setting)), os.environ.get)
+
+def _handle(request):
+    return chat(request, chat_dependencies(request.setting))
+
+
+class handler(BaseHTTPRequestHandler):
+    """Vercel은 `class handler(BaseHTTPRequestHandler)`를 소스에서 직접 찾는다. 대입(`handler = ...`)으로는 함수가 만들어지지 않는다."""
+
+    def _serve(self) -> None:
+        serve_request(self, _handle, os.environ.get)
+
+    do_GET = do_POST = do_PUT = do_DELETE = _serve
+
+    def log_message(self, format, *args):
+        return

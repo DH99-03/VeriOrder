@@ -96,6 +96,12 @@
 - **이유:** 고정 표는 분류기를 시험하지 않으므로 20/20이 발표에서 모델 정확도로 읽히면 안 된다(가이드 D 감점 "AI가 맞다고 했다").
 - **영향:** 정답 20개는 가정이며 한솔이 확인해야 한다. **(2026-10-28 저녁 갱신)** 강사님 키로 실제 모델 평가를 처음 했다: 첫 실행 19/20(분류 프롬프트가 조회+시킴을 시킴으로만 분류해 조회 답이 사라짐 → 프롬프트 수정), 수정 뒤 3번 연속 20/20. 프롬프트를 이 20개로 고쳤으므로 낙관적인 값이고, 새 질문 표현으로 다시 재야 한다.
 
+### 2026-10-28 서버 함수는 `class handler(BaseHTTPRequestHandler)`를 파일에 직접 쓴다 (PR lhs/api-handler-fix)
+
+- **결정:** `api/*.py`는 `class handler(BaseHTTPRequestHandler)`를 파일마다 글자 그대로 쓰고, 입출력 처리만 `entrypoints/http.py`의 `serve_request`로 공유한다. `handler = make_handler(...)`처럼 대입하는 방식(`make_handler`)은 없앴다.
+- **이유:** Vercel은 소스에서 이 클래스 선언을 찾아 함수로 만든다. 대입한 `handler`는 조용히 건너뛰어 운영에서 6개 함수(mail_upload, request_decide, request_register, agreement_save, chat, gmail_connect_start)가 404였다(동현 확인). 단위 시험은 이 규칙을 못 잡았다.
+- **영향:** `tests/test_api_functions.py`가 파일 모양(AST)과 실제 서버 응답(GET → 404가 아닌 JSON, POST 전용은 405)을 확인한다. 배포 뒤에는 미리보기에서 `GET /api/mail_upload`가 405 JSON인지 본다(미검증: Vercel 실제 인식은 배포해야 확인).
+
 ## 3. 열린 결정
 
 | 질문 | 담당 | 기록 위치 |

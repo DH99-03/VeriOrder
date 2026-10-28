@@ -1,6 +1,6 @@
 """Vercel 서버 함수: 로그인한 일반·경영 사용자가 거래처·상품 하나의 단가 카드를 읽는다(조각 18, S-09의 서버 쪽).
 
-GET /api/price_card?customer_id=<uuid>&product_id=<uuid>. 쿼리를 읽어야 해서 공용 make_handler 대신 같은 모양의 처리기를 둔다.
+GET /api/price_card?customer_id=<uuid>&product_id=<uuid>. 쿼리를 읽어야 해서 공용 serve_request 대신 같은 모양의 처리기를 둔다.
 판단은 src/vibecoding_project/entrypoints/price_card.py에 있다.
 """
 import json
