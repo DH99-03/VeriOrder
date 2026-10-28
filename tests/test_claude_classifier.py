@@ -67,6 +67,20 @@ class MessagesTest(unittest.TestCase):
         self.assertIn("서버가 따로 거부", SYSTEM_PROMPT)
         self.assertNotIn("이것으로 분류한다", SYSTEM_PROMPT)
 
+    def test_the_prompt_separates_confirmed_value_questions_from_status_questions(self):
+        # 새 문장 평가(G3, H7, H8, H15)에서 "확정된 거 있나요"가 협의 상태로 분류돼 값이 안 나왔다
+        self.assertIn("확정", SYSTEM_PROMPT)
+        self.assertIn("정해진", SYSTEM_PROMPT)
+
+    def test_the_prompt_says_delivery_weekday_and_cycle_are_other_conditions(self):
+        # 새 문장 평가(G6, H6, H7)에서 "납품 요일·주기"가 납기 날짜(delivery_date)로 분류돼 다른 합의가 답으로 나갔다
+        self.assertIn("요일", SYSTEM_PROMPT)
+        self.assertIn("주기", SYSTEM_PROMPT)
+
+    def test_the_prompt_says_a_remembering_past_tense_is_still_a_current_value_question(self):
+        # 새 문장 평가(G4, H4)에서 "얼마였더라"가 이전 값(evidence) 질문으로 분류됐다
+        self.assertIn("얼마였더라", SYSTEM_PROMPT)
+
 
 class FailureTest(unittest.TestCase):
     def test_any_model_error_becomes_unavailable_without_leaking_its_text(self):
