@@ -30,3 +30,39 @@ def dev_client() -> SupabaseRest:
 def dev_client_rw() -> SupabaseRw:
     _guard()
     return SupabaseRw(URL, KEY)
+
+
+def ensure_login(email: str, role: str) -> tuple[str, str]:
+    """시험용 프로젝트에 시험 사용자(가짜 주소)를 만들거나 비밀번호를 새로 정하고 로그인해 (사용자 id, 토큰)을 돌려준다.
+
+    비밀번호는 실행마다 무작위로 만들어 화면·파일·로그에 남기지 않는다. 사용자는 승인 기록(approved_by)이 참조해 지울 수 없어 계속 쓴다."""
+    import json
+    import secrets
+    import urllib.error
+    import urllib.request
+
+    _guard()
+    anon = read_setting("NEXT_PUBLIC_SUPABASE_ANON_KEY", ROOT)
+    password = secrets.token_urlsafe(24)
+
+    def call(method: str, path: str, key: str, body: dict | None = None):
+        data = None if body is None else json.dumps(body).encode()
+        request = urllib.request.Request(f"{URL}{path}", data=data, method=method,
+                                         headers={"apikey": key, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                return response.status, json.loads(response.read() or b"null")
+        except urllib.error.HTTPError as error:
+            return error.code, json.loads(error.read() or b"null")
+
+    status, user = call("POST", "/auth/v1/admin/users", KEY, {"email": email, "password": password, "email_confirm": True})
+    if status >= 400:  # 이미 있으면 찾아서 비밀번호만 바꾼다
+        _, listing = call("GET", "/auth/v1/admin/users?per_page=200", KEY)
+        user = next(u for u in listing["users"] if u["email"] == email)
+        call("PUT", f"/auth/v1/admin/users/{user['id']}", KEY, {"password": password})
+    user_id = user["id"]
+    dev_client_rw().patch("profiles", {"role": role}, id=f"eq.{user_id}")
+    status, session = call("POST", "/auth/v1/token?grant_type=password", anon, {"email": email, "password": password})
+    if status != 200:
+        raise RuntimeError(f"시험 사용자 로그인에 실패했습니다(상태 {status}).")
+    return user_id, session["access_token"]

@@ -28,6 +28,17 @@ class HttpError(Exception):
         self.status, self.message = status, message
 
 
+def json_body(request: HttpRequest) -> dict:
+    """JSON 객체 본문을 읽는다. 아니면 400(위치·원인·해결 힌트)."""
+    try:
+        body = json.loads(request.body)
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        raise HttpError(400, "요청 본문을 읽지 못했습니다. 원인: JSON 객체가 아닙니다. 해결: 화면이 보내는 값의 형식(docs/features/api-flow.md)을 확인해 주세요.")
+    return body
+
+
 def dispatch(handle: Callable[[HttpRequest], HttpResponse], request: HttpRequest) -> HttpResponse:
     try:
         return handle(request)
