@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { firstScreen } from "@/web/domain/access";
-import { getRole } from "@/web/data/devSession";
+import { getRole } from "@/web/data/session";
 
 export default async function Home() {
   const role = await getRole();

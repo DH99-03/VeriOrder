@@ -1,4 +1,4 @@
-import { getRole } from "@/web/data/devSession";
+import { getRole } from "@/web/data/session";
 import { getOrders } from "@/web/data/mockOrders";
 import { canOpen } from "@/web/domain/access";
 import { ordersToCsv } from "@/web/domain/orders";

@@ -9,7 +9,7 @@ import { Wordmark } from "@/web/components/Wordmark";
 import { ChatDrawer } from "@/web/features/chat/ChatDrawer";
 import { getInboxItems } from "@/web/data/mockInbox";
 import { getOutbox } from "@/web/data/mockPanels";
-import { getRole } from "@/web/data/devSession";
+import { getRole } from "@/web/data/session";
 import { firstScreen, menuFor, ROLE_LABEL } from "@/web/domain/access";
 import { summarize } from "@/web/domain/inbox";
 import { countByStatus } from "@/web/domain/outbound";

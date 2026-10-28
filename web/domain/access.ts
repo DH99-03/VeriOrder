@@ -36,3 +36,8 @@ export function canOpen(role: Role, pathname: string): boolean {
 export function parseRole(value: unknown): Role | null {
   return ROLES.find((role) => role === value) ?? null;
 }
+
+// 로그인 뒤 돌아갈 주소. 같은 사이트의 경로만 허용한다("//evil.example", "https://…" 같은 값은 기본값으로).
+export function safeNext(value: unknown, fallback = "/"): string {
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") ? value : fallback;
+}

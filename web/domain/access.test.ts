@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canOpen, firstScreen, menuFor, parseRole } from "./access.ts";
+import { canOpen, firstScreen, menuFor, parseRole, safeNext } from "./access.ts";
 
 test("일반은 업무 화면을 열고 관리자 화면은 못 연다", () => {
   assert.equal(canOpen("general", "/inbox"), true);
@@ -33,4 +33,11 @@ test("모르는 역할 값은 받지 않는다", () => {
   assert.equal(parseRole("root"), null);
   assert.equal(parseRole(undefined), null);
   assert.equal(parseRole("admin"), "admin");
+});
+
+test("로그인 뒤 이동 주소는 같은 사이트 경로만 허용한다", () => {
+  assert.equal(safeNext("/inbox"), "/inbox");
+  assert.equal(safeNext("/orders?o=ord-5"), "/orders?o=ord-5");
+  for (const bad of ["//evil.example", "https://evil.example", "inbox", "/\\evil.example", undefined, 3]) assert.equal(safeNext(bad), "/");
+  assert.equal(safeNext("https://evil.example", "/login"), "/login");
 });
