@@ -18,6 +18,11 @@ MAX_HISTORY_TURNS = 6  # 가정: 함께 보내는 최근 대화 쌍의 수(spec 
 REFUSAL_TEXT = "챗봇은 조회와 초안 작성만 합니다. 주문 등록·메일 발송·수정·합의 저장은 주문 화면에서 직접 확인하고 승인해 주세요."
 NOT_FOUND_TEXT = "확인할 수 없음: 저장된 합의에서 찾지 못했습니다. 근거 없이 값을 만들지 않습니다."
 OUT_OF_SCOPE_TEXT = "업무와 관련 없는 질문에는 답할 수 없습니다. 거래처와 합의한 단가·수량·납기를 물어봐 주세요."
+GENERIC_CLARIFY_TEXT = "어떤 합의를 확인할까요? 거래처와 품목, 단가·수량·납기 중 무엇인지 알려 주세요."
+UNSUPPORTED_TEXT = {
+    ChatIntent.STATUS: "협의 상태 질문은 아직 지원하지 않습니다.",
+    ChatIntent.DRAFT_REQUEST: "질문 메일 초안 요청은 아직 지원하지 않습니다.",
+}
 UNAVAILABLE_TEXT = "지금은 질문을 이해하지 못했습니다. 잠시 뒤 다시 시도해 주세요. 저장된 값은 바뀌지 않았습니다."
 
 _ORDER_ENDING = r"(?:해\s*줘|해\s*주세요|해\s*달라|해\s*줄래|해\s*주라|해라|하세요|해\s*놔|시켜)"
@@ -142,6 +147,10 @@ def answer_clarify(message: str) -> ChatAnswer:
 
 def answer_out_of_scope() -> ChatAnswer:
     return ChatAnswer(OUT_OF_SCOPE_TEXT, ChatIntent.OUT_OF_SCOPE)
+
+
+def answer_unsupported(intent: ChatIntent) -> ChatAnswer:
+    return ChatAnswer(UNSUPPORTED_TEXT[intent], intent)
 
 
 def answer_unavailable() -> ChatAnswer:

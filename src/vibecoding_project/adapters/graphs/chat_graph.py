@@ -1,0 +1,135 @@
+"""챗봇 그래프(LangGraph). 분류 → 해석 → 조회 → 마무리의 고정된 단계이고 모델은 분류에만 쓴다.
+
+숫자는 저장된 합의 값에서만 나오고(domain/chat_rules), 이 그래프에는 쓰는 호출이 없다(AgreementReader는 읽기만).
+모델 호출은 질문당 한 번이고 그래프에는 반복이 없다."""
+
+import operator
+import time
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Annotated, Any, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from vibecoding_project.adapters.graphs.trace import StepRecord, traced
+from vibecoding_project.domain.catalog import Catalog
+from vibecoding_project.domain.chat import ChatAnswer, ChatIntent, ChatTurn, Classification
+from vibecoding_project.domain.chat_ports import AgreementReader, ClassifierUnavailableError, QuestionClassifier
+from vibecoding_project.domain.chat_rules import (
+    GENERIC_CLARIFY_TEXT, Resolution, answer_clarify, answer_current, answer_evidence, answer_not_found,
+    answer_out_of_scope, answer_refusal, answer_unavailable, answer_unsupported, check_question, has_action_request,
+    resolve_entities, trim_history)
+
+_LOOKUP_INTENTS = (ChatIntent.CURRENT_VALUE, ChatIntent.EVIDENCE)
+_STEP_LIMIT = 12  # 그래프에 반복이 없어 닿을 일이 없지만, 실수로 반복이 생겨도 멈추게 하는 안전 상한
+
+
+class ChatState(TypedDict, total=False):
+    question: str
+    history: tuple[ChatTurn, ...]
+    mixed_action: bool  # 질문에 시킴 표현이 있다(분류와 상관없이 거부)
+    classification: Classification | None
+    resolution: Resolution
+    answer: ChatAnswer
+    steps: Annotated[list[StepRecord], operator.add]
+
+
+@dataclass(frozen=True)
+class ChatResult:
+    answer: ChatAnswer
+    steps: tuple[StepRecord, ...]
+
+
+class ChatGraph:
+    def __init__(
+        self,
+        classifier: QuestionClassifier,
+        reader: AgreementReader,
+        catalog: Catalog,
+        learned_aliases: Mapping[str, str] | None = None,
+        *,
+        clock: Callable[[], float] = time.perf_counter,
+        now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+    ) -> None:
+        self._app = _build(classifier, reader, catalog, learned_aliases or {}, clock, now)
+
+    def ask(self, question: str, history: Sequence[ChatTurn] = ()) -> ChatResult:
+        """입력 점검에 걸리면 모델을 부르기 전에 ChatInputError. 그 밖에는 항상 답을 돌려준다."""
+        checked = check_question(question)
+        result = self._app.invoke(
+            {"question": checked, "history": trim_history(history), "mixed_action": has_action_request(checked), "steps": []},
+            {"recursion_limit": _STEP_LIMIT},
+        )
+        return ChatResult(result["answer"], tuple(result["steps"]))
+
+
+def _build(classifier, reader, catalog, aliases, clock, now):
+    def step(name: str, fn, summarize):
+        return traced(name, fn, summarize, clock=clock, now=now)
+
+    def classify(state: ChatState) -> dict:
+        try:
+            return {"classification": classifier.classify(state["question"], state["history"])}
+        except ClassifierUnavailableError:
+            # 모델 없이도 할 수 있는 안전한 답만: 시킴이면 거부, 아니면 안내 문장
+            return {"classification": None, "answer": answer_refusal() if state["mixed_action"] else answer_unavailable()}
+
+    def static(state: ChatState) -> dict:
+        intent = state["classification"].intent
+        if intent is ChatIntent.ACTION_REQUEST:
+            return {"answer": answer_refusal()}
+        if intent is ChatIntent.OUT_OF_SCOPE:
+            return {"answer": answer_out_of_scope()}
+        if intent in (ChatIntent.STATUS, ChatIntent.DRAFT_REQUEST):
+            return {"answer": answer_unsupported(intent)}
+        return {"answer": answer_clarify(GENERIC_CLARIFY_TEXT)}
+
+    def resolve(state: ChatState) -> dict:
+        resolution = resolve_entities(state["classification"], catalog, aliases)
+        if resolution.status == "clarify":
+            return {"resolution": resolution, "answer": answer_clarify(resolution.message)}
+        if resolution.status == "not_found":
+            return {"resolution": resolution, "answer": answer_not_found(state["classification"].intent)}
+        return {"resolution": resolution}
+
+    def lookup(state: ChatState) -> dict:
+        resolution, intent = state["resolution"], state["classification"].intent
+        args = (resolution.customer.id, resolution.product.id if resolution.product else None, resolution.kind)
+        current = reader.current(*args)
+        if current is None:
+            return {"answer": answer_not_found(intent)}
+        if intent is ChatIntent.EVIDENCE:
+            return {"answer": answer_evidence(resolution, current, reader.superseded(*args))}
+        return {"answer": answer_current(resolution, current)}
+
+    def finalize(state: ChatState) -> dict:
+        answer = state["answer"]
+        if state["mixed_action"] and not answer.refused:
+            answer = answer_refusal(answer)  # 조회는 답하고 시킨 것은 거부한다
+        return {"answer": answer}
+
+    graph = StateGraph(ChatState)
+    graph.add_node("classify", step("classify", classify, _classify_summary))
+    graph.add_node("static", step("static", static, lambda u: f"intent={u['answer'].intent.value}"))
+    graph.add_node("resolve", step("resolve", resolve, lambda u: f"status={u['resolution'].status}"))
+    graph.add_node("lookup", step("lookup", lookup, lambda u: f"found={bool(u['answer'].sources)}"))
+    graph.add_node("finalize", step("finalize", finalize, lambda u: f"refused={u['answer'].refused}"))
+    graph.add_edge(START, "classify")
+    graph.add_conditional_edges("classify", _after_classify, {"resolve": "resolve", "static": "static", "finalize": "finalize"})
+    graph.add_edge("static", "finalize")
+    graph.add_conditional_edges("resolve", lambda s: "finalize" if "answer" in s else "lookup", {"lookup": "lookup", "finalize": "finalize"})
+    graph.add_edge("lookup", "finalize")
+    graph.add_edge("finalize", END)
+    return graph.compile()
+
+
+def _after_classify(state: ChatState) -> str:
+    if "answer" in state:  # 모델을 쓸 수 없어 이미 답이 정해졌다
+        return "finalize"
+    return "resolve" if state["classification"].intent in _LOOKUP_INTENTS else "static"
+
+
+def _classify_summary(update: Mapping[str, Any]) -> str:
+    classification = update.get("classification")
+    return "unavailable" if classification is None else f"intent={classification.intent.value}"

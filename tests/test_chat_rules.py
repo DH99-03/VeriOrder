@@ -7,7 +7,7 @@ from vibecoding_project.domain.chat import (
     AgreementFact, AgreementKind, ChatInputError, ChatIntent, ChatTurn, Classification)
 from vibecoding_project.domain.chat_rules import (
     MAX_HISTORY_TURNS, MAX_QUESTION_CHARS, answer_clarify, answer_current, answer_evidence, answer_not_found,
-    answer_out_of_scope, answer_refusal, check_question, format_value, has_action_request, match_customer,
+    answer_out_of_scope, answer_refusal, answer_unavailable, answer_unsupported, check_question, format_value, has_action_request, match_customer,
     resolve_entities, trim_history)
 
 D = Decimal
@@ -174,6 +174,15 @@ class AnswerTest(unittest.TestCase):
         self.assertIn("등록", answer.text)
         self.assertTrue(answer.refused)
         self.assertEqual([s.id for s in answer.sources], ["m-now"])
+
+    def test_unsupported_intents_and_the_model_failure_notice_have_no_numbers(self):
+        for intent in (ChatIntent.STATUS, ChatIntent.DRAFT_REQUEST):
+            answer = answer_unsupported(intent)
+            self.assertIn("아직 지원하지 않습니다", answer.text)
+            self.assertEqual(answer.intent, intent)
+        notice = answer_unavailable()
+        self.assertIn("바뀌지 않았습니다", notice.text)
+        self.assertEqual(notice.sources, ())
 
     def test_clarify_and_out_of_scope(self):
         self.assertEqual(answer_clarify("어느 거래처인가요?").clarification, "어느 거래처인가요?")
