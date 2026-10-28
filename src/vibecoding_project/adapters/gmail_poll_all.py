@@ -9,8 +9,9 @@ from vibecoding_project.adapters.supabase_request_repository import SupabaseRequ
 from vibecoding_project.adapters.supabase_rw import SupabaseRw
 from vibecoding_project.domain.request_repository import RequestRepository
 
-# 연결한 사람의 개인 메일이 DB와 외부 모델로 흘러가지 않게, 이 라벨을 직접 붙인 메일만 읽는다(CLAUDE.md 5장: 업무 자료는 가상 자료만)
-CONNECTED_QUERY = "label:veriorder newer_than:2d"
+# 개인 메일이 DB와 외부 모델로 흘러가지 않게, 모든 메일함에서 이 라벨을 직접 붙인 메일만 읽는다(CLAUDE.md 5장: 업무 자료는 가상 자료만).
+# 환경변수 메일함도 예외가 아니다: 시연용이어도 실제 계정이라 라벨 없이 받은편지함 전체를 읽으면 개인 메일이 접수된다(2026-10-28 실제로 8통이 들어왔다)
+LABELED_QUERY = "label:veriorder newer_than:2d"
 MAX_PROBLEMS = 5
 
 SourceFactory = Callable[[GmailCredentials], GmailSource]
@@ -53,7 +54,7 @@ def _connected(setting: Setting, connections: SupabaseMailConnections) -> list[M
     if not client_id or not client_secret:
         problem = "Gmail 연결 설정이 빠졌습니다. 환경변수 GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET을 확인해 주세요."
         return [Mailbox(row.profile_id, None, problem, connection_id=row.connection_id) for row in rows]
-    return [Mailbox(row.profile_id, GmailCredentials(client_id, client_secret, row.refresh_token), query=CONNECTED_QUERY,
+    return [Mailbox(row.profile_id, GmailCredentials(client_id, client_secret, row.refresh_token), query=LABELED_QUERY,
                     connection_id=row.connection_id) for row in rows]
 
 
@@ -64,7 +65,7 @@ def _environment(setting: Setting) -> list[Mailbox]:
     if not owner_id:
         return [Mailbox("", None, "수신 담당자 설정이 없습니다. 환경변수 GMAIL_OWNER_PROFILE_ID에 담당자의 회원 id를 넣어 주세요.")]
     try:
-        return [Mailbox(owner_id, GmailCredentials.from_setting(setting))]
+        return [Mailbox(owner_id, GmailCredentials.from_setting(setting), query=LABELED_QUERY)]
     except GmailError as error:
         return [Mailbox(owner_id, None, str(error))]
 
