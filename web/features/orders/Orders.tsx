@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "../../components/Icon";
 import { formatReceivedAt, } from "../../domain/inbox";
 import { currentVersion, diffVersions, type Order } from "../../domain/orders";
 import { FIELD_LABEL } from "../../domain/review";
@@ -6,54 +7,80 @@ import type { HistoryEvent } from "../../data/mockReview";
 import { REQUEST_STATUS_LABEL } from "../../domain/requestLabels";
 import "./orders.css";
 
-// 접수함 목록과 같은 표 모양: 가로선만, 한 줄에 주문 하나. 줄 어디를 눌러도 상세로 간다(주문번호 링크가 줄 전체를 덮는다).
-export function OrderList({ orders, selectedId, query }: { orders: Order[]; selectedId?: string; query?: string }) {
+const TONES = 3;
+const tone = (name: string) => [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % TONES;
+const shortId = (id: string) => (id.startsWith("sample-") ? id.slice(7) : id.slice(0, 6));
+
+export type OrderCustomer = { deliveryAddress: string; orderFormat: string; currency: string };
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="ic-field">
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+// 접수함 카드와 같은 모양. 왼쪽 블록은 버전(수정이 반영되면 진한 색), 가운데는 거래처와 연락 정보, 오른쪽은 현재 값.
+// 카드 어디를 눌러도 옆 창에 상세가 뜬다("상세 보기" 링크가 카드 전체를 덮는다).
+export function OrderList({ orders, customers, selectedId, query }: { orders: Order[]; customers: Record<string, OrderCustomer | undefined>; selectedId?: string; query?: string }) {
   if (orders.length === 0) return <p className="empty">아직 등록된 주문이 없습니다. 접수함에서 확인·승인하면 여기에 생깁니다.</p>;
   return (
-    <div className="card order-card">
-      <table className="table table-list order-table">
-        <thead>
-          <tr>
-            <th>주문번호</th>
-            <th>거래처</th>
-            <th>발주번호</th>
-            <th>품목</th>
-            <th>수량·단위</th>
-            <th>버전</th>
-            <th>최근 등록</th>
-          </tr>
-        </thead>
-        <tbody>
-          {orders.map((order) => {
-            const current = currentVersion(order);
-            const first = current?.items[0];
-            const more = (current?.items.length ?? 0) - 1;
-            return (
-              <tr key={order.id} aria-selected={order.id === selectedId}>
-                <td data-label="주문번호">
-                  <Link href={`/orders?${new URLSearchParams({ ...(query ? { q: query } : {}), o: order.id })}`} scroll={false} className="row-link">
-                    {order.orderNo}
-                  </Link>
-                </td>
-                <td data-label="거래처">{order.customerName}</td>
-                <td data-label="발주번호">{order.poNumber ?? <span className="muted">없음</span>}</td>
-                <td data-label="품목">
-                  {first?.productName ?? <span className="muted">-</span>}
-                  {more > 0 && <span className="muted"> 외 {more}건</span>}
-                </td>
-                <td data-label="수량·단위">{first ? `${first.quantity} ${first.unit}` : ""}</td>
-                <td data-label="버전">
-                  <span className={order.versions.length > 1 ? "ai-pill" : "status-bar status-done"}>
-                    {order.versions.length > 1 ? `버전 ${current?.version} · 수정 반영` : "버전 1"}
-                  </span>
-                </td>
-                <td data-label="최근 등록" className="nowrap">{current ? formatReceivedAt(current.createdAt) : "-"}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <ul className="ic-list" aria-label="내 주문">
+      {orders.map((order) => {
+        const current = currentVersion(order);
+        const first = current?.items[0];
+        const more = (current?.items.length ?? 0) - 1;
+        const revised = order.versions.length > 1;
+        const info = customers[order.customerName];
+        return (
+          <li key={order.id} className="ic ic-link" aria-current={order.id === selectedId ? "true" : undefined}>
+            <div className={`ic-block ${revised ? "ic-block-done" : "ic-block-requested"}`}>
+              <Icon name="box" />
+              <strong>버전 {current?.version}</strong>
+              <span>{revised ? "수정 반영" : "신규 등록"}</span>
+            </div>
+
+            <div className="ic-main">
+              <h3>
+                <span className={`ic-avatar ic-avatar-${tone(order.customerName)}`} aria-hidden="true">
+                  {order.customerName.slice(0, 1)}
+                </span>
+                {order.customerName}
+                <span className="ic-tag">{order.orderNo}</span>
+              </h3>
+              <p className="ic-subject">발주번호 {order.poNumber ?? "없음"}</p>
+              <ul className="ic-contact" aria-label="거래처 정보">
+                {info && (
+                  <>
+                    <li><Icon name="pin" />{info.deliveryAddress}</li>
+                    <li><Icon name="file" />{info.orderFormat} · {info.currency}</li>
+                  </>
+                )}
+                <li><Icon name="mail" />근거 접수 No.{shortId(current?.fromRequestId ?? "")}</li>
+              </ul>
+            </div>
+
+            <dl className="ic-fields">
+              <Field label="품목">
+                {first?.productName ?? <span className="muted">-</span>}
+                {more > 0 && <span className="muted"> 외 {more}건</span>}
+              </Field>
+              <Field label="수량·단위">{first ? `${first.quantity} ${first.unit}` : "-"}</Field>
+              <Field label="전체 버전">{order.versions.length}개</Field>
+            </dl>
+
+            <div className="ic-side">
+              <span className="small nowrap">{current ? formatReceivedAt(current.createdAt) : "-"}</span>
+              <Link href={`/orders?${new URLSearchParams({ ...(query ? { q: query } : {}), o: order.id })}`} scroll={false} className="ic-open">
+                상세 보기 <Icon name="arrow" />
+              </Link>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

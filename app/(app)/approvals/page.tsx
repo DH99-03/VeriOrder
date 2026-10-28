@@ -2,7 +2,9 @@ import { Notice } from "@/web/components/Notice";
 import { getInboxItems } from "@/web/data/mockInbox";
 import { getOutbox } from "@/web/data/mockPanels";
 import { getReview } from "@/web/data/mockReview";
-import { countByStatus } from "@/web/domain/outbound";
+import { countByStatus, OUTBOUND_LABEL, type OutboundStatus } from "@/web/domain/outbound";
+import type { IconName } from "@/web/components/Icon";
+import { PipelineBar } from "@/web/features/inbox/PipelineBar";
 import { requireAccess } from "@/web/features/auth/guard";
 import { OutboxList } from "@/web/features/approvals/OutboxList";
 import { RelatedPanel } from "@/web/features/approvals/RelatedPanel";
@@ -19,11 +21,16 @@ const NOTICES: Record<string, { text: string; urgent: boolean }> = {
 
 export default async function Page({ searchParams }: PageProps<"/approvals">) {
   await requireAccess("/approvals");
-  const { result, ref } = await searchParams;
+  const { result, ref, f } = await searchParams;
+  const filter = f === "pending" || f === "approved" || f === "sent" || f === "rejected" ? f : "all";
   const refId = typeof ref === "string" ? ref : null;
   const refItem = refId ? getInboxItems().find((i) => i.id === refId) : undefined;
   const refRow = refItem ? buildRows([refItem], getReview)[0] : null;
-  const mails = [...getOutbox()].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
+  const all = getOutbox();
+  const mails = all.filter((m) => filter === "all" || m.status === filter).sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
+  const customers = Object.fromEntries(getInboxItems().map((i) => [i.id, i.customerName]));
+  const pct = (n: number) => (all.length === 0 ? 0 : Math.round((n / all.length) * 100));
+  const STAGES: [OutboundStatus, IconName][] = [["pending", "send"], ["approved", "check"], ["sent", "check"]];
   const notice = typeof result === "string" ? NOTICES[result] : undefined;
   return (
     <section>
@@ -31,14 +38,19 @@ export default async function Page({ searchParams }: PageProps<"/approvals">) {
       <p className="muted">
         거래처로 나가는 메일은 AI·챗봇이 만든 초안도 여기서 승인해야 나갑니다. 승인 전에는 발송되지 않습니다. (시험 자료)
       </p>
-      <p>
-        <strong>승인 대기 {countByStatus(mails, "pending")}건</strong> · 발송 {countByStatus(mails, "sent")}건 · 반려{" "}
-        {countByStatus(mails, "rejected")}건
-      </p>
+      <PipelineBar
+        label="발송 단계"
+        stages={STAGES.map(([status, icon]) => ({ label: OUTBOUND_LABEL[status], count: countByStatus(all, status), pct: pct(countByStatus(all, status)), icon, href: `/approvals?f=${status}`, current: filter === status }))}
+        summary={[
+          { label: `승인 대기 ${countByStatus(all, "pending")}건`, href: "/approvals?f=pending", current: filter === "pending", alert: true },
+          { label: `전체 ${all.length}건`, href: "/approvals", current: filter === "all" },
+        ]}
+        side={{ label: "반려", count: countByStatus(all, "rejected"), href: "/approvals?f=rejected", current: filter === "rejected" }}
+      />
       {notice && <Notice {...notice} />}
       <div className={refId ? "split" : undefined}>
         <div>
-          <OutboxList mails={mails} />
+          <OutboxList mails={mails} customers={customers} selectedRequestId={refId} />
         </div>
         {refId && <RelatedPanel requestId={refId} row={refRow} />}
       </div>

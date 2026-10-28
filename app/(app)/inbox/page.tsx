@@ -12,6 +12,7 @@ import { requireAccess } from "@/web/features/auth/guard";
 import { GmailStatus } from "@/web/features/inbox/GmailStatus";
 import { InboxCards } from "@/web/features/inbox/InboxCards";
 import { PipelineBar } from "@/web/features/inbox/PipelineBar";
+import type { IconName } from "@/web/components/Icon";
 import { SortSelect } from "@/web/features/inbox/SortSelect";
 import { UploadForm } from "@/web/features/inbox/UploadForm";
 import { buildRows } from "@/web/features/inbox/rows";
@@ -19,6 +20,7 @@ import { buildRows } from "@/web/features/inbox/rows";
 export const metadata = { title: "접수함" };
 
 const PAGE_SIZE = 15;
+const STAGE_ICON: Record<string, IconName> = { requested: "inbox", approved: "check", processing: "refresh", done: "send" };
 const text = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
 
 export default async function Page({ searchParams }: PageProps<"/inbox">) {
@@ -54,10 +56,14 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
         <SortSelect value={sort} base={base.toString()} />
       </div>
       <PipelineBar
-        stages={pipelineStages(all)}
-        active={filter}
-        rejected={rejectedCount(all)}
-        summary={{ need: counts.needsReview, today: counts.todayCount, total: all.length }}
+        label="처리 단계"
+        stages={pipelineStages(all).map((st) => ({ label: st.label, count: st.count, pct: st.pct, icon: STAGE_ICON[st.status], href: `/inbox?f=${st.status}`, current: filter === st.status }))}
+        summary={[
+          { label: `확인 필요 ${counts.needsReview}건`, href: "/inbox?f=need", current: filter === "need", alert: true },
+          { label: `오늘 접수 ${counts.todayCount}건`, href: "/inbox?f=today", current: filter === "today" },
+          { label: `전체 ${all.length}건`, href: "/inbox", current: filter === "all" },
+        ]}
+        side={{ label: "반려", count: rejectedCount(all), href: "/inbox?f=rejected", current: filter === "rejected" }}
       />
       <p className="muted">내 접수함이에요. 내가 올린 메일과 내가 연결한 Gmail로 온 메일만 보여요. (시험 자료)</p>
       {result === "approved" && (

@@ -37,9 +37,9 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { max-width: 100%; overflow-x: hidden; }
 html { color: var(--text); }
-body { background: var(--bg); color: var(--text); font-family: var(--font-inter), var(--font-noto-kr), "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; font-weight: 400; font-variant-numeric: tabular-nums; line-height: 1.6; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-inter), var(--font-noto-kr), "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; font-size: 0.9375rem; font-weight: 400; font-variant-numeric: tabular-nums; line-height: 1.6; }
 b, strong, h1, h2, h3, legend, th { font-weight: 500; }
-h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+h1 { font-size: 1.35rem; margin-bottom: 0.25rem; }
 h2 { font-size: 1.1rem; margin-bottom: 0.4rem; }
 h3 { font-size: 1rem; }
 p { margin-bottom: 0.75rem; }
@@ -333,3 +333,83 @@ kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; ba
 .history-fold p { margin: 0.25rem 0 0; }
 
 .small { font-size: 0.8rem; }
+
+/* 접수함·승인 대기함·주문이 같이 쓰는 단계 막대와 카드 목록 */
+/* ── 단계 막대 ── */
+.pipeline { background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 0.9rem 1.25rem 0.6rem; margin-bottom: 1rem; }
+.pipeline-steps { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1.1rem; }
+.pipeline-steps > li { display: grid; gap: 0.25rem; }
+.pipeline-name { font-size: 0.85rem; color: var(--muted); }
+.pipeline-chip { position: relative; display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0 1rem; margin-right: 1rem; background: var(--surface); border: 1px solid var(--grid); border-right: 0; border-radius: 8px 0 0 8px; color: var(--text); text-decoration: none; }
+.pipeline-chip::after { content: ""; position: absolute; top: 50%; right: -0.95rem; width: 1.95rem; height: 1.95rem; transform: translateY(-50%) rotate(45deg) scale(0.72); background: inherit; border-top: 1px solid var(--grid); border-right: 1px solid var(--grid); border-radius: 0 6px 0 0; }
+.pipeline-chip strong { font-size: 1.25rem; font-weight: 500; }
+.pipeline-chip:hover { border-color: var(--color-brand); }
+.pipeline-chip:hover::after { border-color: var(--color-brand); }
+.pipeline-chip[aria-current="true"] { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-card); }
+.pipeline-chip[aria-current="true"]::after { border-color: var(--color-brand); }
+.pipeline-pct { font-size: 0.85rem; font-weight: 500; color: var(--text); }
+.pipeline-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--color-line); }
+.pipeline-summary { margin: 0; font-size: 0.9rem; }
+.pipeline-summary a { color: inherit; text-decoration: none; }
+.pipeline-summary a:hover, .pipeline-summary a[aria-current="true"] { text-decoration: underline; }
+.pipeline-side { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+.pipeline-side[aria-current="true"] { color: var(--color-brand-deep); font-weight: 500; }
+.pipeline-side .icon { width: 1rem; height: 1rem; }
+
+/* ── 접수 건 카드 ── */
+.ic-list { list-style: none; display: grid; gap: 0.75rem; container-type: inline-size; }
+.ic { display: grid; grid-template-columns: 1fr; gap: 0.75rem 1rem; align-items: start; padding: 0.9rem; background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.ic[data-row] { cursor: pointer; }
+.ic:hover { background: color-mix(in srgb, var(--color-brand-weak) 45%, var(--surface)); }
+.ic:focus-visible { outline-offset: 2px; }
+.ic-need { border-color: color-mix(in srgb, var(--color-alert) 45%, var(--surface)); }
+.ic-block { display: grid; gap: 0.15rem; justify-items: center; align-content: center; min-height: 5.5rem; padding: 0.75rem 0.5rem; border-radius: 12px; color: var(--color-card); text-align: center; }
+.ic-block .icon { width: 1.5rem; height: 1.5rem; }
+.ic-block strong { font-size: 0.95rem; font-weight: 500; }
+.ic-block span { font-size: 0.75rem; }
+.ic-block-requested { background: var(--color-brand); }
+.ic-block-approved, .ic-block-processing { background: color-mix(in srgb, var(--color-brand) 55%, var(--color-brand-deep)); }
+.ic-block-done { background: var(--color-brand-deep); }
+.ic-block-rejected { background: var(--muted); }
+.ic-block-need { background: var(--color-alert); }
+.ic-main h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; font-size: 1.05rem; font-weight: 500; }
+.ic-avatar { display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; font-size: 0.8rem; font-weight: 500; }
+.ic-avatar-0 { background: var(--color-brand); color: var(--color-card); }
+.ic-avatar-1 { background: var(--color-brand-weak); color: var(--color-brand-deep); border: 1px solid var(--color-brand); }
+.ic-avatar-2 { background: var(--color-brand-deep); color: var(--color-card); }
+.ic-avatar-none { background: var(--bg); color: var(--muted); border: 1px dashed var(--muted); }
+.ic-tag { padding: 0.05rem 0.55rem; border-radius: 8px; background: var(--bg); color: var(--muted); font-size: 0.8rem; font-weight: 400; }
+.ic-subject { margin: 0.2rem 0 0.4rem; color: var(--muted); font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ic-contact { list-style: none; display: grid; gap: 0.2rem; font-size: 0.85rem; }
+.ic-contact li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; overflow-wrap: anywhere; }
+.ic-contact .icon { width: 1rem; height: 1rem; color: var(--muted); }
+.ic-warn { color: var(--color-alert); }
+.ic-warn .icon { color: var(--color-alert); }
+.ic-more { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2rem; margin-top: 0.35rem; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 0.8rem; letter-spacing: 0.02em; cursor: pointer; }
+.ic-more .icon { width: 0.9rem; height: 0.9rem; }
+.ic-more[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.ic-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.75rem; margin: 0; }
+.ic-field dt { margin-bottom: 0.25rem; color: var(--muted); font-size: 0.8rem; }
+.ic-field dd { margin: 0; font-size: 0.9rem; }
+.ic-side { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
+.ic-open { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2rem; color: var(--color-brand-deep); font-size: 0.85rem; text-decoration: none; }
+.ic-open:hover { text-decoration: underline; }
+.ic-open .icon { width: 1rem; height: 1rem; }
+.ic-expand { grid-column: 1 / -1; padding-top: 0.75rem; border-top: 1px dashed var(--grid); cursor: default; }
+
+/* 카드 폭이 넓으면 블록·거래처 / 읽은 값 / 부가 정보를 가로로, 아주 넓으면 4칸으로 */
+@container (min-width: 40rem) {
+  .ic { grid-template-columns: 7rem minmax(0, 1fr); }
+  .ic-fields, .ic-side { grid-column: 2; }
+  .ic-side { justify-content: space-between; }
+}
+@container (min-width: 62rem) {
+  .ic { grid-template-columns: 7.5rem minmax(0, 1.25fr) minmax(0, 1.5fr) auto; }
+  .ic-fields, .ic-side { grid-column: auto; }
+  .ic-side { display: grid; justify-items: end; text-align: right; }
+}
+
+.ic { position: relative; }
+.ic-link { cursor: pointer; }
+.ic-link .ic-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-card); }
+.ic[aria-current="true"] { border-color: var(--color-brand); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 25%, transparent); }

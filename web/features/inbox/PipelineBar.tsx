@@ -1,31 +1,30 @@
 import Link from "next/link";
 import { Icon, type IconName } from "../../components/Icon";
-import type { InboxFilter } from "../../domain/inbox";
-import type { PipelineStage } from "../../domain/pipeline";
 
-const STAGE_ICON: Record<string, IconName> = { requested: "inbox", approved: "check", processing: "refresh", done: "send" };
+export type PipelineStageView = { label: string; count: number; pct: number; icon: IconName; href: string; current: boolean };
+export type SummaryLink = { label: string; href: string; current: boolean; alert?: boolean };
 
-// 접수함 맨 위: 처리 순서를 화살표 칸으로 보인다(신청 → 승인 → 처리 중 → 완료). 칸을 누르면 그 단계만 걸러 본다.
-// 칸 아래 %는 전체 접수 건 중 그 단계의 비율이다. 반려는 순서 밖이라 오른쪽에 따로 둔다.
+// 화면 맨 위: 처리 순서를 화살표 칸으로 보인다. 칸을 누르면 그 단계만 걸러 본다. 칸 아래 %는 전체 중 그 단계의 비율이다.
+// 순서 밖인 것(반려)은 오른쪽에 따로 둔다. 접수함·승인 대기함이 같이 쓴다.
 export function PipelineBar({
+  label,
   stages,
-  active,
-  rejected,
   summary,
+  side,
 }: {
-  stages: PipelineStage[];
-  active: InboxFilter;
-  rejected: number;
-  summary: { need: number; today: number; total: number };
+  label: string;
+  stages: PipelineStageView[];
+  summary: SummaryLink[];
+  side?: SummaryLink & { count: number };
 }) {
   return (
-    <section aria-label="처리 단계" className="pipeline">
-      <ol className="pipeline-steps">
+    <section aria-label={label} className="pipeline">
+      <ol className="pipeline-steps" style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}>
         {stages.map((s) => (
-          <li key={s.status}>
+          <li key={s.label}>
             <span className="pipeline-name">{s.label}</span>
-            <Link href={`/inbox?f=${s.status}`} className="pipeline-chip" aria-current={active === s.status} aria-label={`${s.label} ${s.count}건, 전체의 ${s.pct}%`}>
-              <Icon name={STAGE_ICON[s.status] ?? "inbox"} />
+            <Link href={s.href} className="pipeline-chip" aria-current={s.current} aria-label={`${s.label} ${s.count}건, 전체의 ${s.pct}%`}>
+              <Icon name={s.icon} />
               <strong>{s.count}</strong>
             </Link>
             <span className="pipeline-pct">{s.pct}%</span>
@@ -34,17 +33,20 @@ export function PipelineBar({
       </ol>
       <div className="pipeline-foot">
         <p className="pipeline-summary">
-          <Link href="/inbox?f=need" aria-current={active === "need"} className="need-count">
-            <strong>확인 필요 {summary.need}건</strong>
-          </Link>
-          <span aria-hidden="true"> · </span>
-          <Link href="/inbox?f=today" aria-current={active === "today"}>오늘 접수 {summary.today}건</Link>
-          <span aria-hidden="true"> · </span>
-          <Link href="/inbox" aria-current={active === "all"}>전체 {summary.total}건</Link>
+          {summary.map((item, index) => (
+            <span key={item.label}>
+              {index > 0 && <span aria-hidden="true"> · </span>}
+              <Link href={item.href} aria-current={item.current} className={item.alert ? "need-count" : undefined}>
+                {item.alert ? <strong>{item.label}</strong> : item.label}
+              </Link>
+            </span>
+          ))}
         </p>
-        <Link href="/inbox?f=rejected" className="pipeline-side" aria-current={active === "rejected"}>
-          <Icon name="x" /> 반려 ({rejected})
-        </Link>
+        {side && (
+          <Link href={side.href} className="pipeline-side" aria-current={side.current}>
+            <Icon name="x" /> {side.label} ({side.count})
+          </Link>
+        )}
       </div>
     </section>
   );
