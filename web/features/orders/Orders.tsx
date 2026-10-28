@@ -6,28 +6,54 @@ import type { HistoryEvent } from "../../data/mockReview";
 import { REQUEST_STATUS_LABEL } from "../../domain/requestLabels";
 import "./orders.css";
 
+// 접수함 목록과 같은 표 모양: 가로선만, 한 줄에 주문 하나. 줄 어디를 눌러도 상세로 간다(주문번호 링크가 줄 전체를 덮는다).
 export function OrderList({ orders }: { orders: Order[] }) {
   if (orders.length === 0) return <p className="empty">아직 등록된 주문이 없습니다. 접수함에서 확인·승인하면 여기에 생깁니다.</p>;
   return (
-    <ul className="order-list" aria-label="내 주문">
-      {orders.map((order) => {
-        const current = currentVersion(order);
-        return (
-          <li key={order.id} className="panel">
-            <Link href={`/orders/${encodeURIComponent(order.id)}`} className="touch-link">
-              <strong>{order.orderNo}</strong>
-            </Link>
-            <p>
-              {order.customerName} · {order.poNumber ?? "발주번호 없음"}
-            </p>
-            <p className="muted">
-              <span className="chip chip-status">현재 버전 {current?.version}</span> 전체 {order.versions.length}개 버전 · 품목 {current?.items.length ?? 0}개 ·
-              최근 등록 {current ? formatReceivedAt(current.createdAt) : "-"}
-            </p>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="card order-card">
+      <table className="table table-list order-table">
+        <thead>
+          <tr>
+            <th>주문번호</th>
+            <th>거래처</th>
+            <th>발주번호</th>
+            <th>품목</th>
+            <th>수량·단위</th>
+            <th>버전</th>
+            <th>최근 등록</th>
+          </tr>
+        </thead>
+        <tbody>
+          {orders.map((order) => {
+            const current = currentVersion(order);
+            const first = current?.items[0];
+            const more = (current?.items.length ?? 0) - 1;
+            return (
+              <tr key={order.id}>
+                <td data-label="주문번호">
+                  <Link href={`/orders/${encodeURIComponent(order.id)}`} className="row-link">
+                    {order.orderNo}
+                  </Link>
+                </td>
+                <td data-label="거래처">{order.customerName}</td>
+                <td data-label="발주번호">{order.poNumber ?? <span className="muted">없음</span>}</td>
+                <td data-label="품목">
+                  {first?.productName ?? <span className="muted">-</span>}
+                  {more > 0 && <span className="muted"> 외 {more}건</span>}
+                </td>
+                <td data-label="수량·단위">{first ? `${first.quantity} ${first.unit}` : ""}</td>
+                <td data-label="버전">
+                  <span className={order.versions.length > 1 ? "ai-pill" : "status-bar status-done"}>
+                    {order.versions.length > 1 ? `버전 ${current?.version} · 수정 반영` : "버전 1"}
+                  </span>
+                </td>
+                <td data-label="최근 등록" className="nowrap">{current ? formatReceivedAt(current.createdAt) : "-"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

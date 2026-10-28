@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
         </a>
       </div>
       <p className="muted">내가 접수한 메일로 등록된 주문이에요. 최근에 등록한 순서예요. 값이 바뀌면 이전 값은 지우지 않고 &ldquo;대체됨&rdquo;으로 남아요. (시험 자료)</p>
-      <form method="get" role="search" className="field">
+      <form method="get" role="search" className="field order-search">
         <label htmlFor="order-search">주문 찾기 (주문번호·거래처·발주번호·품목)</label>
         <input id="order-search" name="q" defaultValue={query} />
       </form>

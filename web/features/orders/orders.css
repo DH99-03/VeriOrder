@@ -1,5 +1,17 @@
-.order-list {
-  list-style: none;
+.order-table tbody tr {
+  position: relative;
+  cursor: pointer;
+}
+
+/* 주문번호 링크를 줄 전체로 넓혀 줄 어디를 눌러도 상세로 간다 */
+.row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.row-link:focus-visible {
+  outline-offset: -3px;
 }
 
 .touch-link {
@@ -28,4 +40,26 @@ ins {
 
 del {
   color: var(--muted);
+}
+
+.row-link {
+  color: var(--color-brand-deep);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.order-table td[data-label="품목"],
+.order-table td[data-label="수량·단위"],
+.order-table td[data-label="발주번호"],
+.order-table td[data-label="거래처"] {
+  white-space: nowrap;
+}
+
+.order-search {
+  max-width: 24rem;
+}
+
+.order-card {
+  overflow-x: auto;
 }
