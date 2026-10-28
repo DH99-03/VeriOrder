@@ -87,6 +87,9 @@ def handle_incoming_mail(ctx: WorkflowContext, raw_eml: bytes, *, now: datetime)
         ctx.requests, ctx.orders, new_request=request, mail=mail, new_order=processed.normalized,
         products=ctx.catalog.products, learned_aliases=ctx.learned_aliases,
     )
+    if customer.status != "matched" or not all(check.ok for check in checks):
+        # 검증·거래처 식별에서 걸린 것도 '확인 필요'다. 모두 통과해야만 extracted로 남는다
+        ctx.requests.update_ai_stage(request.request_id, AiStage.NEEDS_REVIEW)
     draft = None
     if judgement.verdict is Verdict.NEW:
         draft = _queue_question(ctx, request, mail, customer, processed.normalized, checks, products)

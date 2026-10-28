@@ -143,6 +143,35 @@ class FourSituationsTest(unittest.TestCase):
         self.assertIsNone(result.draft)
 
 
+class ReviewFlagsTest(unittest.TestCase):
+    """줄별 검증과 거래처 식별 결과도 AI 단계에 반영된다. 모두 통과해야만 extracted다."""
+
+    def price_changed(self, price: str) -> dict:
+        data = {**NORMAL, "lines": [line("양파", "100", "kg", price, "S4"), NORMAL["lines"][1]]}
+        return data
+
+    def test_price_outside_the_tolerance_needs_review(self):
+        w = World()
+        result, _ = w.handle("flow_normal.eml", self.price_changed("2,000원"))
+        self.assertEqual(result.request.ai_stage, AiStage.NEEDS_REVIEW)
+        self.assertFalse(result.checks[0].ok)
+        self.assertEqual(w.requests.get(result.request.request_id).ai_stage, AiStage.NEEDS_REVIEW)
+
+    def test_price_on_the_boundary_stays_extracted(self):
+        result, _ = World().handle("flow_normal.eml", self.price_changed("1,320원"))  # 계약 1200의 +10%
+        self.assertEqual(result.request.ai_stage, AiStage.EXTRACTED)
+
+    def test_product_that_is_not_in_the_catalog_needs_review(self):
+        data = {**NORMAL, "lines": [line("고수", "10", "kg", "1,000원", "S4"), NORMAL["lines"][1]]}
+        result, _ = World().handle("flow_normal.eml", data)
+        self.assertEqual(result.request.ai_stage, AiStage.NEEDS_REVIEW)
+        self.assertIsNone(result.products[0])
+
+    def test_already_flagged_request_stays_flagged(self):
+        result, _ = World().handle("flow_missing.eml", MISSING)
+        self.assertEqual(result.request.ai_stage, AiStage.NEEDS_REVIEW)
+
+
 class DuplicateIntakeTest(unittest.TestCase):
     def test_the_same_mail_again_is_not_processed_twice(self):
         w = World()
@@ -172,7 +201,7 @@ class EdgeCasesTest(unittest.TestCase):
         result = handle_incoming_mail(w.context(ScriptedModel(NORMAL)), raw, now=NOW)
         self.assertEqual((result.customer.status, result.customer.customer), ("none", None))
         self.assertIsNotNone(result.normalized)
-        self.assertEqual(result.request.ai_stage, AiStage.EXTRACTED)
+        self.assertEqual(result.request.ai_stage, AiStage.NEEDS_REVIEW)  # 담당자가 거래처를 골라야 한다
 
     def test_unknown_sender_gets_the_generic_greeting_in_questions(self):
         w = World()
