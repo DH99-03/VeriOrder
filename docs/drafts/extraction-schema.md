@@ -1,5 +1,7 @@
 # 추출 JSON 형식 확정안 (초안)
 
+> **2026-10-28 합침 상태:** 2·3장을 `spec.md` 3-9에 반영함. 7장 한솔 확인 질문은 미확인.
+
 > **동현의 확정안, 한솔 확인 전.** `spec.md` 3-9("추출 JSON 형식, 확정: 권동현")와 Q-11을 확정하는 문서다. 한솔이 확인하면 `spec.md` 3-9에 합치고 이 파일은 지운다.
 > **결론: 한솔이 구현한 `ExtractedOrder`(PR #43, `lhs/order-extract`)를 그대로 채택한다.** 우리가 처음 쓴 확정안은 구현과 달라서 폐기하고 구현에 맞췄다(차이는 6장).
 > 기준: `spec.md` 3-9·FR-003·004·006~009, EC-3·EC-14, SC-002·003, 한솔 코드(`domain/extraction.py`, `domain/order_extraction.py`, `adapters/anthropic_order_model.py`).
