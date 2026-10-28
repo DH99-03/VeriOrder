@@ -35,6 +35,17 @@
   margin-bottom: 0;
 }
 
+.reject-mini summary {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.reject-mini summary::-webkit-details-marker {
+  display: none;
+}
+
 @media (min-width: 768px) {
   .decision-row {
     grid-template-columns: 12rem 1fr;
