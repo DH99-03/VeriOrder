@@ -3,41 +3,123 @@
 annotated-types==0.8.0
     # via pydantic
 anthropic==2.3.0
-    # via vibecoding-project
+    # via
+    #   langchain-anthropic
+    #   vibecoding-project
 anyio==4.15.1
     # via
     #   anthropic
+    #   httpx
     #   httpx2
+    #   langsmith
+certifi==2026.10.23
+    # via
+    #   httpcore
+    #   httpx
+    #   requests
+charset-normalizer==3.5.2
+    # via requests
+distro==1.9.0
+    # via langsmith
 docstring-parser==0.18.0
     # via anthropic
 et-xmlfile==2.0.0
     # via openpyxl
-h11==0.16.0 ; sys_platform != 'emscripten'
-    # via httpcore2
+h11==0.16.0
+    # via
+    #   httpcore
+    #   httpcore2
+httpcore==1.0.9
+    # via httpx
 httpcore2==2.16.0 ; sys_platform != 'emscripten'
     # via httpx2
+httpx==0.28.1
+    # via
+    #   langchain-core
+    #   langgraph-sdk
 httpx2==2.16.0
-    # via anthropic
+    # via
+    #   anthropic
+    #   langsmith
 httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
     # via httpx2
 idna==3.20
     # via
     #   anyio
+    #   httpx
     #   httpx2
+    #   requests
 jiter==0.18.0
     # via anthropic
+jsonpatch==1.38
+    # via langchain-core
+jsonpointer==3.6
+    # via jsonpatch
+langchain-anthropic==1.7.7
+    # via vibecoding-project
+langchain-core==1.7.0
+    # via
+    #   langchain-anthropic
+    #   langgraph
+    #   langgraph-checkpoint
+    #   langgraph-prebuilt
+    #   langgraph-sdk
+    #   vibecoding-project
+langchain-protocol==0.0.20
+    # via
+    #   langchain-core
+    #   langgraph-sdk
+langgraph==1.2.18
+    # via vibecoding-project
+langgraph-checkpoint==4.3.1
+    # via
+    #   langgraph
+    #   langgraph-prebuilt
+langgraph-prebuilt==1.1.1
+    # via langgraph
+langgraph-sdk==0.4.10
+    # via langgraph
+langsmith==0.14.14
+    # via langchain-core
 openpyxl==3.1.5
     # via vibecoding-project
 opentelemetry-api==1.45.1
     # via anthropic
+orjson==3.13.0
+    # via
+    #   langgraph-sdk
+    #   langsmith
+ormsgpack==1.13.0
+    # via langgraph-checkpoint
+packaging==26.3
+    # via
+    #   langchain-core
+    #   langsmith
 pydantic==2.14.1
-    # via anthropic
+    # via
+    #   anthropic
+    #   langchain-anthropic
+    #   langchain-core
+    #   langgraph
+    #   langsmith
 pydantic-core==2.50.1
     # via pydantic
 pypdf==6.21.2
     # via vibecoding-project
+pyyaml==6.0.3
+    # via langchain-core
+requests==2.34.2
+    # via
+    #   langsmith
+    #   requests-toolbelt
+requests-toolbelt==1.0.0
+    # via langsmith
 sniffio==1.3.1
-    # via anthropic
+    # via
+    #   anthropic
+    #   langsmith
+tenacity==9.2.1
+    # via langchain-core
 truststore==0.10.5 ; sys_platform != 'emscripten'
     # via
     #   httpcore2
@@ -47,9 +129,28 @@ typing-extensions==4.16.0
     #   anthropic
     #   anyio
     #   httpx2
+    #   langchain-core
+    #   langchain-protocol
+    #   langsmith
     #   opentelemetry-api
     #   pydantic
     #   pydantic-core
     #   typing-inspection
 typing-inspection==0.4.4
     # via pydantic
+urllib3==2.8.0
+    # via requests
+uuid-utils==0.19.0
+    # via
+    #   langchain-core
+    #   langsmith
+websockets==17.3
+    # via
+    #   langgraph-sdk
+    #   langsmith
+xxhash==4.0.2
+    # via
+    #   langgraph
+    #   langsmith
+zstandard==0.25.0
+    # via langsmith

@@ -17,11 +17,11 @@
 |---|---|---|
 | 언어 | Python 3.12.16 | `.venv`의 인터프리터를 직접 실행해 확인 |
 | 이미 쓰는 라이브러리 | anthropic 2.3.0, pydantic 2.14.1, openpyxl 3.1.5, pypdf 6.21.2 | 설치된 값 확인. `pyproject.toml`은 하한만 지정(`anthropic>=2.3.0` 등), 정확한 고정은 `uv.lock` |
-| 새로 들이는 것 | `langgraph` **1.2.18**, `langchain-core` **1.7.0**, `langchain-anthropic` **1.7.7** | PyPI 최신 조회값. 한솔이 설치를 승인함(2026-10-28). **아직 설치하지 않았다.** 설치 때 실제로 풀린 버전을 아래에 기록한다 |
-| 호환 근거 | langgraph: `langchain-core>=1.4.7,<2`, `pydantic>=2.7.4`. langchain-anthropic: `anthropic>=0.120.0`, `langchain-core>=1.6.10,<2`. 둘 다 Python 3.10 이상 | 위 두 요구를 설치된 anthropic 2.3.0, pydantic 2.14.1과 대조한 것(메타데이터만 봄). **설치 시험으로 확인한다** |
+| 새로 들이는 것 | `langgraph` **1.2.18**, `langchain-core` **1.7.0**, `langchain-anthropic` **1.7.7** | **설치함(단계 A, 2026-10-28)**, `py -3.11 -m uv add`. 같이 설치된 것: `langgraph-checkpoint` 4.3.1, `langgraph-prebuilt` 1.1.1, `langgraph-sdk` 0.4.10, `langsmith` 0.14.14, `langchain-protocol` 0.0.20 등 27개(`uv.lock` 931줄 증가). `pyproject.toml`에는 `>=` 하한으로 들어감. anthropic 2.3.0·pydantic 2.14.1은 그대로 |
+| 호환 근거 | langgraph: `langchain-core>=1.4.7,<2`, `pydantic>=2.7.4`. langchain-anthropic: `anthropic>=0.120.0`, `langchain-core>=1.6.10,<2`. 둘 다 Python 3.10 이상 | 위 두 요구를 설치된 anthropic 2.3.0, pydantic 2.14.1과 대조한 것(메타데이터만 봄). **설치 뒤 확인함**: 버전이 바뀌지 않고 함께 설치되며 `langchain-anthropic`의 `ChatAnthropic` 객체를 호출 없이 만들 수 있다 |
 | 저장소 | **변경 없음**(새 표·열 없음) | 읽는 표: `agreements`, `orders`·`order_versions`·`order_items`, `requests`, `mail_messages`. 쓰는 표(초안 단계): `outbound_mails` |
 | 실행 환경 | Windows 11, 서버는 Vercel Python 함수 | 로컬 시험 `uv run python -m unittest discover tests`(README). 이 PC에서는 `uv`가 PATH에 없어 **`py -3.11 -m uv ...`로 부른다**(uv 0.13.6, `.venv`도 같은 버전으로 만들어짐, 2026-10-28 확인). `.venv`에 `pip`는 없으므로 설치는 `uv`로 한다 |
-| 테스트 도구 | 표준 `unittest` | 기준선: **466개 통과, 14개 건너뜀**(실제 DB 시험, 2026-10-28) |
+| 테스트 도구 | 표준 `unittest` | 기준선: **523개 통과, 14개 건너뜀**(실제 DB 시험, 단계 A 시작 시점 main, 2026-10-28). 처음 쓸 때(10-28 오전)는 466개였고 팀원 PR이 머지되며 늘었다 |
 | 프로젝트 형태 | 웹 + Python 서버 함수(`api/`) | |
 | 성능 목표 | 정하지 않음, **측정해 기록** | 모델 호출 지연·번들 크기·함수 시간은 단계 A에서 처음 잰다 |
 | 모델 | `LLM_MODEL` 환경변수. 강사님 Claude 키는 아직 없음 | 키 전에는 고정된 가짜 분류기로 만들고 시험한다. 이름은 코드에 넣지 않는다 |
@@ -104,13 +104,18 @@ LangGraph는 어댑터 층에 둔다. 그래야 업무 규칙(의도 종류, 답
 
 ## 3. 단계별 접근
 
-각 단계 끝에서 **전체 시험을 돌려 기준선(466개 통과) 이상**을 확인하고, 한솔의 승인을 받고 커밋한다.
+각 단계 끝에서 **전체 시험을 돌려 기준선(523개 통과) 이상**을 확인하고, 한솔의 승인을 받고 커밋한다.
 
 ### 단계 A: 설치와 배포 위험 먼저 확인 (FR-512, NFR-504, Spec Q-20·Q-23)
 - 하는 일: `py -3.11 -m uv`로 세 라이브러리를 설치(Ask first)해 실제 버전을 기록하고 `requirements.txt`를 다시 만든다. 가짜 분류기로 빈 그래프 한 개를 만든다. 번들 크기와 로컬 실행 시간을 잰다. 동현과 Vercel 의존성 설치 방식(Q-23)을 확인하고, 배포해서 함수가 도는지 본다.
 - 건드리는 파일: `pyproject.toml`, `uv.lock`, `requirements.txt`, `tests/test_graph_smoke.py`(임시, 이후 정리).
 - **끝 확인:** 기존 전체 시험이 그대로 통과 + 가짜 분류기 그래프 시험 통과. 설치한 버전, 번들 크기, 로컬 실행 시간을 이 문서 1장에 기록. 배포에서의 크기·시간은 동현과 확인하고, 한도를 넘으면 **여기서 멈추고** 방식을 다시 정한다.
-- 이 단계만으로 시연 가능한가: 예(그래프가 설치되어 돈다).
+- **단계 A 결과 (2026-10-28, 한솔 PC, 로컬):**
+  - 설치한 버전: `langgraph` 1.2.18, `langchain-core` 1.7.0, `langchain-anthropic` 1.7.7 (위 1장).
+  - `requirements.txt`: 20개 → 47개 패키지. 설치 크기 합 **35.0 MiB**(46개 패키지, 설치된 파일 크기 합). 가장 큰 것은 anthropic 7.0, pydantic-core 5.6, langsmith 3.6, langchain-core 2.3 MiB. Vercel 한도(압축 푼 크기 500MB)의 약 7%이고 `vercel.json`으로 시험·문서 폴더를 빼 둔 상태다. **Vercel에서 실제로 잰 값은 아니다(미측정)**.
+  - 실행 시간(1회 측정, 프로세스 시작 포함, Windows 로컬): `import langgraph.graph` 2.21초, `import langchain_anthropic` 3.89초, 스모크 그래프 만들기 2.1초(import 포함), 그래프 실행 평균 **0.65ms**(200회, 모델 호출 없음). **서버리스의 첫 호출(콜드 스타트)은 import 시간만큼 느려질 수 있다.** Vercel에서의 값은 미측정이라 배포 시험에서 잰다(Q-20).
+  - 시험: 스모크 시험 3개 통과(분기, 알 수 없는 질문, 단계 수 상한 `GraphRecursionError`). 전체 526개 통과(기준선 523 + 3), 14개 건너뜀.
+- 이 단계만으로 시연 가능한가: 예(그래프가 설치되어 돈다). **배포 환경에서의 크기·시간은 동현과 확인이 남았다.**
 
 ### 단계 B: 도메인 약속과 규칙, 시험 먼저 (FR-501~503, 505, 507, 510~512, SC-502·503)
 - 하는 일: 실패하는 시험부터 쓴다 → 의도 종류와 질문 해석 결과 정의, 거래처·품목 확정(기존 `matching` 재사용), 답 문형(숫자는 값으로만), 거부 안내, 입력 점검(빈·너무 긴), 시킴 문장 보조 판별(분류가 틀려도 안전하게).
@@ -200,7 +205,7 @@ LangGraph는 어댑터 층에 둔다. 그래야 업무 규칙(의도 종류, 답
 | SC-513 | 전체 시험 | `uv run python -m unittest discover tests` | 자동 |
 
 - **실행 명령:** `py -3.11 -m uv run python -m unittest discover tests`(또는 `.venv/Scripts/python.exe -m unittest discover tests`와 `PYTHONPATH=src:.`). 실제 DB 시험은 `RUN_LIVE_SUPABASE=1`을 붙인다.
-- **기준선:** 466개 통과, 14개 건너뜀(2026-10-28).
+- **기준선:** 523개 통과, 14개 건너뜀(단계 A 시작 시점, 2026-10-28).
 - **먼저 실패해야 하는 시험:** `test_chat_rules`, `test_architecture`, `test_chat_graph`, `test_draft_review`, `test_draft_graph`, `test_mail_graph_equivalence`, `test_graph_trace`, `test_chat_entrypoint`는 각각 구현 전에 쓰고 실패를 확인한다.
 - **수작업으로만 볼 수 있는 것:** 배포 환경 시간(SC-512), 실제 모델 응답의 품질, 정답 질문 20개의 타당성(한솔 확인). 점검표는 `docs/qa/`에 둔다(`running-qa`).
 - **테스트 데이터:** 기존 `fixtures/`(상품·거래처·메일), 새 `fixtures/chat/`. 합의 데이터는 시험 안에서 만든다(조각 23 전). 가짜 분류기는 질문 문자열 → 분류 결과를 고정한 표로 만든다.
