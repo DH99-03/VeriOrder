@@ -75,7 +75,7 @@ erDiagram
 | `created_at` | 시각 | 가입 시각. 같은 계정으로 다시 로그인해도 줄이 늘지 않는다(FR-025) |
 
 ### 4-2. 메일 연결과 원문 (받은 데이터)
-**`mail_connections`** (Gmail 연결, **제안**: B안)
+**`mail_connections`** (Gmail 연결, **확정·구현**: B안, 마이그레이션 `…15`, PR #81)
 
 | 칸 | 형 | 뜻 |
 |---|---|---|
@@ -84,15 +84,15 @@ erDiagram
 | `provider` | text | 지금은 `gmail`만 |
 | `account_email` | text | 연결한 메일 주소 |
 | `status` | enum `connected` `expired` `revoked` | 토큰 만료·연결 해제 상태 |
-| `history_id` | text N | 새 메일 감지 기준(Gmail `historyId`) |
+| `history_id` | text N | 새 메일 감지 기준(Gmail `historyId`). 지금 구현은 이 칸 대신 라벨(`veriorder`)과 `newer_than:2d` 검색으로 읽고 Message-ID 유일 제약으로 중복을 막는다 |
 | `connected_at`, `last_checked_at` | 시각 | 연결 시각, 마지막 확인 시각(S-11에 표시) |
 
-**`mail_connection_secrets`** (토큰, **제안**, 서버만 읽음)
+**`mail_connection_secrets`** (토큰, **확정·구현**, 서버만 읽음)
 
 | 칸 | 형 | 뜻 |
 |---|---|---|
 | `connection_id` | uuid PK, FK→`mail_connections` | |
-| `refresh_token_encrypted` | text | 암호화한 토큰. 암호화 방식은 **미결정** |
+| `refresh_token_encrypted` | text | 암호화한 토큰. **Supabase Vault**로 암호화해 `save_mail_connection`이 저장하고 `list_pollable_mail_connections`가 서버에만 풀어 준다(확인함: 마이그레이션 `…15`) |
 
 **`mail_messages`** (메일 원문, 확정)
 

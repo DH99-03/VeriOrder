@@ -1,5 +1,7 @@
 # PRD에 합칠 변경 모음 (`prd-additions.md`)
 
+> **2026-10-28 합침 상태:** G2(F14a 설명), G4(ERD), G5·G6(위험 K8), G8·G9, D1~D3은 `prd.md`·`ERD.md`·`data-source.md`에 반영됨. P1~P6(단가 범위)·I1~I4·G1·G3·G7·D5는 팀·지현 확인 전이라 **미반영**.
+
 > **임시 초안이다. 결정 문서가 아니다.** PRD는 여러 사람이 고치는 문서라 충돌을 피하려고 변경을 여기에 모아 둔다. 팀이 합의하면 각 항목을 `prd.md`(와 `01-prd.md`, `IA.md`)에 합치고, 합친 항목은 "합침"으로 바꾼 뒤 이 폴더를 지운다.
 > 기준 문서: `prd.md` v0.4.4(PR #37~#39, `5575779`), `spec.md` 초안, `IA.md`(PR #31·#33), `plan.md`(4일 기준), `CLAUDE.md`. 작성일 2026-10-27, 작성: 동현(Claude 보조).
 > 초안: 단가 범위 계산 `intent-price-range.md` · Gmail 메일 연결 `intent-gmail-connect.md`.
