@@ -1,6 +1,7 @@
 import type { Chunk, Field, ReviewDetail, ReviewLine } from "../domain/review";
 import type { RequestStatus } from "../domain/requestLabels";
 import { getInboxItems, setInboxStatus } from "./mockInbox";
+import { createOrder, reviseOrder } from "./mockOrders";
 
 // 가상(시험 자료). fixtures/mail의 주문 메일 문장을 줄여 옮겼다. 실제 추출 결과가 아니다.
 const body = (n: number) => ({ kind: "body" as const, location: `${n}번째 문장` });
@@ -110,7 +111,11 @@ export function approve(itemId: string, edits: ReviewDetail["lines"]): DecisionR
   detail.lines = edits;
   addEvent(itemId, { from: "requested", to: "approved", actor: "일반(담당자)", note: "원문을 확인하고 등록을 승인함" });
   addEvent(itemId, { from: "approved", to: "processing", actor: "시스템", note: "주문 등록 시작" });
-  addEvent(itemId, { from: "processing", to: "done", actor: "시스템", note: `주문 번호 ORD-시험-${itemId} (시험 자료, 실제 등록 아님)` });
+  const orderNo =
+    detail.verdict.kind === "revision"
+      ? (reviseOrder(detail.verdict.orderNo, itemId, edits) ?? detail.verdict.orderNo)
+      : createOrder(itemId, detail.customerName ?? "", detail.header.poNumber.value, edits);
+  addEvent(itemId, { from: "processing", to: "done", actor: "시스템", note: `주문 번호 ${orderNo} (시험 자료, 실제 등록 아님)` });
   setInboxStatus(itemId, "done");
   return "approved";
 }

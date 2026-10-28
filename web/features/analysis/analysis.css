@@ -1,0 +1,59 @@
+.cards {
+  list-style: none;
+}
+
+.cards h2 {
+  font-size: 1.1rem;
+  margin-bottom: 0.5rem;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.figures > div {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.4rem 0.6rem;
+}
+
+.figures dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.figures dd {
+  font-weight: 700;
+}
+
+.state {
+  padding: 0.4rem 0.75rem;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.state-ok {
+  background: var(--status-bg);
+  color: var(--status-text);
+}
+
+.state-warn,
+.state-failed {
+  background: var(--flag-bg);
+  color: var(--flag-text);
+}
+
+.state-empty {
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  color: var(--muted);
+}
+
+@media (min-width: 768px) {
+  .figures {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

@@ -1,0 +1,55 @@
+// 주문 목록·상세(S-10)의 규칙. 주문은 버전으로 쌓이고 바뀐 값은 지우지 않고 "대체됨"으로 남는다(FR-014).
+export type OrderItemView = { productName: string; quantity: string; unit: string; unitPrice: string | null };
+
+export type OrderVersion = {
+  version: number;
+  state: "current" | "superseded";
+  createdAt: string;
+  fromRequestId: string; // 이 버전을 만든 접수 건(수정 메일이면 원래 주문과 다른 접수 건)
+  items: OrderItemView[];
+};
+
+export type Order = {
+  id: string;
+  orderNo: string;
+  customerName: string;
+  poNumber: string | null;
+  versions: OrderVersion[];
+};
+
+export const currentVersion = (order: Order): OrderVersion | undefined => order.versions.find((v) => v.state === "current");
+
+export type VersionChange = { productName: string; field: "quantity" | "unit" | "unitPrice"; before: string | null; after: string | null };
+
+// 앞 버전과 비교해 값이 달라진 칸, 새로 생긴 품목, 빠진 품목을 모은다. 빠진 품목도 이전 버전에는 그대로 남아 있다.
+export function diffVersions(before: readonly OrderItemView[], after: readonly OrderItemView[]): VersionChange[] {
+  const changes: VersionChange[] = [];
+  for (const item of after) {
+    const prior = before.find((b) => b.productName === item.productName);
+    if (!prior) {
+      changes.push({ productName: item.productName, field: "quantity", before: null, after: item.quantity });
+      continue;
+    }
+    for (const field of ["quantity", "unit", "unitPrice"] as const) {
+      if (prior[field] !== item[field]) changes.push({ productName: item.productName, field, before: prior[field], after: item[field] });
+    }
+  }
+  for (const prior of before) {
+    if (!after.some((a) => a.productName === prior.productName)) {
+      changes.push({ productName: prior.productName, field: "quantity", before: prior.quantity, after: null });
+    }
+  }
+  return changes;
+}
+
+// 새 버전을 더한다. 이전 유효 버전은 지우지 않고 "대체됨"으로 바꾼다.
+export function addVersion(order: Order, items: OrderItemView[], meta: { createdAt: string; fromRequestId: string }): Order {
+  const next = Math.max(0, ...order.versions.map((v) => v.version)) + 1;
+  return {
+    ...order,
+    versions: [
+      ...order.versions.map((v) => (v.state === "current" ? { ...v, state: "superseded" as const } : v)),
+      { version: next, state: "current", items, ...meta },
+    ],
+  };
+}
