@@ -147,5 +147,34 @@ class CompositionTest(unittest.TestCase):
         self.assertTrue(callable(built.authenticate) and built.test_data)
 
 
+class DraftRequestTest(unittest.TestCase):
+    def draft_deps(self):
+        from tests.test_chat_draft import ASK, CUSTOMER, FakeDrafts, draft_classification
+
+        drafts = FakeDrafts()
+        classifier = FakeClassifier({ASK: draft_classification()})
+
+        def authenticate(header):
+            if header != "Bearer GOOD":
+                raise AuthError(401, "로그인이 필요합니다")
+            return Caller(UID, Role.GENERAL, "GOOD")
+
+        return ChatDependencies(authenticate, lambda caller: ChatGraph(classifier, MemoryAgreementReader([]), CATALOG, drafts=drafts)), drafts, ASK
+
+    def test_the_request_id_reaches_the_draft_service_and_the_answer_lists_the_queued_draft(self):
+        d, drafts, ask = self.draft_deps()
+        response = post(d, {"question": ask, "request_id": "r-1"})
+        self.assertEqual(response.status, 200, response.body)
+        self.assertEqual(response.body["intent"], "draft_request")
+        self.assertEqual([(s["kind"], s["request_id"]) for s in response.body["sources"]], [("outbound", "r-1")])
+        self.assertEqual([call[0] for call in drafts.calls], ["r-1"])
+
+    def test_without_a_request_id_it_asks_back_and_a_non_text_request_id_is_a_400(self):
+        d, drafts, ask = self.draft_deps()
+        self.assertIsNotNone(post(d, {"question": ask}).body["clarification"])
+        self.assertEqual(drafts.calls, [])
+        self.assertEqual(post(d, {"question": ask, "request_id": 5}).status, 400)
+
+
 if __name__ == "__main__":
     unittest.main()

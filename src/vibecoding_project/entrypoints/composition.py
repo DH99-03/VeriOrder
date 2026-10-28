@@ -100,11 +100,15 @@ def chat_dependencies(setting: Setting) -> ChatDependencies:
     def graph_for(caller: Caller):
         # 처음 쓸 때만 불러 로그인 확인 실패 같은 빠른 거절이 import 시간(약 4초)을 치르지 않게 한다
         from vibecoding_project.adapters.claude_classifier import build_claude_classifier
+        from vibecoding_project.adapters.claude_draft_composer import build_claude_draft_composer
         from vibecoding_project.adapters.graphs.chat_graph import ChatGraph
         from vibecoding_project.adapters.supabase_agreement_reader import SupabaseAgreementReader
+        from vibecoding_project.adapters.supabase_chat_draft_service import SupabaseChatDraftService
 
-        reader = SupabaseAgreementReader(SupabaseRw(url, anon, user_jwt=caller.token))  # 사용자 토큰으로 읽는다(본인 것만 보임)
-        return ChatGraph(build_claude_classifier(values["LLM_API_KEY"], values["LLM_MODEL"]), reader, load_catalog_from_db(service))
+        as_user = SupabaseRw(url, anon, user_jwt=caller.token)  # 사용자 토큰으로 읽는다(본인 것만 보임)
+        drafts = SupabaseChatDraftService(as_user, SupabaseOutboundRepository(service), build_claude_draft_composer(values["LLM_API_KEY"], values["LLM_MODEL"]))
+        return ChatGraph(build_claude_classifier(values["LLM_API_KEY"], values["LLM_MODEL"]), SupabaseAgreementReader(as_user),
+                         load_catalog_from_db(service), drafts=drafts)
 
     return ChatDependencies(_login_check(values, service), graph_for, test_data=setting("TEST_DATA_MODE") == "1")
 

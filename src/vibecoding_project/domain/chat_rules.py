@@ -9,7 +9,8 @@ from decimal import Decimal
 
 from vibecoding_project.domain.catalog import Catalog, Customer, Product
 from vibecoding_project.domain.chat import (
-    AgreementFact, AgreementKind, ChatAnswer, ChatInputError, ChatIntent, ChatTurn, Classification, Source)
+    AgreementFact, AgreementKind, ChatAnswer, ChatInputError, ChatIntent, ChatTurn, Classification, DraftResult, DraftTopic,
+    Source)
 from vibecoding_project.domain.matching import CustomerMatch, match_product, normalize_key
 
 MAX_QUESTION_CHARS = 500  # 가정: 한 질문의 상한. 평가로 조정한다(spec Q-25와 같은 방식)
@@ -23,6 +24,8 @@ UNSUPPORTED_TEXT = {
     ChatIntent.STATUS: "협의 상태 질문은 아직 지원하지 않습니다.",
     ChatIntent.DRAFT_REQUEST: "질문 메일 초안 요청은 아직 지원하지 않습니다.",
 }
+DRAFT_NEEDS_REQUEST_TEXT = "초안을 올릴 접수 건을 알 수 없습니다. 접수 건 화면에서 챗봇을 열어 다시 요청해 주세요."
+DRAFT_REQUEST_NOT_FOUND_TEXT = "접수 건을 찾을 수 없습니다. 본인이 접수한 건에서만 초안을 만들 수 있습니다."
 UNAVAILABLE_TEXT = "지금은 질문을 이해하지 못했습니다. 잠시 뒤 다시 시도해 주세요. 저장된 값은 바뀌지 않았습니다."
 
 _ORDER_ENDING = r"(?:해\s*줘|해\s*주세요|해\s*달라|해\s*줄래|해\s*주라|해라|하세요|해\s*놔|시켜)"
@@ -182,3 +185,51 @@ def _number(value: Decimal) -> str:
 def _candidates(label: str, items: Sequence) -> str:
     names = ", ".join(item.name for item in items)
     return f"{label}가 하나로 정해지지 않았습니다. 후보: {names}. 어느 쪽인지 알려 주세요."
+
+
+@dataclass(frozen=True)
+class DraftResolution:
+    """초안 요청의 거래처·품목을 회사 설정과 대조한 결과."""
+
+    status: str  # "ready" | "clarify" | "not_found"
+    topic: DraftTopic | None = None
+    message: str = ""
+
+
+def resolve_draft(
+    classification: Classification, catalog: Catalog, learned_aliases: Mapping[str, str], question: str
+) -> DraftResolution:
+    """초안에는 거래처가 필요하고 품목·종류는 선택이다. 애매하면 추측하지 않고 되묻는다."""
+    if not (classification.customer_text or "").strip():
+        return DraftResolution("clarify", message="어느 거래처에 보낼 초안인지 알려 주세요.")
+    customer_match = match_customer(classification.customer_text, catalog.customers)
+    if customer_match.status == "none":
+        return DraftResolution("not_found")
+    if customer_match.status == "ambiguous":
+        return DraftResolution("clarify", message=_candidates("거래처", customer_match.candidates))
+    product_name = None
+    if (classification.product_text or "").strip():
+        product_match = match_product(classification.product_text, catalog.products, learned_aliases)
+        if product_match.status == "none":
+            return DraftResolution("not_found")
+        if product_match.status == "ambiguous":
+            return DraftResolution("clarify", message=_candidates("품목", product_match.candidates))
+        product_name = product_match.product.name
+    return DraftResolution("ready", DraftTopic(customer_match.customer.name, product_name, classification.kind, question))
+
+
+def answer_draft(result: DraftResult, request_id: str) -> ChatAnswer:
+    """초안은 승인 대기함에만 올라간다. 검토에서 끝내 고치지 못한 점은 초안이 아니라 이 답에 적는다(초안이 거래처에 나갈 수 있어서)."""
+    text = f"질문 메일 초안을 승인 대기함에 올렸습니다(제목: {result.subject}). 발송은 일반 사용자가 승인한 뒤에만 됩니다."
+    if result.problems:
+        text += "\n검토에서 확인이 필요한 점: " + "; ".join(result.problems)
+    return ChatAnswer(text, ChatIntent.DRAFT_REQUEST, sources=(Source("outbound", result.outbound_id, request_id, "승인 대기 초안"),))
+
+
+def answer_draft_needs_request() -> ChatAnswer:
+    return answer_clarify(DRAFT_NEEDS_REQUEST_TEXT)
+
+
+def answer_draft_request_not_found() -> ChatAnswer:
+    return ChatAnswer(DRAFT_REQUEST_NOT_FOUND_TEXT, ChatIntent.DRAFT_REQUEST)
+

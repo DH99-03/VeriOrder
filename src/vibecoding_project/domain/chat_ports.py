@@ -3,7 +3,8 @@
 from collections.abc import Sequence
 from typing import Protocol
 
-from vibecoding_project.domain.chat import AgreementFact, AgreementKind, ChatTurn, Classification
+from vibecoding_project.domain.chat import (
+    AgreementFact, AgreementKind, ChatTurn, Classification, DraftResult, DraftText, DraftTopic)
 
 
 class ClassifierUnavailableError(RuntimeError):
@@ -24,3 +25,16 @@ class AgreementReader(Protocol):
     def superseded(self, customer_id: str, product_id: str | None, kind: AgreementKind) -> tuple[AgreementFact, ...]:
         """대체된 이전 값을 새것부터."""
         ...
+
+
+class DraftComposer(Protocol):
+    def compose(self, topic: DraftTopic, feedback: Sequence[str]) -> DraftText:
+        """질문 메일 초안을 쓴다. feedback은 앞 초안의 검토에서 지적된 점이다. 모델을 쓸 수 없으면 ClassifierUnavailableError."""
+        ...
+
+
+class DraftService(Protocol):
+    def create(self, request_id: str, topic: DraftTopic) -> DraftResult:
+        """초안을 만들어 승인 대기함에 올린다(발송하지 않는다). 본인 접수 건이 아니면 KeyError."""
+        ...
+

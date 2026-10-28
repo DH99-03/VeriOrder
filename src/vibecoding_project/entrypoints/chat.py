@@ -27,11 +27,13 @@ def chat(request: HttpRequest, deps: ChatDependencies) -> HttpResponse:
     caller = deps.authenticate(request.headers.get("authorization"))
     require_role(caller, (Role.GENERAL,), "챗봇을 사용")
     body = json_body(request)
-    question, history = body.get("question"), _history(body.get("history"))
+    question, history, request_id = body.get("question"), _history(body.get("history")), body.get("request_id")
     if not isinstance(question, str):
         raise HttpError(400, "요청 값이 맞지 않습니다. 원인: question이 글자가 아닙니다. 해결: 질문을 글자로 보내 주세요.")
+    if request_id is not None and not isinstance(request_id, str):
+        raise HttpError(400, "요청 값이 맞지 않습니다. 원인: request_id가 글자가 아닙니다. 해결: 챗봇을 연 접수 건의 id를 보내 주세요.")
     try:
-        result = deps.graph_for(caller).ask(question, history)
+        result = deps.graph_for(caller).ask(question, history, request_id=request_id)
     except ChatInputError as error:
         raise HttpError(400, str(error)) from error
     answer = result.answer
