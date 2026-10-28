@@ -188,3 +188,9 @@ kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; ba
   .table tbody tr:nth-child(even) > td { background: transparent; }
   .table td[data-label]::before { content: attr(data-label) " "; color: var(--muted); font-weight: 400; }
 }
+
+/* 단위 칩: 접수함 펼침과 확인 화면이 같이 쓴다 */
+.chips { display: flex; gap: 0.5rem; margin-top: 0.4rem; flex-wrap: wrap; align-items: center; }
+.chip-button { min-height: var(--touch-min); padding: 0 1rem; border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.chip-button[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-brand); color: var(--surface); }
+.chip-suggest { border: 1px dashed var(--color-brand); background: var(--color-brand-weak); color: var(--color-brand-deep); }

@@ -11,10 +11,6 @@
 .expand-panel { display: grid; gap: 0.5rem; }
 .box-text { border: 1px solid var(--grid); border-radius: var(--radius-control); padding: 0.5rem 0.75rem; background: var(--bg); }
 .box-text p { margin: 0.25rem 0 0; }
-.chips { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-.chip-button { min-height: var(--touch-min); padding: 0 1rem; border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
-.chip-button[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-brand); color: var(--surface); }
-.chip-suggest { border: 1px dashed var(--color-brand); background: var(--color-brand-weak); color: var(--color-brand-deep); }
 .gmail { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; border: 1px solid var(--grid); border-radius: var(--radius-control); padding: 0.4rem 0.75rem; background: var(--surface); font-size: 0.85rem; color: var(--muted); margin: 0.75rem 0; }
 .gmail-bad { border-color: var(--color-alert); background: var(--color-alert-bg); color: var(--color-alert); font-weight: 500; }
 .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin: 0.5rem 0; }
