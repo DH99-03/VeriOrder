@@ -43,7 +43,12 @@ export function diffVersions(before: readonly OrderItemView[], after: readonly O
 }
 
 // 엑셀·CSV 내보내기(B-03): 현재 버전의 품목을 한 줄씩 내보낸다. 엑셀에서 한글이 깨지지 않게 앞에 BOM을 붙인다.
-const csvCell = (value: string | null) => `"${(value ?? "").replace(/"/g, '""')}"`;
+// 값은 외부 거래처 메일에서 읽어 온 것이라, =, +, -, @, 탭, 줄바꿈으로 시작하면 엑셀이 수식으로 실행할 수 있다(CSV 수식 주입).
+// 그런 값 앞에 '를 붙여 글자로만 보이게 한다. 단가의 음수(-1,200 같은 숫자 모양)만 그대로 둔다.
+const FORMULA_START = /^[=+\-@\t\r]/;
+const PLAIN_NEGATIVE_NUMBER = /^-[\d,]+(\.\d+)?$/;
+export const safeCsvText = (text: string) => (FORMULA_START.test(text) && !PLAIN_NEGATIVE_NUMBER.test(text) ? `'${text}` : text);
+const csvCell = (value: string | null) => `"${safeCsvText(value ?? "").replace(/"/g, '""')}"`;
 export function ordersToCsv(orders: readonly Order[]): string {
   const header = ["주문 번호", "거래처", "발주번호", "현재 버전", "품목", "수량", "단위", "단가"];
   const lines = orders.flatMap((order) => {
