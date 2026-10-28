@@ -41,8 +41,13 @@ export function getInboxItems(): InboxItem[] {
   return store.__inbox;
 }
 
-export function setInboxStatus(id: string, status: InboxItem["status"]) {
-  store.__inbox = getInboxItems().map((item) => (item.id === id ? { ...item, status } : item));
+// 결정이 나면 "확인 필요" 표시와 이유를 걷는다. 안 걷으면 완료 건이 목록 맨 위에 확인 필요로 남는다.
+export function setInboxStatus(id: string, status: InboxItem["status"], line?: InboxItem["line"]) {
+  store.__inbox = getInboxItems().map((item) =>
+    item.id === id
+      ? { ...item, status, line: line ?? item.line, reason: null, stage: item.stage === "needs_review" ? "extracted" : item.stage }
+      : item,
+  );
 }
 
 export function addUploadedMail(mail: ParsedMail): UploadOutcome {

@@ -159,7 +159,8 @@ export function approve(itemId: string, edits: ReviewDetail["lines"], customer?:
       ? (reviseOrder(detail.verdict.orderNo, itemId, edits) ?? detail.verdict.orderNo)
       : createOrder(itemId, detail.customerName ?? "", detail.header.poNumber.value, edits);
   addEvent(itemId, { from: "processing", to: "done", actor: "시스템", note: `주문 번호 ${orderNo} (시험 자료, 실제 등록 아님)` });
-  setInboxStatus(itemId, "done");
+  const first = edits[0];
+  setInboxStatus(itemId, "done", first && item.line ? { ...item.line, product: first.productName.value, quantity: first.quantity.value, unit: first.unit.value } : item.line);
   return { result: "approved", orderNo };
 }
 

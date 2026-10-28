@@ -37,7 +37,8 @@ export function ReviewBoard({ detail, canDecide, previousText, progress }: Props
 
   const chosen = detail.customerName ?? (customer || null);
   const blockers = approvalBlockers(detail, edits, chosen);
-  const remaining = remainingIssues(detail, edits);
+  // 빈 값·불확실 값에 거래처 미확정도 더한다. 아래 "승인 전에 확인할 곳"과 숫자가 같아야 한다.
+  const remaining = remainingIssues(detail, edits) + (chosen ? 0 : 1);
   const isRevision = detail.verdict.kind === "revision";
   const activeKey = picked?.evidence ? evidenceKey(picked.evidence) : null;
   const quote = picked?.evidence ? detail.chunks.find((c) => evidenceKey(c) === activeKey) : undefined;

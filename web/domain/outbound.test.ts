@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { approveOutbound, countByStatus, rejectOutbound, sendApproved, type OutboundMail } from "./outbound.ts";
+import { approveOutbound, countByStatus, questionBody, rejectOutbound, sendApproved, type OutboundMail } from "./outbound.ts";
 
 const now = new Date("2026-10-28T05:00:00.000Z");
 const draft: OutboundMail = {
@@ -40,6 +40,14 @@ test("반려는 사유가 있어야 하고 반려된 메일은 보낼 수 없다
   const rejected = rejectOutbound(draft, " 내용 수정 필요 ", now).mail;
   assert.equal(rejected.rejectReason, "내용 수정 필요");
   assert.equal(sendApproved(rejected, now).error, "승인되지 않은 메일은 보낼 수 없습니다");
+});
+
+test("질문 메일은 품목별로 묶어 쓴다", () => {
+  const body = questionBody("가상식당", ["양파 · 단위", "대파 · 수량", "대파 · 단위"]);
+  assert.match(body, /양파의 단위, 대파의 수량·단위를 알려/);
+  assert.match(questionBody("가상식당", ["양파 · 수량"]), /양파의 수량을 알려/);
+  assert.doesNotMatch(body, /\(를\)| · /);
+  assert.match(questionBody("가상식당", []), /내용을 확인해 주시면/);
 });
 
 test("상태별 개수를 센다", () => {
