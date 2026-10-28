@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { senderKey, toInboxItem, toInboxItems, type DbInboxRow } from "./inboxFromDb.ts";
+
+const field = (value: string | null, ambiguous = false) => ({ value, source: null, ambiguous });
+const row = (over: Partial<DbInboxRow> = {}): DbInboxRow => ({
+  id: "req-1",
+  status: "requested",
+  ai_stage: "extracted",
+  created_at: "2026-10-28T01:00:00+00:00",
+  mail_messages: { message_id: "m1@x", source: "upload", from_address: "Buy@Sample.example", subject: "주문", mail_attachments: [] },
+  extractions: [
+    { status: "ok", created_at: "2026-10-28T01:00:01+00:00", raw_json: { lines: [{ product_name: field("양파"), quantity: field("50"), unit: field("kg"), unit_price: field(null) }, { product_name: field("감자"), quantity: field("5"), unit: field("kg"), unit_price: field(null) }] } },
+  ],
+  ...over,
+});
+const senders = new Map([["buy@sample.example", "가상식당"]]);
+
+test("발신 주소는 이름 부분을 떼고 소문자로 맞춘다", () => {
+  assert.equal(senderKey("가상식당 <Buy@Sample.example>"), "buy@sample.example");
+  assert.equal(senderKey(" A@B.C "), "a@b.c");
+});
+
+test("행을 접수함 카드로 바꾼다: 거래처는 발신 주소로 찾고 첫 품목과 나머지 건수를 담는다", () => {
+  const item = toInboxItem(row(), senders)!;
+  assert.equal(item.customerName, "가상식당");
+  assert.equal(item.status, "requested");
+  assert.equal(item.source, "upload");
+  assert.deepEqual(item.line, { product: "양파", quantity: "50", unit: "kg", more: 1 });
+  assert.equal(item.reason, null);
+  assert.equal(item.judgement, null);
+});
+
+test("등록되지 않은 발신 주소는 거래처 미식별이고, 확인 필요면 그 이유를 말한다", () => {
+  const item = toInboxItem(row({ ai_stage: "needs_review", mail_messages: { ...row().mail_messages!, from_address: "who@else.example" } }), senders)!;
+  assert.equal(item.customerName, null);
+  assert.equal(item.reason, "거래처 미식별");
+});
+
+test("단위가 비어 있으면 단위 누락, 불확실한 칸이 있으면 불확실한 값, 아니면 일반 문구", () => {
+  const withLines = (lines: unknown[]) => row({ ai_stage: "needs_review", extractions: [{ status: "ok", created_at: "2026-10-28T01:00:01+00:00", raw_json: { lines } }] });
+  const base = { product_name: field("양파"), quantity: field("1"), unit_price: field(null) };
+  assert.equal(toInboxItem(withLines([{ ...base, unit: field(null) }]), senders)!.reason, "단위 누락");
+  assert.equal(toInboxItem(withLines([{ ...base, unit: field("kg", true) }]), senders)!.reason, "불확실한 값");
+  assert.equal(toInboxItem(withLines([{ ...base, unit: field("kg") }]), senders)!.reason, "확인 필요");
+});
+
+test("확인 필요가 아니면 이유를 붙이지 않는다", () => {
+  assert.equal(toInboxItem(row({ ai_stage: "awaiting_reply" }), senders)!.reason, null);
+});
+
+test("첨부 이름으로 형식을 정한다(엑셀 > PDF > 기타 > 본문)", () => {
+  const mail = (names: string[]) => row({ mail_messages: { ...row().mail_messages!, mail_attachments: names.map((filename) => ({ filename })) } });
+  assert.equal(toInboxItem(mail([]), senders)!.format, "본문");
+  assert.equal(toInboxItem(mail(["a.pdf", "b.XLSX"]), senders)!.format, "엑셀 첨부");
+  assert.equal(toInboxItem(mail(["a.PDF"]), senders)!.format, "PDF 첨부");
+  assert.equal(toInboxItem(mail(["a.png"]), senders)!.format, "첨부 있음");
+});
+
+test("추출 결과가 없거나 모양이 이상해도 깨지지 않는다(품목 없음, 제목 없음)", () => {
+  assert.equal(toInboxItem(row({ extractions: [] }), senders)!.line, null);
+  assert.equal(toInboxItem(row({ extractions: [{ status: "failed", created_at: "x", raw_json: { lines: [] } }] }), senders)!.line, null);
+  assert.equal(toInboxItem(row({ extractions: [{ status: "ok", created_at: "x", raw_json: { lines: "이상함" } }] }), senders)!.line, null);
+  assert.equal(toInboxItem(row({ mail_messages: { ...row().mail_messages!, subject: null } }), senders)!.subject, "(제목 없음)");
+});
+
+test("가장 최근에 성공한 추출 결과를 쓴다", () => {
+  const raw = (name: string) => ({ lines: [{ product_name: field(name), quantity: field("1"), unit: field("kg"), unit_price: field(null) }] });
+  const item = toInboxItem(row({ extractions: [{ status: "ok", created_at: "2026-10-28T02:00:00+00:00", raw_json: raw("나중") }, { status: "ok", created_at: "2026-10-28T01:00:00+00:00", raw_json: raw("먼저") }] }), senders)!;
+  assert.equal(item.line?.product, "나중");
+});
+
+test("메일이 없는 행은 건너뛴다", () => {
+  assert.deepEqual(toInboxItems([row({ mail_messages: null }), row({ id: "req-2" })], senders).map((i) => i.id), ["req-2"]);
+});

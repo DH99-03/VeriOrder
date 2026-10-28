@@ -4,7 +4,7 @@ import { Icon } from "@/web/components/Icon";
 import { Notice } from "@/web/components/Notice";
 import { Toast } from "@/web/components/Toast";
 import { getCustomerInfo } from "@/web/data/mockCustomers";
-import { getInboxItems } from "@/web/data/mockInbox";
+import { loadInbox } from "@/web/data/inboxSource";
 import { getOrders } from "@/web/data/mockOrders";
 import { getReview } from "@/web/data/mockReview";
 import { filterInbox, formatReceivedAt, isInboxFilter, isSortOption, pageOf, sortInboxBy, summarize } from "@/web/domain/inbox";
@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
   const sort = isSortOption(sp.o) ? sp.o : "attention";
   const now = new Date();
 
-  const all = getInboxItems();
+  const { items: all, testData, error: loadError } = await loadInbox();
   const counts = summarize(all, now);
   const found = sortInboxBy(filterInbox(all, filter, query, now), sort);
   const paged = pageOf(found, Number(text(sp.p)), PAGE_SIZE);
@@ -66,12 +66,13 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
         ]}
         side={{ label: "반려", count: rejectedCount(all), href: "/inbox?f=rejected", current: filter === "rejected" }}
       />
-      <p className="muted">내 접수함이에요. 내가 올린 메일과 내가 연결한 Gmail로 온 메일만 보여요. (시험 자료)</p>
+      <p className="muted">내 접수함이에요. 내가 올린 메일과 내가 연결한 Gmail로 온 메일만 보여요.{testData && " (시험 자료)"}</p>
       {result === "approved" && (
         <Toast text={`${orderNo || "주문"} 등록됐어요`} href={order ? `/orders/${encodeURIComponent(order.id)}` : "/orders"} linkLabel="보기" />
       )}
       {result === "rejected" && <Notice text="반려했어요. 사유는 처리 기록에 남았어요." />}
-      <GmailStatus checkedAt={formatReceivedAt(now.toISOString())} />
+      {loadError && <Notice text={loadError} />}
+      {testData && <GmailStatus checkedAt={formatReceivedAt(now.toISOString())} />}
       <UploadForm result={result} />
       {query && (
         <p className="filters">

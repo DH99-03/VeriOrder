@@ -9,7 +9,7 @@ import { PageSearch } from "@/web/components/PageSearch";
 import { SidebarHandle } from "@/web/components/SidebarHandle";
 import { Wordmark } from "@/web/components/Wordmark";
 import { ChatDrawer } from "@/web/features/chat/ChatDrawer";
-import { getInboxItems } from "@/web/data/mockInbox";
+import { loadInbox } from "@/web/data/inboxSource";
 import { getOutbox } from "@/web/data/mockPanels";
 import { getRole } from "@/web/data/session";
 import { firstScreen, menuFor, ROLE_LABEL, tabsFor } from "@/web/domain/access";
@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const role = await getRole();
   if (!role) redirect("/login");
   await connection(); // 오늘 접수 숫자는 요청 때마다 계산한다
-  const summary = summarize(getInboxItems(), new Date());
+  const summary = summarize((await loadInbox()).items, new Date());
   const badges: Record<string, number> = { "/inbox": summary.pendingApproval, "/approvals": countByStatus(getOutbox(), "pending") };
   const needs = summary.needsReview;
   const items = menuFor(role).map(({ path, label }) => ({ path, label, badge: badges[path] }));

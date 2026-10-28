@@ -1,0 +1,88 @@
+import type { InboxItem, MailFormat } from "./inbox.ts";
+import type { AiStage, RequestStatus } from "./requestLabels.ts";
+
+// DB 행(requests + 메일 + 추출 결과) → 접수함 카드 모양(InboxItem). 화면은 InboxItem만 알고 DB 모양을 모른다.
+export type DbInboxRow = {
+  id: string;
+  status: RequestStatus;
+  ai_stage: AiStage;
+  created_at: string;
+  mail_messages: {
+    message_id: string;
+    source: "upload" | "gmail";
+    from_address: string;
+    subject: string | null;
+    mail_attachments: { filename: string }[] | null;
+  } | null;
+  extractions: { status: string; created_at: string; raw_json: unknown }[] | null;
+};
+
+// 발신 주소(소문자) → 거래처 이름. customer_senders와 customers에서 만든다.
+export type SenderMap = ReadonlyMap<string, string>;
+
+const text = (field: unknown): string | null => {
+  const value = (field as { value?: unknown } | null | undefined)?.value;
+  return typeof value === "string" && value.trim() !== "" ? value : null;
+};
+
+// "이름 <a@b.c>" 형태에서도 주소만 뽑아 소문자로 맞춘다.
+export const senderKey = (from: string) => (from.match(/<([^>]+)>/)?.[1] ?? from).trim().toLowerCase();
+
+function formatOf(files: readonly { filename: string }[]): MailFormat {
+  const names = files.map((f) => f.filename.toLowerCase());
+  if (names.some((n) => /\.(xlsx?|csv)$/.test(n))) return "엑셀 첨부";
+  if (names.some((n) => n.endsWith(".pdf"))) return "PDF 첨부";
+  return names.length > 0 ? "첨부 있음" : "본문";
+}
+
+type ExtractedLine = { product: string | null; quantity: string | null; unit: string | null; ambiguous: boolean };
+
+// 가장 최근에 성공한 추출 결과의 품목 줄. 읽을 수 없는 모양이면 빈 목록으로 본다(화면이 깨지지 않게).
+function linesOf(row: DbInboxRow): ExtractedLine[] {
+  const ok = (row.extractions ?? []).filter((e) => e.status === "ok").sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const raw = (ok.at(-1)?.raw_json as { lines?: unknown } | undefined)?.lines;
+  if (!Array.isArray(raw)) return [];
+  return raw.map((line: Record<string, unknown>) => ({
+    product: text(line?.product_name),
+    quantity: text(line?.quantity),
+    unit: text(line?.unit),
+    ambiguous: ["product_name", "quantity", "unit", "unit_price"].some((k) => (line?.[k] as { ambiguous?: unknown } | undefined)?.ambiguous === true),
+  }));
+}
+
+// "확인 필요"인 이유는 DB에 저장되어 있지 않다. 저장된 값으로 알 수 있는 것만 말하고, 모르면 일반 문구를 쓴다.
+// shortcut: 단가 편차 같은 검증 결과는 업로드 응답에만 있고 저장되지 않아 이유로 보이지 못한다. 저장 칸이 생기면 그것을 읽는다.
+function reasonOf(stage: AiStage, customerName: string | null, lines: readonly ExtractedLine[]): string | null {
+  if (stage !== "needs_review") return null;
+  if (customerName === null) return "거래처 미식별";
+  if (lines.some((l) => l.unit === null)) return "단위 누락";
+  if (lines.some((l) => l.ambiguous)) return "불확실한 값";
+  return "확인 필요";
+}
+
+export function toInboxItem(row: DbInboxRow, senders: SenderMap): InboxItem | null {
+  const mail = row.mail_messages;
+  if (!mail) return null; // 메일 없이 요청만 보이는 일은 없어야 한다. 보이면 건너뛴다.
+  const customerName = senders.get(senderKey(mail.from_address)) ?? null;
+  const lines = linesOf(row);
+  const first = lines[0];
+  return {
+    id: row.id,
+    messageId: mail.message_id,
+    subject: mail.subject?.trim() || "(제목 없음)",
+    sender: mail.from_address,
+    customerName,
+    format: formatOf(mail.mail_attachments ?? []),
+    status: row.status,
+    stage: row.ai_stage,
+    receivedAt: row.created_at,
+    source: mail.source,
+    line: first ? { product: first.product, quantity: first.quantity, unit: first.unit, more: lines.length - 1 } : null,
+    judgement: null, // shortcut: 신규·수정 판정은 저장되지 않는다. 화면은 null이면 "신규"로 보인다.
+    reason: reasonOf(row.ai_stage, customerName, lines),
+  };
+}
+
+export function toInboxItems(rows: readonly DbInboxRow[], senders: SenderMap): InboxItem[] {
+  return rows.map((row) => toInboxItem(row, senders)).filter((item): item is InboxItem => item !== null);
+}
