@@ -87,6 +87,31 @@ class Source:
 
 
 @dataclass(frozen=True)
+class DraftTopic:
+    """질문 메일 초안의 주제. request_text는 사용자가 쓴 요청 문장이며 모델에는 참고용 데이터로만 간다."""
+
+    customer_name: str
+    product_name: str | None
+    kind: AgreementKind | None
+    request_text: str
+
+
+@dataclass(frozen=True)
+class DraftText:
+    subject: str
+    body: str
+
+
+@dataclass(frozen=True)
+class DraftResult:
+    """승인 대기함에 올린 초안. problems는 검토에서 끝내 고치지 못한 점(비어 있으면 검토 통과)이다."""
+
+    outbound_id: str
+    subject: str
+    problems: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class ChatAnswer:
     text: str
     intent: ChatIntent
