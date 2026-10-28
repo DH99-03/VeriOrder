@@ -124,6 +124,12 @@
   align-items: center;
 }
 
+.inbox-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .flag {
   background: var(--flag-bg);
   color: var(--flag-text);

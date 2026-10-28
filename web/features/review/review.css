@@ -1,0 +1,199 @@
+/* 원문 대조 확인(S-03, S-04). 상태는 색만이 아니라 글자로도 보인다. */
+.issues {
+  background: var(--flag-bg);
+  color: var(--flag-text);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+
+.issues-clear {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.issues h2 {
+  font-size: 1.1rem;
+}
+
+.issues ul,
+.blockers,
+.compare ul {
+  margin-left: 1.25rem;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.verdict {
+  margin-top: 0.75rem;
+  font-weight: 700;
+}
+
+.compare,
+.history {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+
+.compare h2,
+.history h2,
+.review-grid h2 {
+  font-size: 1.1rem;
+  margin-bottom: 0.5rem;
+}
+
+ins {
+  background: var(--status-bg);
+  color: var(--status-text);
+  text-decoration: none;
+  padding: 0 0.25rem;
+}
+
+del {
+  color: var(--muted);
+}
+
+.review-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.chunks {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.chunk {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+
+.chunk-label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.chunk-active {
+  border: 3px solid var(--focus);
+  background: var(--status-bg);
+  color: var(--status-text);
+}
+
+.chunk-active .chunk-label {
+  color: inherit;
+  font-weight: 700;
+}
+
+.line {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.line legend {
+  font-weight: 700;
+  padding: 0 0.25rem;
+}
+
+.line-field {
+  display: grid;
+  grid-template-columns: 4rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.line-field input,
+.reject textarea {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.line-field input[aria-invalid="true"] {
+  border: 2px solid var(--flag-text);
+}
+
+.evidence-button {
+  white-space: nowrap;
+  padding: 0 0.6rem;
+}
+
+.evidence-button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.check {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+
+.check-warn,
+.check-unknown {
+  color: var(--flag-text);
+}
+
+.decision {
+  margin: 1rem 0;
+}
+
+.blockers {
+  color: var(--flag-text);
+  margin-bottom: 0.5rem;
+}
+
+.decision .button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.reject {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.reject textarea {
+  padding: 0.5rem;
+  width: 100%;
+}
+
+.history ol {
+  margin-left: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .review-grid {
+    grid-template-columns: 1fr 1.4fr;
+    align-items: start;
+  }
+
+  .chunks {
+    position: sticky;
+    top: 1rem;
+  }
+}
