@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef } from "react";
+import { questionBody } from "@/web/domain/outbound";
 import { submitQuestionMail } from "./actions";
 
 // 질문 메일 초안: 확인 화면 안 모달에서 읽고 바로 발송 승인까지 끝낼 수 있다(B-18). 닫거나 "나중에 승인"을 누르면 승인 대기함에 남는다.
 export function QuestionMail({ id, customer, missing }: { id: string; customer: string; missing: string[] }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const draft = `${customer}님, 안녕하세요.\n${missing.length ? `${missing.join(", ")}을(를) 알려 주시면` : "내용을 확인해 주시면"} 확인 후 등록하겠어요.\n감사합니다.`;
+  const draft = questionBody(customer, missing);
   return (
     <>
       <button type="button" className="button-quiet" onClick={() => ref.current?.showModal()}>

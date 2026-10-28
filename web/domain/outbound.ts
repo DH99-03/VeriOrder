@@ -48,3 +48,17 @@ export function rejectOutbound(mail: OutboundMail, reason: string, now: Date): D
 
 export const countByStatus = (mails: readonly OutboundMail[], status: OutboundStatus) =>
   mails.filter((m) => m.status === status).length;
+
+// 질문 메일 본문. 확인할 곳 이름("양파 · 단위")을 품목별로 묶어 사람이 쓴 문장처럼 만든다.
+export function questionBody(customer: string, missing: readonly string[]): string {
+  const byProduct = new Map<string, string[]>();
+  for (const label of missing) {
+    const [product, field] = label.split(" · ");
+    byProduct.set(product, [...(byProduct.get(product) ?? []), field ?? ""].filter(Boolean));
+  }
+  const parts = [...byProduct].map(([product, fields]) => (fields.length ? `${product}의 ${fields.join("·")}` : product));
+  const list = parts.join(", ");
+  const last = list.charCodeAt(list.length - 1) - 0xac00; // 받침이 있으면 "을", 없으면 "를"
+  const ask = parts.length ? `${list}${last >= 0 && last % 28 !== 0 ? "을" : "를"} 알려 주시면` : "내용을 확인해 주시면";
+  return `${customer}님, 안녕하세요.\n${ask} 확인 후 등록하겠습니다.\n감사합니다.`;
+}
