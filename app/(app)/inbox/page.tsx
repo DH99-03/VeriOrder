@@ -86,7 +86,7 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
           <strong>{filter === "all" && !query ? "아직 접수된 주문이 없어요" : "조건에 맞는 접수 건이 없어요"}</strong>
           <p>메일함을 연결하거나 .eml 파일을 올리면 AI가 읽어 줘요.</p>
           <div className="actions">
-            <Link href="/settings" className="button">Gmail 연결하기</Link>
+            <Link href="/settings/mail" className="button">Gmail 연결하기</Link>
             <Link href="#upload" className="button-quiet">.eml 올리기</Link>
           </div>
         </div>
