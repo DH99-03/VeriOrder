@@ -210,7 +210,6 @@ kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; ba
   .nav-logout { justify-content: flex-start; }
   .content { padding: 0.5rem 2rem 6rem; }
   .login-split { grid-template-columns: 1fr 1fr; }
-  body.chat-open .content { margin-right: 22rem; }
 }
 
 @media (max-width: 767px) {
@@ -462,8 +461,6 @@ kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; ba
   .bottom-bar { bottom: 3.5rem; }
   .gmail-chip { display: inline-flex; align-items: center; font-size: 0.75rem; white-space: nowrap; border-color: var(--color-brand); color: var(--color-brand-deep); background: var(--color-brand-weak); }
   .topbar-end .user-chip { display: none; }
-  /* 질문하기: 오른쪽 아래 둥근 버튼(한솔의 ChatDrawer 버튼) */
-  .topbar-end .chat-toggle { position: fixed; right: 1rem; bottom: 4.6rem; z-index: 13; min-height: 3rem; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--color-brand); color: var(--color-card); box-shadow: 0 4px 12px color-mix(in srgb, var(--color-brand) 40%, transparent); }
   .quick-tiles { gap: 0.25rem; }
   /* 목록: 카드 대신 한 줄 목록(거래처 굵게 / 제목 / 오른쪽 품목·상태) */
   .ic-list { gap: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
