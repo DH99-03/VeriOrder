@@ -240,6 +240,16 @@ class ScreenHintTest(unittest.TestCase):
         self.assertEqual(answer_unsupported(ChatIntent.STATUS).text, answer_unsupported(ChatIntent.STATUS, "협의 어디까지 됐어?").text)
         self.assertIn("아직 지원하지 않습니다", answer_unsupported(ChatIntent.DRAFT_REQUEST, "승인 대기함에 올릴 초안 써줘").text)
 
+    def test_a_value_from_an_approved_order_says_so_in_the_answer_and_the_source_label(self):
+        order = fact("1200", origin="order")
+        current = answer_current(ready(), order)
+        self.assertIn("승인한 주문", current.text)
+        self.assertEqual([s.label for s in current.sources], ["승인한 주문의 근거 메일"])
+        evidence = answer_evidence(ready(), order, (fact("1100", state="superseded", origin="order", mail="m-old"),))
+        self.assertEqual([s.label for s in evidence.sources], ["현재 승인한 주문의 근거 메일", "이전 승인한 주문의 근거 메일"])
+        self.assertIn("이전 승인한 주문(대체됨)", evidence.text)
+        self.assertIn("합의", answer_current(ready(), fact("1400")).text)
+
 
 if __name__ == "__main__":
     unittest.main()
