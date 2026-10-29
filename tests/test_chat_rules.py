@@ -201,7 +201,8 @@ class ScreenHintTest(unittest.TestCase):
 
     def test_questions_about_other_screens_name_the_screen(self):
         cases = {
-            "승인 대기 중인 메일 있어?": "승인 대기함",
+            "승인 대기 중인 메일 있어?": "접수함",
+            "아직 안 보낸 보낼 메일 있어?": "보낼 메일함",
             "오늘 들어온 새 메일 몇 건이야?": "접수함",
             "등록된 주문 목록 보여줘": "주문 화면",
             "시세 대비 편차가 얼마야?": "분석 화면",
@@ -220,7 +221,7 @@ class ScreenHintTest(unittest.TestCase):
     def test_out_of_scope_answer_points_to_the_screen_without_numbers(self):
         answer = answer_out_of_scope("승인 대기 중인 메일 있어?")
         self.assertEqual(answer.intent, ChatIntent.OUT_OF_SCOPE)
-        self.assertIn("승인 대기함에서 확인해 주세요", answer.text)
+        self.assertIn("접수함에서 확인해 주세요", answer.text)
         self.assertNotIn("관련 없는", answer.text)  # 업무 질문인데 "업무와 관련 없다"고 하면 안 된다
         self.assertFalse(any(ch.isdigit() for ch in answer.text))
 
@@ -232,7 +233,7 @@ class ScreenHintTest(unittest.TestCase):
         # 실제 모델이 "승인 대기 중인 메일 있어?"를 status로 분류한다. 협의 상태를 물은 것이 아니므로 "협의 상태 질문은…"이라 답하면 어색하다
         answer = answer_unsupported(ChatIntent.STATUS, "승인 대기 중인 메일 있어?")
         self.assertEqual(answer.intent, ChatIntent.STATUS)
-        self.assertIn("승인 대기함에서 확인해 주세요", answer.text)
+        self.assertIn("접수함에서 확인해 주세요", answer.text)
         self.assertNotIn("협의 상태", answer.text)
 
     def test_a_real_status_question_and_draft_requests_keep_their_notice(self):

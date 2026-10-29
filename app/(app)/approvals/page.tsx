@@ -1,8 +1,11 @@
 import { Notice } from "@/web/components/Notice";
-import { NotReady } from "@/web/components/NotReady";
 import { inboxMode } from "@/web/data/inboxSource";
 import { getInboxItems } from "@/web/data/mockInbox";
 import { getOutbox } from "@/web/data/mockPanels";
+import { loadOutbox } from "@/web/data/outboxSource";
+import { loadInbox } from "@/web/data/inboxSource";
+import { composeOptions } from "@/web/domain/outboundCompose";
+import { ComposeMail } from "@/web/features/approvals/ComposeMail";
 import { getReview } from "@/web/data/mockReview";
 import { countByStatus, OUTBOUND_LABEL, type OutboundStatus } from "@/web/domain/outbound";
 import type { IconName } from "@/web/components/Icon";
@@ -12,51 +15,59 @@ import { OutboxList } from "@/web/features/approvals/OutboxList";
 import { RelatedPanel } from "@/web/features/approvals/RelatedPanel";
 import { buildRows } from "@/web/features/inbox/rows";
 
-export const metadata = { title: "승인 대기함" };
+export const metadata = { title: "보낼 메일함" };
 
 const NOTICES: Record<string, { text: string; urgent: boolean }> = {
-  approved: { text: "발송을 승인했습니다 (시험 자료, 실제 메일은 나가지 않았습니다).", urgent: false },
-  rejected: { text: "반려했습니다. 사유가 남았습니다.", urgent: false },
-  reason: { text: "반려 사유를 입력해야 반려할 수 있습니다.", urgent: true },
-  closed: { text: "이미 처리된 메일입니다. 다시 승인하거나 반려할 수 없습니다.", urgent: true },
+  approved: { text: "보내기를 눌렀습니다. 실제 메일은 아직 나가지 않습니다(발송 기능은 준비 중).", urgent: false },
+  rejected: { text: "보내지 않기로 했습니다. 사유가 남았습니다.", urgent: false },
+  reason: { text: "보내지 않는 사유를 입력해야 합니다.", urgent: true },
+  closed: { text: "이미 처리된 메일입니다. 다시 보내거나 보내지 않을 수 없습니다.", urgent: true },
+  saved: { text: "메일을 저장했습니다. 아래 '보내기 전' 목록에서 다듬고 보내세요.", urgent: false },
+  gone: { text: "메일을 찾을 수 없습니다. 목록을 새로고침해 주세요.", urgent: true },
+  login: { text: "로그인 정보를 확인하지 못했습니다. 다시 로그인한 뒤 눌러 주세요.", urgent: true },
+  forbidden: { text: "보내기는 영업지원팀(일반) 계정만 할 수 있습니다. 계정 역할을 확인해 주세요.", urgent: true },
+  invalid: { text: "제목이나 본문이 비어 있어 처리하지 못했습니다. 내용을 채우고 다시 눌러 주세요.", urgent: true },
+  failed: { text: "처리하지 못했습니다. 잠시 뒤 다시 눌러 주세요. 계속되면 관리자에게 알려 주세요.", urgent: true },
 };
 
 export default async function Page({ searchParams }: PageProps<"/approvals">) {
   await requireAccess("/approvals");
-  // shortcut: 발송 메일(승인 대기함)은 아직 가짜 저장소다. 실제 DB로 로그인하면 가짜 목록 대신 준비 중 안내만 보이고, 연결할 때 이 분기를 지운다.
-  if ((await inboxMode()) === "db") return <NotReady title="승인 대기함" text="거래처로 나가는 메일의 승인은 아직 실제 서버와 연결되지 않았어요. 연결되면 여기서 승인하고, 승인 전에는 아무 메일도 나가지 않아요." />;
+  const live = (await inboxMode()) === "db"; // 실제 DB면 DB의 보낼 메일, 아니면 시험 자료
   const { result, ref, f } = await searchParams;
   const filter = f === "pending" || f === "approved" || f === "sent" || f === "rejected" ? f : "all";
   const refId = typeof ref === "string" ? ref : null;
-  const refItem = refId ? getInboxItems().find((i) => i.id === refId) : undefined;
+  const loaded = live ? await loadOutbox() : null;
+  const refItem = refId && !live ? getInboxItems().find((i) => i.id === refId) : undefined;
   const refRow = refItem ? buildRows([refItem], getReview)[0] : null;
-  const all = getOutbox();
+  const all = loaded ? loaded.mails : getOutbox();
   const mails = all.filter((m) => filter === "all" || m.status === filter).sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
-  const customers = Object.fromEntries(getInboxItems().map((i) => [i.id, i.customerName]));
+  const customers = loaded ? loaded.customers : Object.fromEntries(getInboxItems().map((i) => [i.id, i.customerName]));
   const pct = (n: number) => (all.length === 0 ? 0 : Math.round((n / all.length) * 100));
   const STAGES: [OutboundStatus, IconName][] = [["pending", "send"], ["approved", "check"], ["sent", "check"]];
   const notice = typeof result === "string" ? NOTICES[result] : undefined;
   return (
     <section>
-      <h1>승인 대기함</h1>
+      <h1>보낼 메일함</h1>
       <p className="muted">
-        거래처로 나가는 메일은 AI·챗봇이 만든 초안도 여기서 승인해야 나갑니다. 승인 전에는 발송되지 않습니다. (시험 자료)
+        AI·챗봇이 만든 초안은 여기서 읽고 보내기를 눌러야 나갑니다. 보내기 전에는 발송되지 않습니다. 보내기 전에 제목과 본문을 마지막으로 다듬을 수 있습니다. (실제 메일 발송은 아직 없고 상태만 바뀝니다{live ? "" : ", 시험 자료"})
       </p>
+      {loaded?.error && <Notice text={loaded.error} urgent />}
       <PipelineBar
         label="발송 단계"
         stages={STAGES.map(([status, icon]) => ({ label: OUTBOUND_LABEL[status], count: countByStatus(all, status), pct: pct(countByStatus(all, status)), icon, href: `/approvals?f=${status}`, current: filter === status }))}
         summary={[
-          { label: `승인 대기 ${countByStatus(all, "pending")}건`, href: "/approvals?f=pending", current: filter === "pending", alert: true },
+          { label: `보내기 전 ${countByStatus(all, "pending")}건`, href: "/approvals?f=pending", current: filter === "pending", alert: true },
           { label: `전체 ${all.length}건`, href: "/approvals", current: filter === "all" },
         ]}
-        side={{ label: "반려", count: countByStatus(all, "rejected"), href: "/approvals?f=rejected", current: filter === "rejected" }}
+        side={{ label: "보내지 않음", count: countByStatus(all, "rejected"), href: "/approvals?f=rejected", current: filter === "rejected" }}
       />
       {notice && <Notice {...notice} />}
-      <div className={refId ? "split" : undefined}>
+      <ComposeMail options={composeOptions((await loadInbox()).items)} />
+      <div className={refId && !live ? "split" : undefined}>
         <div>
-          <OutboxList mails={mails} customers={customers} selectedRequestId={refId} />
+          <OutboxList mails={mails} customers={customers} selectedRequestId={refId} linkToInbox={live} />
         </div>
-        {refId && <RelatedPanel requestId={refId} row={refRow} />}
+        {refId && !live && <RelatedPanel requestId={refId} row={refRow} />}
       </div>
     </section>
   );

@@ -30,7 +30,7 @@ class SupabaseOutboundRepository:
 
     def save(self, before: OutboundMail, after: OutboundMail) -> None:
         changed = self._rest.patch("outbound_mails", {
-            "status": after.status.value, "approved_by": after.decided_by, "approved_at": _iso(after.decided_at),
+            "status": after.status.value, "subject": after.subject, "body": after.body, "approved_by": after.decided_by, "approved_at": _iso(after.decided_at),
             "sent_at": _iso(after.sent_at), "failure_reason": after.reason or None},
             id=f"eq.{before.outbound_id}", status=f"eq.{before.status.value}")
         if changed:

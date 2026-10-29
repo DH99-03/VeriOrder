@@ -201,7 +201,7 @@ class ContextAndLimitsTest(unittest.TestCase):
         table = {"승인 대기 중인 메일 있어?": Classification(ChatIntent.OUT_OF_SCOPE), "시세 편차 상태 알려줘": Classification(ChatIntent.STATUS),
                  "오늘 날씨 어때?": Classification(ChatIntent.OUT_OF_SCOPE)}
         chat, _, reader = graph(table, [fact()])
-        self.assertIn("승인 대기함에서 확인해 주세요", chat.ask("승인 대기 중인 메일 있어?").answer.text)
+        self.assertIn("접수함에서 확인해 주세요", chat.ask("승인 대기 중인 메일 있어?").answer.text)
         self.assertIn("분석 화면에서 확인해 주세요", chat.ask("시세 편차 상태 알려줘").answer.text)
         self.assertIn("관련 없는 질문", chat.ask("오늘 날씨 어때?").answer.text)
         self.assertEqual(reader.calls, 0)

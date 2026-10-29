@@ -65,3 +65,9 @@
   margin: 1.25rem 0 0.5rem;
   font-size: 1rem;
 }
+
+/* 보내기 전 메일의 제목·본문 수정 칸 */
+.compose-mail { margin: 0.5rem 0 1rem; }
+.mail-edit { display: grid; gap: 0.5rem; flex: 1 1 100%; }
+.mail-edit input, .mail-edit textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.mail-edit .button { justify-self: start; }

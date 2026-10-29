@@ -22,7 +22,7 @@ class FakeDrafts:
         self.calls.append((request_id, topic))
         if self.error:
             raise self.error
-        return DraftResult("o-1", "[가상식당] 단가 확인 요청드립니다", tuple(self.problems))
+        return DraftResult(request_id, "[가상식당] 단가 확인 요청드립니다", "단가를 확인해 주세요.", tuple(self.problems))
 
 
 def graph(drafts, table=None, error=None, facts=()):
@@ -31,25 +31,28 @@ def graph(drafts, table=None, error=None, facts=()):
 
 
 class DraftRequestTest(unittest.TestCase):
-    def test_a_draft_goes_to_the_approval_queue_and_the_answer_says_it_is_not_sent(self):
+    def test_the_draft_is_shown_in_the_answer_and_nothing_is_saved_or_sent(self):
         drafts = FakeDrafts()
         chat, _ = graph(drafts)
         result = chat.ask(ASK, request_id="r-1")
         answer = result.answer
         self.assertEqual(answer.intent, ChatIntent.DRAFT_REQUEST)
-        self.assertIn("승인 대기함", answer.text)
-        self.assertIn("승인한 뒤에만", answer.text)
+        self.assertIn("저장", answer.text)
+        self.assertIn("보낼 메일함", answer.text)
+        self.assertEqual((answer.draft.request_id, answer.draft.subject, answer.draft.body), ("r-1", "[가상식당] 단가 확인 요청드립니다", "단가를 확인해 주세요."))
         self.assertNotIn("검토에서 확인이 필요한 점", answer.text)
         self.assertFalse(answer.refused)
-        self.assertEqual([(s.kind, s.id, s.request_id) for s in answer.sources], [("outbound", "o-1", "r-1")])
+        self.assertEqual(answer.sources, ())
         self.assertEqual(drafts.calls, [("r-1", DraftTopic(CUSTOMER.name, ONION.name, PRICE, ASK))])
         self.assertEqual([s.name for s in result.steps], ["classify", "draft", "finalize"])
 
     def test_review_problems_that_remain_are_shown_in_the_answer_not_in_the_draft(self):
         chat, _ = graph(FakeDrafts(problems=("숫자 '1,400'는 쓸 수 없습니다",)))
-        text = chat.ask(ASK, request_id="r-1").answer.text
+        result = chat.ask(ASK, request_id="r-1")
+        text = result.answer.text
         self.assertIn("검토에서 확인이 필요한 점", text)
         self.assertIn("숫자", text)
+        self.assertNotIn("숫자", result.answer.draft.body)
 
     def test_without_a_request_it_asks_back_and_creates_nothing(self):
         drafts = FakeDrafts()
@@ -77,6 +80,7 @@ class DraftRequestTest(unittest.TestCase):
         chat, _ = graph(FakeDrafts(error=KeyError("r-9")))
         answer = chat.ask(ASK, request_id="r-9").answer
         self.assertIn("접수 건을 찾을 수 없습니다", answer.text)
+        self.assertIsNone(answer.draft)
         self.assertEqual(answer.sources, ())
 
     def test_a_model_failure_in_the_draft_step_is_reported_as_unavailable(self):

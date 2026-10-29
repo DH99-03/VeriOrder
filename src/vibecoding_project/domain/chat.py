@@ -106,10 +106,11 @@ class DraftText:
 
 @dataclass(frozen=True)
 class DraftResult:
-    """승인 대기함에 올린 초안. problems는 검토에서 끝내 고치지 못한 점(비어 있으면 검토 통과)이다."""
+    """챗봇이 만든 초안. 저장하지 않은 글이다(담당자가 "저장"을 눌러야 보낼 메일함에 올라간다). problems는 검토에서 끝내 고치지 못한 점(비어 있으면 검토 통과)이다."""
 
-    outbound_id: str
+    request_id: str
     subject: str
+    body: str
     problems: tuple[str, ...]
 
 
@@ -120,3 +121,4 @@ class ChatAnswer:
     refused: bool = False
     sources: tuple[Source, ...] = ()
     clarification: str | None = None
+    draft: DraftResult | None = None

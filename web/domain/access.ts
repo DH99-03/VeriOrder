@@ -13,7 +13,7 @@ export type MenuItem = { path: string; label: string; screen: string; roles: rea
 // shortcut: 관리자의 "점검용 읽기"는 개별 접수함·열람 범위가 정해질 때까지 열지 않는다(IA 10장).
 export const MENU: readonly MenuItem[] = [
   { path: "/inbox", label: "접수함", screen: "S-02", roles: ["general"] },
-  { path: "/approvals", label: "승인 대기함", screen: "S-05", roles: ["general"] },
+  { path: "/approvals", label: "보낼 메일함", screen: "S-05", roles: ["general"] },
   { path: "/orders", label: "주문", screen: "S-10", roles: ["general"] },
   { path: "/analysis", label: "분석", screen: "S-09", roles: ["general", "executive"] },
   { path: "/settings", label: "회사 설정", screen: "S-07", roles: ["general"] },

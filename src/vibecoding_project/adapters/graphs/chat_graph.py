@@ -126,7 +126,7 @@ def _build(classifier, reader, catalog, aliases, clock, now, drafts):
             return {"answer": answer_draft_request_not_found()}
         except ClassifierUnavailableError:
             return {"model_unavailable": True, "answer": answer_unavailable()}
-        return {"answer": answer_draft(result, request_id)}
+        return {"answer": answer_draft(result)}
 
     def after_classify(state: ChatState) -> str:
         if "answer" in state:  # 모델을 쓸 수 없어 이미 답이 정해졌다
