@@ -39,7 +39,7 @@ export default async function Page({ params, searchParams }: PageProps<"/inbox/[
   const sp = await searchParams;
   const loaded = await loadReview(id);
   if (!loaded) notFound(); // 없는 건, 남의 접수 건(DB의 행 단위 권한)은 같은 404
-  const { item, detail, history, customers, testData } = loaded;
+  const { item, detail, history, customers, unitsByProduct, testData } = loaded;
   const { items } = await loadInbox();
   const saved = await loadAgreements(id);
   const result = text(sp.result);
@@ -83,7 +83,7 @@ export default async function Page({ params, searchParams }: PageProps<"/inbox/[
       {detail ? (
         <>
           <VerdictBanner verdict={detail.verdict} basis={item.judgement?.basis} low={item.judgement?.low} />
-          <ReviewBoard detail={detail} canDecide={canDecide || canRetry} retry={canRetry} previousText={previousText} progress={progress} customers={testData ? undefined : customers.map((c) => c.name)} />
+          <ReviewBoard detail={detail} canDecide={canDecide || canRetry} retry={canRetry} previousText={previousText} progress={progress} customers={testData ? undefined : customers.map((c) => c.name)} unitsByProduct={unitsByProduct} />
         </>
       ) : (
         <p className="empty">이 건은 원문 대조 자료가 아직 없어요. 메일에서 값을 읽으면 여기에 원문과 추출값이 나란히 보여요.</p>

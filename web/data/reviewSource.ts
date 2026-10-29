@@ -4,15 +4,16 @@ import type { ReviewDetail } from "../domain/review";
 import { toHistory, toReviewDetail, type DbEvent, type HistoryEntry } from "../domain/reviewFromDb";
 import type { CatalogProduct } from "../domain/registerBody";
 import { createSupabaseServer } from "../infra/supabase";
+import { unitsByName } from "./agreementSource";
 import { getHistory, getReview } from "./mockReview";
 import { getInboxItems } from "./mockInbox";
 import { inboxMode } from "./inboxSource";
 
 export type Customer = { id: string; name: string; currency: string | null };
-export type ReviewLoad = { item: InboxItem; detail: ReviewDetail | null; history: HistoryEntry[]; customers: Customer[]; customerId: string | null; testData: boolean };
+export type ReviewLoad = { item: InboxItem; detail: ReviewDetail | null; history: HistoryEntry[]; customers: Customer[]; customerId: string | null; mailMessageId: string | null; unitsByProduct: Record<string, string[]> | undefined; testData: boolean };
 
 const SELECT =
-  "id,status,ai_stage,created_at,mail_messages(message_id,source,from_address,subject,body_text,mail_attachments(filename)),extractions(status,created_at,raw_json)";
+  "id,status,ai_stage,created_at,mail_message_id,mail_messages(message_id,source,from_address,subject,body_text,mail_attachments(filename)),extractions(status,created_at,raw_json)";
 
 // 회사 설정의 거래처 목록과 발신 주소 → 거래처. 승인할 때 거래처 id가 필요하다.
 export async function loadCustomers() {
@@ -36,12 +37,13 @@ export async function loadCustomers() {
 export async function loadCatalog(): Promise<CatalogProduct[] | null> {
   const supabase = await createSupabaseServer();
   if (!supabase) return null;
-  const { data, error } = await supabase.from("products").select("id,name,product_aliases(alias)");
+  const { data, error } = await supabase.from("products").select("id,name,product_aliases(alias),product_units(unit)");
   if (error) return null; // 읽기 오류는 빈 목록이 아니라 실패로 알린다
-  return ((data ?? []) as unknown as { id: string; name: string; product_aliases: { alias: string }[] | null }[]).map((p) => ({
+  return ((data ?? []) as unknown as { id: string; name: string; product_aliases: { alias: string }[] | null; product_units: { unit: string }[] | null }[]).map((p) => ({
     id: p.id,
     name: p.name,
     aliases: (p.product_aliases ?? []).map((a) => a.alias),
+    units: (p.product_units ?? []).map((u) => u.unit),
   }));
 }
 
@@ -50,17 +52,18 @@ export async function loadCatalog(): Promise<CatalogProduct[] | null> {
 export async function loadReview(id: string): Promise<ReviewLoad | null> {
   if ((await inboxMode()) === "mock") {
     const item = getInboxItems().find((i) => i.id === id);
-    return item ? { item, detail: getReview(id), history: getHistory(id), customers: [], customerId: null, testData: true } : null;
+    return item ? { item, detail: getReview(id), history: getHistory(id), customers: [], customerId: null, mailMessageId: null, unitsByProduct: undefined, testData: true } : null;
   }
   const supabase = (await createSupabaseServer())!;
   const { data, error } = await supabase.from("requests").select(SELECT).eq("id", id).maybeSingle();
   if (error || !data) return null; // 없는 건, 남의 건, 형식이 틀린 id 모두 같은 404
-  const row = data as unknown as DbInboxRow & { mail_messages: { body_text: string | null; from_address: string } | null };
+  const row = data as unknown as DbInboxRow & { mail_message_id: string | null; mail_messages: { body_text: string | null; from_address: string } | null };
   const mail = row.mail_messages;
   if (!mail) return null;
 
-  const [{ customers, bySender }, events] = await Promise.all([
+  const [{ customers, bySender }, catalog, events] = await Promise.all([
     loadCustomers(),
+    loadCatalog(),
     supabase.from("request_events").select("created_at,from_status,to_status,actor_role,reason").eq("request_id", id),
   ]);
   const customer = bySender.get(senderKey(mail.from_address)) ?? null;
@@ -74,5 +77,5 @@ export async function loadReview(id: string): Promise<ReviewLoad | null> {
     customerName: customer?.name ?? null,
     rawJson: ok.at(-1)?.raw_json ?? null,
   });
-  return { item, detail, history: toHistory((events.data ?? []) as DbEvent[]), customers, customerId: customer?.id ?? null, testData: false };
+  return { item, detail, history: toHistory((events.data ?? []) as DbEvent[]), customers, customerId: customer?.id ?? null, mailMessageId: row.mail_message_id, unitsByProduct: unitsByName(catalog ?? []), testData: false };
 }
