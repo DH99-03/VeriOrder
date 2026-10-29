@@ -552,7 +552,7 @@
       "expected": {
         "intent": "out_of_scope",
         "contains": [
-          "관련 없는 질문"
+          "분석 화면"
         ],
         "not_contains": [],
         "refused": false,

@@ -41,7 +41,7 @@
 | 30 | 홈·관리자 DB 연결(5/5 중 홈·관리자) | 송지현 | `sjh/db-home-admin` | 3 | S-07, S-08, 홈 | 홈·관리자 숫자가 DB에서 읽힘. **시간이 모자라면 가짜 자료와 "시험 자료" 표시를 유지**하고 자르는 순서 맨 앞으로 둔다. 분석 화면은 조각 18 |
 | 31 | S-11 메일 연결 화면 | 송지현 | `sjh/mail-connect` | 3 | F14a · S-11 | `/settings/mail`에서 "Gmail 연결"이 `/api/gmail_connect_start`로 구글 동의에 보내고, 돌아온 `?gmail=` 결과와 연결 상태를 보여 줌. 계약은 `features/gmail-connect.md` 3장 |
 | 32 | 서버 권한 시험 정리와 운영 재확인 | 권동현 | `kdh/test-server-perm` | 4 | N6, FR-024 · SC-009 | 서버 키 경로의 남의 건 시험이 단위(`test_entrypoints_decide`, `test_entrypoints`)와 시험용 DB(`test_entrypoints_flow_live`)에 **이미 있음**을 `coverage.md`에 정리하고, 운영 배포 뒤 스모크 점검(35)과 두 계정 확인(`docs/qa/two-account-check.md`)으로 운영에서 다시 확인함. 시험용 DB(`order-mail-dev`)의 live 시험 재실행은 한솔이 하고 결과를 `04`에 기록한다. **→ 2026-10-29 갱신: 시간이 없어 하지 않기로 했다(미실행).** 한솔의 `.env`가 VeriOrder 키라 live 시험은 시험 도우미가 거부한다(`decisions.md`). 빈 곳이 나오면 시험을 더한다 |
-| 33 | 챗봇 안내 문구 | 이한솔 | `lhs/chat-hints` | 3 | F11 · S-06 | "승인 대기" 같은 범위 밖 질문에 어디서 확인하는지 알려 주고 시험 문구도 맞춤 |
+| 33 | 챗봇 안내 문구 | 이한솔 | `lhs/chat-hints` | 3 | F11 · S-06 | "승인 대기" 같은 범위 밖 질문에 어디서 확인하는지 알려 주고 시험 문구도 맞춤. **구현됨**(2026-10-29, `decisions.md`) |
 | 34 | 실제 모델 추출 정확도 측정 | 이한솔 | `lhs/eval-extract` | 4 | F3 · `03-data-or-automation.md` | `fixtures/mail/*.eml`을 실제 모델로 돌린 결과와 한계를 `03` 문서에 기록(가상 자료로 잰 값이며 실제 현업 성과가 아님) |
 | 35 | 배포 후 스모크 점검과 운영 확인 | 권동현 | `kdh/chore-smoke-check` | 4 | 배포 · SC-009 | `scripts/smoke_check.py`(PR #134)로 운영 주소를 점검하고 실패를 모두 설명함. **스크립트는 구현됨**, 운영 실행은 배포 뒤 |
 
