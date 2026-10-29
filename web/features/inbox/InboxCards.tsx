@@ -36,7 +36,7 @@ function SimpleApprove({ id, expand }: { id: string; expand: ExpandView }) {
       </div>
       <div className="actions" style={{ justifyContent: "flex-start" }}>
         <button type="submit" className="button">
-          승인 후 다음 <kbd>Ctrl+Enter</kbd>
+          승인 후 다음
         </button>
         <Link href={`/inbox/${encodeURIComponent(id)}`} className="button-quiet">
           원문 대조 화면 열기

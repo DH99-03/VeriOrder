@@ -177,19 +177,20 @@ export function ReviewBoard({ detail, canDecide, retry = false, previousText, pr
           <span className="muted grow" role="status">{blockers.length > 0 ? `${retry ? "등록 전" : "승인 전"}에 확인할 곳 ${blockers.length}곳` : retry ? "다시 등록할 수 있어요" : "승인할 수 있어요"}</span>
           {!retry && (
           <details ref={rejectRef} className="more-menu">
-            <summary className="button-quiet" aria-label="더보기 (반려)">⋯</summary>
+            <summary className="button-quiet">반려</summary>
             <form action={rejectRequest} className="more-panel">
               <input type="hidden" name="id" value={detail.itemId} />
               <div className="field">
                 <label htmlFor="reason">반려 사유 (필수)</label>
                 <textarea id="reason" name="reason" rows={2} required />
               </div>
-              <button type="submit" className="button-quiet">반려 <kbd>R</kbd></button>
+              <p className="muted small">반려하면 다시 열 수 없어요. 고칠 내용은 거래처에 알린 뒤 새로 신청해 주세요.</p>
+              <button type="submit" className="button-quiet">반려하기</button>
             </form>
           </details>
           )}
           <button id="approve-button" type="submit" form="approve-form" className="button">
-            {retry ? "등록 다시 시도" : "승인 후 다음"} <kbd>Ctrl+Enter</kbd>
+            {retry ? "등록 다시 시도" : "승인 후 다음"}
           </button>
         </div>
       ) : (
