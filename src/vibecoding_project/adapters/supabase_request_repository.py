@@ -113,10 +113,22 @@ class SupabaseRequestRepository:
             raise KeyError(request_id)
         return rows[0]["mail_message_id"]
 
+    def _original(self, mail: dict) -> bytes:
+        if not mail.get("raw_path"):
+            return b""
+        try:
+            return self._rest.storage_download(_RAW_BUCKET, mail["raw_path"])
+        except SupabaseError as error:
+            # 원문 파일이 저장소에서 사라진 접수 건도 조회는 되어야 한다. 아니면 수신이 "이미 있는 메일"을 확인하다 매번 멈춘다(2026-10-29 운영).
+            # 원문이 필요한 쪽은 빈 값을 받아 스스로 실패한다.
+            if error.code == "404":
+                return b""
+            raise
+
     def _request(self, row: dict) -> IntakeRequest:
         mail, order = row["mail_messages"], row.get("orders")
         order = order[0] if isinstance(order, list) and order else order  # 요청 한 건에 주문은 한 건
-        raw = self._rest.storage_download(_RAW_BUCKET, mail["raw_path"]) if mail.get("raw_path") else b""
+        raw = self._original(mail)
         return IntakeRequest(
             request_id=row["id"], message_id=mail["message_id"], sender_address=mail["from_address"],
             subject=mail.get("subject") or "", accepted_at=datetime.fromisoformat(row["created_at"]),

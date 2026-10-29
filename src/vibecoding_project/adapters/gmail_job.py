@@ -7,6 +7,7 @@ from uuid import uuid4
 from vibecoding_project.adapters.eml_parser import MailParseError, parse_eml
 from vibecoding_project.adapters.gmail_source import GmailAuthError, GmailCredentials, GmailError, GmailSource
 from vibecoding_project.adapters.supabase_request_repository import SupabaseRequestRepository
+from vibecoding_project.adapters.supabase_rest import SupabaseError
 from vibecoding_project.adapters.supabase_rw import SupabaseRw
 from vibecoding_project.domain.intake import receive_mail
 from vibecoding_project.domain.mail import ParsedMail
@@ -69,10 +70,10 @@ def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, n
     skip_reasons: set[str] = set()
     problems: list[str] = []
     for ref in refs:
-        if repo.find_by_message_id(ref.message_id) is not None:
-            duplicates += 1
-            continue
         try:
+            if repo.find_by_message_id(ref.message_id) is not None:
+                duplicates += 1
+                continue
             result = receive_mail(source.fetch_raw(ref.gmail_id), tagged, now=now, new_id=new_id, parse=parse,  # type: ignore[arg-type]
                                  owner_id=owner_id, trusted_senders=trusted_senders)
         except MailRejected as rejected:
@@ -83,6 +84,11 @@ def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, n
             failed += 1
             if len(problems) < MAX_PROBLEMS:
                 problems.append(str(error))
+            continue
+        except SupabaseError as error:  # 메일 한 통의 DB 거부가 나머지 메일 수신을 멈추지 않게 한다. 코드와 사유만 남긴다
+            failed += 1
+            if len(problems) < MAX_PROBLEMS:
+                problems.append(f"DB가 요청을 거부했습니다(상태 {error.http_status}, 코드 {error.code}, 사유 {error.reason}).")
             continue
         received, duplicates = received + (not result.duplicate), duplicates + result.duplicate
     note = f" 제외 {skipped}통({', '.join(sorted(skip_reasons))})." if skipped else ""
