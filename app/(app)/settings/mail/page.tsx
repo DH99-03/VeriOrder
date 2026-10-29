@@ -31,7 +31,7 @@ export default async function Page({ searchParams }: PageProps<"/settings/mail">
         <h2>읽는 메일 범위</h2>
         <ul>
           <li>Gmail에서 <strong>&ldquo;VeriOrder&rdquo; 라벨이 붙은 최근 2일 메일만</strong> 읽어요. 라벨이 없는 메일은 읽지 않아요.</li>
-          <li>받은 메일을 읽는 권한과, 보낼 메일함에서 담당자가 "보내기"를 눌렀을 때 메일을 보내는 권한을 받아요. 메일을 지우거나 고치지 않아요. 예전에 연결했다면 보내기 권한을 더하려고 한 번 다시 연결해야 해요.</li>
+          <li>받은 메일을 읽는 권한과, 보낼 메일함에서 담당자가 &ldquo;보내기&rdquo;를 눌렀을 때 메일을 보내는 권한을 받아요. 메일을 지우거나 고치지 않아요. 예전에 연결했다면 보내기 권한을 더하려고 한 번 다시 연결해야 해요.</li>
           <li>연결하는 계정은 <strong>시험용 Gmail</strong>이어야 하고, 가상 주문 메일에만 라벨을 붙여 주세요. 실제 거래처 메일이나 개인 메일은 쓰지 않아요.</li>
         </ul>
       </div>
