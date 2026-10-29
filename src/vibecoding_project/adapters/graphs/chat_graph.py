@@ -6,7 +6,7 @@
 import operator
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import Annotated, Any, TypedDict
 
@@ -54,10 +54,13 @@ class ChatGraph:
         learned_aliases: Mapping[str, str] | None = None,
         *,
         drafts: DraftService | None = None,
+        sender_of: Callable[[str], str | None] | None = None,
         clock: Callable[[], float] = time.perf_counter,
         now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
     ) -> None:
-        self._app = _build(classifier, reader, catalog, learned_aliases or {}, clock, now, drafts)
+        """sender_of: 접수 건 id → 그 메일의 보낸 주소(사용자 권한으로 읽음). 질문에 거래처가 없을 때 그 주소를 거래처로 쓴다."""
+        self._app = _build(_with_request_sender(classifier, sender_of), reader, catalog, learned_aliases or {},
+                           clock, now, drafts)
 
     def ask(self, question: str, history: Sequence[ChatTurn] = (), request_id: str | None = None) -> ChatResult:
         """입력 점검에 걸리면 모델을 부르기 전에 ChatInputError. 그 밖에는 항상 답을 돌려준다."""
@@ -69,13 +72,24 @@ class ChatGraph:
         return ChatResult(result["answer"], tuple(result["steps"]), result.get("model_unavailable", False))
 
 
-def _build(classifier, reader, catalog, aliases, clock, now, drafts):
+def _with_request_sender(classifier, sender_of):
+    """분류 결과에 거래처가 없고 챗봇을 접수 건 화면에서 열었으면, 그 메일의 보낸 주소를 거래처 글자로 채운다."""
+    def classify(question, history, request_id):
+        result = classifier.classify(question, history)
+        if sender_of is None or not request_id or (result.customer_text or "").strip():
+            return result
+        sender = sender_of(request_id)
+        return replace(result, customer_text=sender) if sender else result
+    return classify
+
+
+def _build(classify_for_request, reader, catalog, aliases, clock, now, drafts):
     def step(name: str, fn, summarize):
         return traced(name, fn, summarize, clock=clock, now=now)
 
     def classify(state: ChatState) -> dict:
         try:
-            return {"classification": classifier.classify(state["question"], state["history"])}
+            return {"classification": classify_for_request(state["question"], state["history"], state.get("request_id"))}
         except ClassifierUnavailableError:
             # 모델 없이도 할 수 있는 안전한 답만: 시킴이면 거부, 아니면 안내 문장
             return {"classification": None, "model_unavailable": True,

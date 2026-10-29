@@ -4,12 +4,13 @@ from uuid import uuid4
 
 from vibecoding_project.adapters.attachment_reader import read_attachment
 from vibecoding_project.adapters.eml_parser import parse_eml
-from vibecoding_project.adapters.supabase_catalog import load_catalog_from_db, load_settings_from_db
+from vibecoding_project.adapters.supabase_catalog import add_customer, load_catalog_from_db, load_settings_from_db
 from vibecoding_project.adapters.supabase_order_repository import SupabaseOrderRepository, next_order_number
 from vibecoding_project.adapters.supabase_outbound_repository import SupabaseOutboundRepository
 from vibecoding_project.adapters.supabase_request_repository import SupabaseRequestRepository
 from vibecoding_project.adapters.supabase_rw import SupabaseRw
 from vibecoding_project.domain.order_extraction import OrderTextModel
+from vibecoding_project.domain.sender_customer import register_new_sender
 from vibecoding_project.domain.workflow import WorkflowContext, handle_incoming_mail
 from vibecoding_project.entrypoints.agreement import AgreementDependencies
 from vibecoding_project.entrypoints.auth import Caller, authenticate
@@ -42,6 +43,12 @@ def _required(setting: Setting, names: tuple[str, ...]) -> dict[str, str]:
 def _login_check(values: dict[str, str], rest: SupabaseRw):
     return lambda header: authenticate(header, url=values["NEXT_PUBLIC_SUPABASE_URL"],
                                        anon_key=values["NEXT_PUBLIC_SUPABASE_ANON_KEY"], rest=rest)
+
+
+def _request_sender(rw: SupabaseRw, request_id: str) -> str | None:
+    """접수 건의 원본 메일 보낸 주소. rw가 사용자 토큰이면 본인 접수 건만 보인다(없으면 None)."""
+    rows = rw.select("requests", select="id,mail_messages(from_address)", id=f"eq.{request_id}")
+    return rows[0]["mail_messages"]["from_address"] if rows and rows[0].get("mail_messages") else None
 
 
 def build_workflow_context(rest: SupabaseRw, model: OrderTextModel, model_name: str) -> WorkflowContext:
@@ -112,7 +119,7 @@ def chat_dependencies(setting: Setting) -> ChatDependencies:
         as_user = SupabaseRw(url, anon, user_jwt=caller.token)  # 사용자 토큰으로 읽는다(본인 것만 보임)
         drafts = SupabaseChatDraftService(as_user, build_claude_draft_composer(values["LLM_API_KEY"], values["LLM_MODEL"]))
         return ChatGraph(build_claude_classifier(values["LLM_API_KEY"], values["LLM_MODEL"]), NewestFirstReader([SupabaseAgreementReader(as_user), SupabaseOrderReader(as_user)]),
-                         load_catalog_from_db(service), drafts=drafts)
+                         load_catalog_from_db(service), drafts=drafts, sender_of=lambda request_id: _request_sender(as_user, request_id))
 
     return ChatDependencies(_login_check(values, service), graph_for, test_data=setting("TEST_DATA_MODE") == "1")
 
@@ -132,8 +139,7 @@ def outbound_dependencies(setting: Setting) -> OutboundDependencies:
     service = SupabaseRw(url, values["SUPABASE_SERVICE_ROLE_KEY"])  # 쓰기와 로그인 확인에만 쓴다. 쓰기 전에 아래 두 확인을 사용자 토큰으로 먼저 한다
 
     def sender_address_of(caller: Caller, request_id: str) -> str | None:
-        rows = SupabaseRw(url, anon, user_jwt=caller.token).select("requests", select="id,mail_messages(from_address)", id=f"eq.{request_id}")
-        return rows[0]["mail_messages"]["from_address"] if rows and rows[0].get("mail_messages") else None
+        return _request_sender(SupabaseRw(url, anon, user_jwt=caller.token), request_id)
 
     def owns_mail(caller: Caller, outbound_id: str) -> bool:
         return bool(SupabaseRw(url, anon, user_jwt=caller.token).select("outbound_mails", select="id", id=f"eq.{outbound_id}"))
@@ -176,6 +182,8 @@ def gmail_process(setting: Setting):
 
             ctx = build_workflow_context(rest, AnthropicOrderModel(anthropic.Anthropic(api_key=key), model_name), model_name)
             cache["ctx"] = replace(ctx, requests=GmailTaggedRepository(ctx.requests))
+        # +order로 들어온 처음 보는 보낸 사람은 거래처로 등록한다(업로드는 등록된 주소만 받는다)
+        cache["ctx"] = register_new_sender(cache["ctx"], raw, lambda customer: add_customer(rest, customer), lambda: str(uuid4()))
         return handle_incoming_mail(cache["ctx"], raw, now=now, owner_id=owner_id)
 
     return process
