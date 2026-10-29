@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { splitSentences } from "./sentences.ts";
 import { fieldOf, toHistory, toReviewDetail } from "./reviewFromDb.ts";
-import { buildRegisterBody, decideResultFor, desiredDateNote, isoDate, matchProduct, numberText, type CatalogProduct } from "./registerBody.ts";
+import { buildRegisterBody, decideResultFor, desiredDateNote, isoDate, matchProduct, numberText, priceText, type CatalogProduct } from "./registerBody.ts";
 
 const f = (value: string | null, location?: string, kind = "body", ambiguous = false) => ({ value, source: location ? { kind, location } : null, ambiguous });
+const v = (value: string) => ({ value, evidence: null, ambiguous: false });
 const raw = {
   po_number: f("PO-1", "1번째 문장"),
   ship_to: f(null),
@@ -136,7 +137,27 @@ test("추출값에 통화 표시가 붙어도 숫자로 읽고, 다른 글자가
   assert.equal(numberText("30달러"), "30");
   assert.equal(numberText("약 1,200원"), null);
   assert.equal(numberText("원"), null);
-  assert.equal(numberText("1,200원/kg"), null);
+  assert.equal(numberText("1,200원/kg"), null); // 단위가 붙은 단가는 줄의 단위와 맞춰 본 뒤에만 읽는다(priceText)
+});
+
+test("단가에 붙은 단위가 그 줄의 수량 단위와 같으면 숫자로 읽고, 다르면 읽지 않는다. 만원은 숫자로 바꾼다", () => {
+  assert.equal(priceText("3,200원/kg", "kg"), "3200");
+  assert.equal(priceText("3,200 원 / KG", "kg"), "3200");
+  assert.equal(priceText("1,200원", "kg"), "1200");
+  assert.equal(priceText("3,200원/kg", "박스"), null); // kg당 단가를 박스 수량에 그대로 쓰면 금액이 틀린다
+  assert.equal(priceText("50만원", "개"), "500000");
+  assert.equal(priceText("1.5만원/kg", "kg"), "15000");
+  assert.equal(priceText("약 3,200원/kg", "kg"), null);
+});
+
+test("단가 단위가 수량 단위와 다르면 등록 본문을 만들지 않고 이유를 알린다", () => {
+  const catalog = [{ id: "p1", name: "사과", aliases: [] }];
+  const line = (price: string, unit: string) => ({ productName: v("사과"), quantity: v("20"), unit: v(unit), unitPrice: v(price) });
+  const input = (l: ReturnType<typeof line>) => ({ requestId: "r", customerId: "c", currency: "KRW", header: { poNumber: null, shipTo: null, desiredDate: null }, lines: [l] as never });
+  const ok = buildRegisterBody(input(line("3,200원/kg", "kg")), catalog);
+  assert.ok(ok.ok && ok.body.lines[0].unit_price === "3200");
+  const bad = buildRegisterBody(input(line("3,200원/kg", "박스")), catalog);
+  assert.ok(!bad.ok && /kg/.test(bad.message) && /박스/.test(bad.message));
 });
 
 test("본문 근거가 보이는 원문에 없으면(앞부분만 받은 접수함 등) 첨부라고 하지 않고 원문 전체를 보라고 한다", () => {

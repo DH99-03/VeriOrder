@@ -61,6 +61,21 @@ class DraftRequestTest(unittest.TestCase):
         self.assertIn("접수 건", answer.clarification)
         self.assertEqual(drafts.calls, [])
 
+    def test_outside_a_request_screen_it_uses_the_latest_mail_from_that_customer(self):
+        drafts, asked = FakeDrafts(), []
+        chat = ChatGraph(FakeClassifier({ASK: draft_classification()}), MemoryAgreementReader([]), CATALOG, drafts=drafts,
+                         latest_request_of=lambda addresses: asked.append(addresses) or "r-latest")
+        answer = chat.ask(ASK).answer  # 승인 뒤 다른 화면에서 "승인났다고 메일 써줘"
+        self.assertEqual(answer.draft.request_id, "r-latest")
+        self.assertEqual(asked, [CUSTOMER.sender_addresses])
+
+    def test_if_no_mail_from_that_customer_is_found_it_still_asks_back(self):
+        drafts = FakeDrafts()
+        chat = ChatGraph(FakeClassifier({ASK: draft_classification()}), MemoryAgreementReader([]), CATALOG, drafts=drafts,
+                         latest_request_of=lambda addresses: None)
+        self.assertIn("접수 건", chat.ask(ASK).answer.clarification)
+        self.assertEqual(drafts.calls, [])
+
     def test_unknown_or_ambiguous_names_create_nothing(self):
         for name, c in (("없는 거래처", draft_classification(customer="없는거래처")), ("애매한 거래처", draft_classification(customer=CUSTOMER.name[:2])),
                         ("없는 품목", draft_classification(product="없는품목이름"))):

@@ -51,6 +51,11 @@ class ParseUnitPriceTest(unittest.TestCase):
         self.assertEqual(parse_unit_price("$12.50"), (Decimal("12.50"), "USD"))
         self.assertEqual(parse_unit_price("12.5 USD"), (Decimal("12.5"), "USD"))
 
+    def test_man_won_is_multiplied_by_ten_thousand(self):
+        self.assertEqual(parse_unit_price("50만원"), (Decimal("500000"), "KRW"))
+        self.assertEqual(parse_unit_price("1.5만원/kg"), (Decimal("15000.0"), "KRW"))
+        self.assertEqual(parse_unit_price("3,200원/kg"), (Decimal("3200"), "KRW"))
+
     def test_price_without_currency_hint(self):
         self.assertEqual(parse_unit_price("1200"), (Decimal("1200"), None))
 

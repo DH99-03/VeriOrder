@@ -62,8 +62,11 @@ def _parse_price(text: str | None) -> tuple[Decimal, str | None] | None:
         return None
     prefix, whole, fraction, suffix = match.groups()
     value = Decimal(whole.replace(",", "") + (fraction or ""))
-    # '1,200원/kg'처럼 단위가 붙어도 앞의 통화 표기만 본다
-    currency = normalize_currency(prefix) or normalize_currency(suffix.split("/")[0])
+    # '1,200원/kg'처럼 단위가 붙어도 앞의 통화 표기만 본다. '50만원'의 만은 10,000을 곱한다
+    mark = suffix.split("/")[0]
+    if mark.startswith("만"):
+        value, mark = value * 10000, mark[1:]
+    currency = normalize_currency(prefix) or normalize_currency(mark)
     return value, currency
 
 
