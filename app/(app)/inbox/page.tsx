@@ -6,7 +6,7 @@ import { Toast } from "@/web/components/Toast";
 import { getCustomerInfo } from "@/web/data/mockCustomers";
 import { LIMIT, loadInbox } from "@/web/data/inboxSource";
 import { truncationNotice } from "@/web/domain/inboxFromDb";
-import { getOrders } from "@/web/data/mockOrders";
+import { loadOrders } from "@/web/data/ordersSource";
 import { getReview } from "@/web/data/mockReview";
 import { filterInbox, formatReceivedAt, isInboxFilter, isSortOption, pageOf, sortInboxBy, summarize } from "@/web/domain/inbox";
 import { pipelineStages, rejectedCount } from "@/web/domain/pipeline";
@@ -42,7 +42,7 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
   const rows = buildRows(paged.items, getReview, getCustomerInfo);
   const result = text(sp.result);
   const orderNo = text(sp.order);
-  const order = orderNo ? getOrders().find((o) => o.orderNo === orderNo) : undefined;
+  const order = orderNo ? (await loadOrders()).orders.find((o) => o.orderNo === orderNo) : undefined;
   const base = new URLSearchParams({ ...(filter !== "all" ? { f: filter } : {}), ...(query ? { q: query } : {}) });
   const pageHref = (p: number) => {
     const params = new URLSearchParams(base);

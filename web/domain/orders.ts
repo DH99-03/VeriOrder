@@ -49,7 +49,7 @@ const FORMULA_START = /^[=+\-@\t\r]/;
 const PLAIN_NEGATIVE_NUMBER = /^-[\d,]+(\.\d+)?$/;
 export const safeCsvText = (text: string) => (FORMULA_START.test(text) && !PLAIN_NEGATIVE_NUMBER.test(text) ? `'${text}` : text);
 const csvCell = (value: string | null) => `"${safeCsvText(value ?? "").replace(/"/g, '""')}"`;
-export function ordersToCsv(orders: readonly Order[]): string {
+export function ordersToCsv(orders: readonly Order[], truncatedNote: string | null = null): string {
   const header = ["주문 번호", "거래처", "발주번호", "현재 버전", "품목", "수량", "단위", "단가"];
   const lines = orders.flatMap((order) => {
     const current = currentVersion(order);
@@ -57,7 +57,8 @@ export function ordersToCsv(orders: readonly Order[]): string {
       [order.orderNo, order.customerName, order.poNumber, String(current?.version), item.productName, item.quantity, item.unit, item.unitPrice].map(csvCell).join(","),
     );
   });
-  return `﻿${[header.map(csvCell).join(","), ...lines].join("\r\n")}\r\n`;
+  const note = truncatedNote ? [csvCell(truncatedNote)] : []; // 잘렸을 때만 맨 아래에 한 줄 알려 준다
+  return `﻿${[header.map(csvCell).join(","), ...lines, ...note].join("\r\n")}\r\n`;
 }
 
 // 새 버전을 더한다. 이전 유효 버전은 지우지 않고 "대체됨"으로 바꾼다.

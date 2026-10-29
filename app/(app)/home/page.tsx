@@ -2,8 +2,9 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Icon, type IconName } from "@/web/components/Icon";
 import { getCustomerInfo } from "@/web/data/mockCustomers";
-import { getInboxItems } from "@/web/data/mockInbox";
-import { getOrders } from "@/web/data/mockOrders";
+import { Notice } from "@/web/components/Notice";
+import { loadInbox } from "@/web/data/inboxSource";
+import { countOrders } from "@/web/data/ordersSource";
 import { getOutbox } from "@/web/data/mockPanels";
 import { getReview } from "@/web/data/mockReview";
 import { recentItems, summarize, type InboxFilter } from "@/web/domain/inbox";
@@ -27,13 +28,14 @@ export default async function Page({ searchParams }: PageProps<"/home">) {
   const sp = await searchParams;
   const filter = PILLS.find((p) => p.key === sp.f)?.key ?? "all";
   const now = new Date();
-  const all = getInboxItems();
+  const { items: all, testData, error: loadError } = await loadInbox();
+  const { count: orderCount } = await countOrders(); // 건수만 필요해서 주문 전체를 읽지 않는다
   const counts = summarize(all, now);
   const rows = buildRows(recentItems(all, filter, now, 5), getReview, getCustomerInfo);
 
   const tiles: { href: string; label: string; icon: IconName; count: number | null; tone: number }[] = [
     { href: "/inbox", label: "접수함", icon: "inbox", count: counts.needsReview, tone: 0 },
-    { href: "/approvals", label: "승인 대기함", icon: "send", count: countByStatus(getOutbox(), "pending"), tone: 1 },
+    { href: "/approvals", label: "승인 대기함", icon: "send", count: testData ? countByStatus(getOutbox(), "pending") : null, tone: 1 }, // 승인 대기함은 아직 가짜 저장소라 실제 DB에서는 숫자를 보이지 않는다
     { href: "/orders", label: "주문", icon: "box", count: null, tone: 2 },
     { href: "/analysis", label: "분석", icon: "chart", count: null, tone: 3 },
   ];
@@ -41,6 +43,7 @@ export default async function Page({ searchParams }: PageProps<"/home">) {
   return (
     <section>
       <h1 className="sr">홈</h1>
+      {loadError && <Notice text={loadError} urgent />}
       <section className="card app-card" aria-labelledby="quick-title">
         <h2 id="quick-title" className="app-card-title">
           <Icon name="home" /> 바로가기
@@ -88,7 +91,7 @@ export default async function Page({ searchParams }: PageProps<"/home">) {
         ) : (
           <RecentList rows={rows} />
         )}
-        <p className="muted small">주문 {getOrders().length}건 · (시험 자료)</p>
+        <p className="muted small">{orderCount === null ? "주문 건수를 불러오지 못했어요" : `주문 ${orderCount}건`}{testData && " · (시험 자료)"}</p>
       </section>
     </section>
   );
