@@ -16,7 +16,7 @@
 | `team_skill-uj` | 고침 | IA·PRD·spec을 읽고 `docs/uj.md`(사용자 여정) 작성 | 설계 |
 
 - 가이드는 팀 스킬 2~3개를 권한다. 이 중 `team_skill-grill-with-docs`는 다른 두 스킬을 부르는 얇은 스킬이라, 발표에서 대표로 설명할 스킬(예: `team_skill-ia`, `team_skill-prd`, `team_skill-grilling`+`team_skill-domain-modeling`)은 팀이 정한다.
-- "써 본 PR"이 채워진 것은 `team_skill-ia`와 `team_skill-uj`뿐이다. 나머지 넷은 쓴 PR을 기록하지 않아 **빈칸**으로 둔다(지어내지 않는다).
+- "써 본 PR"이 채워진 것은 `team_skill-ia`, `team_skill-uj`, `team_skill-prd`다. 나머지 셋(`grilling`, `domain-modeling`, `grill-with-docs`)은 쓴 PR을 기록하지 않아 **빈칸**으로 둔다(지어내지 않는다).
 - 모두 **"고침"**이다. 새로 만든 스킬은 아직 없다. (`team_skill-uj`는 2026-10-28 추가, 같은 방식으로 기록)
 
 ## 2. 스킬별 기록
@@ -33,9 +33,9 @@
 - **원래 스킬과 구한 곳:** 앱에서 제공하는 `prd-kr` 스킬(Claude 스킬 플러그인 폴더). 그 스킬은 phuryn/pm-skills의 `create-prd`(MIT 라이선스)와 코드스테이츠 블로그 "PRD(제품 요구사항 정의서)의 모든 것"을 참고했다고 밝힌다.
 - **바꾼 것:** 저장 위치를 `.planning/`에서 `docs/prd.md`로, 입력을 우리 문서로 바꿈. **교안 필수 항목 점검 추가**(5 Whys, 목표 하나, 하지 않을 것, 핵심 키워드 일곱, DB·배포 선택과 이유, ERD·데이터 출처 링크, 요청 기록, "알 수 없는 것"). 300줄 규칙 때문에 템플릿을 `references/prd-template.md`로 분리했고, 다른 서비스 예시 문서는 뺐다. 팀원이 쓴 부분을 상의 없이 바꾸지 않는 규칙 추가
 - **이유:** 가이드와 대조한 결과 현재 `docs/prd.md`에 5 Whys, 키워드 일곱, DB·배포 선택이 빠져 있었고(2026-10-27 점검), 원래 스킬은 이런 교안 항목을 모른다.
-- **써 본 PR:** 아직 없음.
+- **써 본 PR:** #30(PRD를 이 스킬의 16장 구조로 재배치, v0.3 → v0.4, 한솔), #191(PRD에 평가표 대응표 4.1 추가, 300줄 점검, 한솔). 두 PR 모두 한솔이 쓴 것을 기록했다.
 - **쓰기 전:** PRD v0.3에 위 필수 항목이 비어 있었다(점검으로 확인).
-- **쓰기 후:** **빈칸: 이 스킬로 PRD를 보완한 뒤 다시 점검해야 한다.**
+- **쓰기 후:** #30에서 스킬 기준으로 Must가 22개 중 12개(55%)라 범위가 크다는 신호를 잡아 리스크 K6으로 올렸다. PRD는 v0.4에서 v0.4.10이 되었고, 5 Whys·핵심 키워드 일곱·하지 않을 것·DB와 배포 선택이 들어갔다. #191에서는 300줄 상한에 맞춰 변경 이력과 결정 기록을 `prd-changelog.md`·`prd-decisions.md`로 나눴다(278줄).
 - **확인 필요:** MIT 라이선스 고지를 어떻게 남길지(원본 저장소 문구 확인 후 제출 전에 정함).
 
 ### team_skill-grilling
@@ -78,6 +78,6 @@
 
 ## 4. 남은 일
 1. 팀이 대표 스킬(2~3개)을 정하고 발표용 한 장을 만든다.
-2. `team_skill-ia`·`team_skill-uj`는 "써 본 PR"을 채웠다(2026-10-29). 나머지 네 스킬(`prd`, `grilling`, `domain-modeling`, `grill-with-docs`)은 실제 PR에서 쓴 뒤 "써 본 PR"과 "쓰기 전·후"의 빈칸을 채운다.
+2. `team_skill-ia`·`team_skill-uj`·`team_skill-prd`는 "써 본 PR"을 채웠다(2026-10-29). 나머지 세 스킬(`grilling`, `domain-modeling`, `grill-with-docs`)은 실제 PR에서 쓴 뒤 "써 본 PR"과 "쓰기 전·후"의 빈칸을 채운다.
 3. `CLAUDE.md` 8장의 "현재 등록된 팀 스킬: 아직 없음"을 이 목록으로 바꾼다(팀이 읽고 머지하는 별도 PR 또는 이 PR에 포함할지 팀이 정함).
 4. 강사 확인 결과(`GLOSSARY.md`, `decisions.md` 필수 여부)에 따라 `team_skill-domain-modeling`의 표를 고친다.

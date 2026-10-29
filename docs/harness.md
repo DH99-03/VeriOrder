@@ -47,7 +47,7 @@
 
 | 규칙 | 실제 | 조치 |
 |---|---|---|
-| 팀 스킬을 PR에서 쓰고 `skills.md`에 쓰기 전·후를 적는다(8장) | 6개 모두 "써 본 PR: 아직 없음" | 빈칸: 스킬을 쓴 PR이 생기면 기록 |
+| 팀 스킬을 PR에서 쓰고 `skills.md`에 쓰기 전·후를 적는다(8장) | 3개(`ia`, `uj`, `prd`)는 써 본 PR이 있고(`prd`는 #30·#191) 3개는 없음 | 빈칸: `grilling`·`domain-modeling`·`grill-with-docs`를 쓴 PR이 생기면 기록 |
 | 스킬이 `GLOSSARY.md`·`decisions.md`를 만들지 않게 한다(`team_skill-domain-modeling` 표) | 강사가 5개 파일을 만들라고 확정(2026-10-27)해 규칙이 낡았다 | 지현의 스킬 표와 `skills.md`를 고쳐야 함 |
 
 ## 6. 확인하지 못한 것
