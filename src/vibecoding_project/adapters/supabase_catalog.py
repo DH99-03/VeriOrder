@@ -30,8 +30,8 @@ def load_settings_from_db(rest: SupabaseRest) -> CompanySettings:
 def _product(row: dict) -> Product:
     where = f"상품 {row['id']}"
     price = _decimal(row.get("contract_price"), f"{where}의 contract_price")
-    if price is None or price <= 0:
-        raise _error(where, "contract_price가 비어 있거나 0 이하입니다")
+    if price is not None and price <= 0:  # 비어 있는 것은 허용한다(기준 단가가 아직 없는 상품). 값이 있다면 양수여야 한다
+        raise _error(where, "contract_price가 0 이하입니다")
     units = {u["unit"]: _decimal(u["factor"], f"{where}의 단위 {u['unit']}") for u in row.get("product_units", [])}
     if units.get(row["base_unit"]) != Decimal(1):
         raise _error(where, f"base_unit '{row['base_unit']}'이 product_units에 없거나 배수가 1이 아닙니다")

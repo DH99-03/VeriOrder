@@ -29,7 +29,7 @@ class MemoryRequestRepository:
         return self._requests[request_id] if request_id else None
 
     def unprocessed(self, owner_id: str, limit: int) -> tuple[IntakeRequest, ...]:
-        waiting = [r for r in self._requests.values() if r.owner_id == owner_id and r.ai_stage is AiStage.CLASSIFIED and r.status is RequestStatus.APPLIED]
+        waiting = [r for r in self._requests.values() if r.owner_id == owner_id and r.ai_stage is AiStage.CLASSIFIED and r.status is RequestStatus.APPLIED and r.raw_eml]
         return tuple(sorted(waiting, key=lambda r: r.accepted_at)[:limit])
 
     def add(self, request: IntakeRequest, *, at: datetime) -> None:

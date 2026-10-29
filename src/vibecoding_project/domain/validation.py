@@ -22,6 +22,7 @@ class IssueCode(str, Enum):
     FX_MISSING = "fx_missing"
     PRICE_OUT_OF_TOLERANCE = "price_out_of_tolerance"
     TOLERANCE_UNSET = "tolerance_unset"
+    CONTRACT_PRICE_MISSING = "contract_price_missing"
 
 
 @dataclass(frozen=True)
@@ -81,6 +82,9 @@ def validate_line(
     per_base = deviation = None
     if product is not None and price is not None and factor is not None:
         per_base = price / factor
+        if product.contract_price is None:
+            issues.append(Issue(IssueCode.CONTRACT_PRICE_MISSING, f"{product.name}에는 기준(계약) 단가가 없어 단가를 비교하지 못했습니다. 직접 확인해 주세요.", {}))
+            return LineCheck(base_quantity, per_base, None, fx_as_of, tuple(issues))
         deviation = (per_base - product.contract_price) / product.contract_price * 100
         if settings.tolerance_pct is None:
             issues.append(Issue(IssueCode.TOLERANCE_UNSET, "회사 설정에 허용 오차가 없어 단가를 비교하지 못했습니다. 허용 오차를 입력해 주세요.", {}))

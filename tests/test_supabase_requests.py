@@ -105,7 +105,7 @@ class ReadTest(unittest.TestCase):
         found = store.unprocessed(OWNER, 3)
         self.assertEqual([r.request_id for r in found], [RID])
         url = router.calls[0][1]
-        for part in (f"owner_id=eq.{OWNER}", "ai_stage=eq.classified", "status=eq.requested", "order=created_at.asc", "limit=3"):
+        for part in (f"owner_id=eq.{OWNER}", "ai_stage=eq.classified", "status=eq.requested", "order=created_at.asc", "limit=3", "raw_path=not.is.null"):
             self.assertIn(part, url)
 
     def test_a_request_whose_raw_file_is_gone_is_still_found_with_empty_raw(self):

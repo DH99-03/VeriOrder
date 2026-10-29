@@ -11,7 +11,7 @@ class Product:
     aliases: tuple[str, ...]
     base_unit: str
     units: dict[str, Decimal]
-    contract_price: Decimal  # 기본 단위당 원
+    contract_price: Decimal | None  # 기본 단위당 원. 없으면(None) 단가를 비교하지 못하고 그 사실을 문제로 알린다
     category: str = ""
 
 
