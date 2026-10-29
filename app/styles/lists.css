@@ -259,3 +259,15 @@
 .ic-block-rejected { background: var(--st-rejected); }
 .ic-block-need { background: var(--color-point-text); }
 .ic-main h3 { font-weight: var(--fw-strong); }
+
+/* 접수함 위쪽 압축: 단계 막대와 필터 탭을 한 줄 알약으로 줄여 목록이 위로 올라오게 한다(칸을 누르면 거르는 동작은 그대로) */
+.pipeline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; margin-bottom: 0.75rem; }
+.pipeline-steps { display: flex !important; flex-wrap: wrap; gap: 6px 10px; }
+.pipeline-steps > li { display: flex; align-items: center; gap: 6px; }
+.pipeline-pct { display: none; }
+.pipeline-chip { min-height: 34px; margin-right: 0; padding: 0 12px; gap: 6px; border-right: 1px solid var(--grid); border-radius: var(--radius-chip); }
+.pipeline-chip::after { top: -5px; bottom: -5px; left: 0; right: 0; width: auto; height: auto; transform: none; border: 0; border-radius: 0; background: transparent; }
+.pipeline-chip strong { font-size: var(--fs-base); }
+.pipeline-foot { width: auto; margin: 0 0 0 auto; padding: 0; border-top: 0; }
+.pipeline-tabs { width: auto; }
+.pipeline-tab { min-height: 34px; }
