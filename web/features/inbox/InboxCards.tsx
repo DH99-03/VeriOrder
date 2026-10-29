@@ -59,7 +59,7 @@ function Panel({ row }: { row: RowView }) {
   return (
     <div className="expand-panel">
       <div className="box-text">
-        <span className="muted">원문 전체</span>
+        <span className="muted">원문</span>
         <p>{e.body}</p>
       </div>
       <p>
@@ -95,7 +95,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 // 넓은 화면의 오른쪽 상세: 고른 접수 건의 원문과 정리 결과(값은 AI가 읽은 것이라 확인 전), 판단 근거와 알 수 없는 것, 승인 흐름.
 function Detail({ row }: { row: RowView }) {
   const e = row.expand;
-  const info = row.customerInfo;
   return (
     <aside className="inbox-detail" aria-label="접수 상세">
       <header className="detail-head">
@@ -106,7 +105,7 @@ function Detail({ row }: { row: RowView }) {
           <h2>
             {row.customer ?? "거래처 미식별"} <span className="ic-tag">접수 #{shortId(row.id)}</span>
           </h2>
-          <p className="muted small">{info?.senderAddresses[0] ?? row.senderAddress ?? "발신 주소 없음"} · {row.time}</p>
+          <p className="muted small">{row.senderAddress ?? row.customerInfo?.senderAddresses[0] ?? "발신 주소 없음"} · {row.time}</p>
         </div>
         <span className="detail-chips">
           <span className={`st st-${row.status}`}><Icon name={STATUS_ICON[row.status]} />{REQUEST_STATUS_LABEL[row.status]}</span>
@@ -123,9 +122,9 @@ function Detail({ row }: { row: RowView }) {
             <section className="box-text">
               <h3 className="muted">정리 결과</h3>
               <dl className="detail-result">
-                <div><dt>품목</dt><dd>{row.product ?? "추출 전"}</dd></div>
-                <div><dt>수량</dt><dd>{row.quantity ?? "-"}</dd></div>
-                <div><dt>단위</dt><dd>{row.unit ?? <span className="empty-cell">단위 비어 있음</span>}</dd></div>
+                <div><dt>품목</dt><dd>{row.product || productPlaceholder(row)}</dd></div>
+                <div><dt>수량</dt><dd>{row.quantity || "-"}</dd></div>
+                <div><dt>단위</dt><dd>{row.unit ?? (row.product ? <span className="empty-cell">단위 비어 있음</span> : "-")}</dd></div>
               </dl>
             </section>
           </div>
@@ -205,10 +204,12 @@ export function InboxCards({ rows, defaultOpenId, header }: { rows: RowView[]; d
               <ul className="ic-contact" aria-label="거래처 연락 정보">
                 {info ? (
                   <>
-                    <li><Icon name="mail" />{info.senderAddresses[0]}</li>
+                    <li><Icon name="mail" />{row.senderAddress ?? info.senderAddresses[0]}</li>
                     <li><Icon name="pin" />{info.deliveryAddress}</li>
                     <li><Icon name="file" />{info.orderFormat} · {info.currency}</li>
                   </>
+                ) : row.customer ? (
+                  <li><Icon name="mail" />{row.senderAddress ?? "발신 주소 없음"}</li>
                 ) : (
                   <li className="ic-warn"><Icon name="mail" />{row.senderAddress ?? "발신 주소 없음"} · 등록되지 않은 발신 주소</li>
                 )}

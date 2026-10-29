@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bodyPreview, senderKey, toInboxItem, toInboxItems, truncationNotice, type DbInboxRow } from "./inboxFromDb.ts";
+import { bodyPreview, reviewLookup, senderKey, toInboxItem, toInboxItems, truncationNotice, type DbInboxRow } from "./inboxFromDb.ts";
 
 const field = (value: string | null, ambiguous = false) => ({ value, source: null, ambiguous });
 const row = (over: Partial<DbInboxRow> = {}): DbInboxRow => ({
@@ -123,4 +123,24 @@ test("메일 본문이 카드의 bodyText로 가고 본문이 없거나 비면 n
   assert.equal(toInboxItem(row({ mail_messages: { ...mail, body_text: "양파 10kg 부탁" } }), senders)!.bodyText, "양파 10kg 부탁");
   assert.equal(toInboxItem(row(), senders)!.bodyText, null);
   assert.equal(toInboxItem(row({ mail_messages: { ...mail, body_text: "" } }), senders)!.bodyText, null);
+});
+
+test("접수함 상세는 AI가 읽은 건이면 저장된 추출 결과로 정리 결과와 원문 근거를 만든다", () => {
+  const mail = { ...row().mail_messages!, body_text: "안녕하세요. 양파 50kg 부탁드립니다." };
+  const item = toInboxItem(row({ mail_messages: mail }), senders)!;
+  const detail = reviewLookup([item])("req-1")!;
+  assert.equal(detail.customerName, "가상식당");
+  assert.deepEqual(detail.lines.map((l) => [l.productName.value, l.quantity.value, l.unit.value]), [["양파", "50", "kg"], ["감자", "5", "kg"]]);
+  assert.ok(detail.chunks.some((c) => c.kind === "body" && c.text.includes("양파 50kg")));
+});
+
+test("AI가 아직 읽지 않은 건이나 목록에 없는 id는 상세가 null이라 원문 미리보기로 남는다", () => {
+  const unread = toInboxItem(row({ extractions: [] }), senders)!;
+  assert.equal(reviewLookup([unread])("req-1"), null);
+  assert.equal(reviewLookup([unread])("없는-id"), null);
+});
+
+test("읽었지만 품목이 없는 건도 상세를 만든다(빈 품목, 판단 근거는 화면이 읽은 품목 없음으로 보인다)", () => {
+  const item = toInboxItem(row({ ai_stage: "needs_review", extractions: noLines() }), senders)!;
+  assert.deepEqual(reviewLookup([item])("req-1")!.lines, []);
 });

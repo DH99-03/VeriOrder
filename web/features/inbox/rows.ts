@@ -32,12 +32,14 @@ export type RowView = {
   format: string;
   expand: ExpandView | null;
   customerInfo: CustomerInfo | null; // 거래처를 알아본 건의 연락 정보(발신 이메일·배송지·주문 형식·통화)
-  senderAddress: string | null; // 거래처를 못 알아본 건에서 보이는 발신 주소
+  senderAddress: string | null; // 실제로 보낸 주소. 거래처에 등록된 대표 주소와 다를 수 있다
   priceNote: string; // 단가 확인 한 줄(예: 단가 18% 높음)
   body: string | null; // 메일 본문 앞부분. 오른쪽 패널에 추출값이 없을 때 원문으로 보인다
 };
 
 const JUDGEMENT_LABEL = { new: "신규", revision: "수정", duplicate: "중복" } as const;
+// DB 건은 판정과 단가 검증이 저장되지 않아 "확인할 것이 없다"고 말할 근거가 없다.
+const NO_STORED_BASIS = "저장된 판정 근거가 없어요. 원문과 정리 결과를 직접 비교해 주세요";
 
 function expandOf(detail: ReviewDetail | null, item: InboxItem): ExpandView | null {
   if (!detail) return null;
@@ -46,7 +48,7 @@ function expandOf(detail: ReviewDetail | null, item: InboxItem): ExpandView | nu
   const unitOnly = !!only && !!only.productName.value && !!only.quantity.value && !only.unit.value && blockers.length === 1;
   return {
     body: detail.chunks.filter((c) => c.kind !== "header").map((c) => c.text).join(" "),
-    why: item.reason ? `${item.reason}${only?.unitSuggestion ? ` · ${only.unitSuggestion.basis}` : ""}` : (item.judgement?.basis ?? "확인할 것이 없어요"),
+    why: item.reason ? `${item.reason}${only?.unitSuggestion ? ` · ${only.unitSuggestion.basis}` : ""}` : (item.judgement?.basis ?? (detail.verdict.kind === "unknown" ? NO_STORED_BASIS : "확인할 것이 없어요")),
     unknown: detail.unknowns.join(", "),
     simple: unitOnly && detail.verdict.kind === "new" && !riskMessage(detail),
     unitSuggestion: only?.unitSuggestion ?? null,
@@ -95,7 +97,7 @@ export function buildRows(
     format: item.format,
     expand: expandOf(detailOf(item.id), item),
     customerInfo: customerOf(item.customerName),
-    senderAddress: item.customerName === null ? (detailOf(item.id)?.senderAddress ?? item.sender) : null,
+    senderAddress: item.sender.includes("@") ? item.sender : null, // 시험 자료의 sender는 주소가 아니라 이름이다
     priceNote: priceNoteOf(detailOf(item.id)),
     body: item.bodyText ?? null,
   }));

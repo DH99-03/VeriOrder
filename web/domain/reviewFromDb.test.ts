@@ -138,3 +138,11 @@ test("추출값에 통화 표시가 붙어도 숫자로 읽고, 다른 글자가
   assert.equal(numberText("원"), null);
   assert.equal(numberText("1,200원/kg"), null);
 });
+
+test("본문 근거가 보이는 원문에 없으면(앞부분만 받은 접수함 등) 첨부라고 하지 않고 원문 전체를 보라고 한다", () => {
+  const cut = toReviewDetail({ id: "r3", senderAddress: "a@b", bodyText: "안녕하세요.", customerName: "가상식당", rawJson: { lines: [{ product_name: f("양파", "15번째 문장") }] } });
+  const missing = cut.chunks.find((c) => c.kind === "body" && c.location === "15번째 문장")!;
+  assert.match(missing.text, /원문 전체를 확인/);
+  const xlsx = toReviewDetail({ id: "r4", senderAddress: "a@b", bodyText: "", customerName: "가상식당", rawJson: { lines: [{ product_name: f("양파", "A2", "xlsx") }] } });
+  assert.match(xlsx.chunks.find((c) => c.kind === "xlsx")!.text, /첨부 파일에서 읽은 값/);
+});
