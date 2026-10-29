@@ -1,6 +1,8 @@
 // 서버 함수 GET /api/price_card의 응답(docs/features/analysis-card.md 3장)을 분석 화면 카드 모양으로 바꾼다.
 // 편차·권장 범위·기준가는 서버가 계산한 값을 그대로 보인다. 화면에서 다시 계산하지 않는다(FR-009, FR-037).
 
+import type { TrendPoint } from "./trendChart.ts";
+
 export type CardTone = "ok" | "warn" | "empty";
 
 export type CardResult =
@@ -29,6 +31,7 @@ export type CardView = {
   unknown: string[]; // "이 데이터로는 알 수 없는 것"(FR-038)
   tolerancePct: number | null;
   baselineDays: number | null;
+  trend: TrendPoint[]; // 서버가 계산한 편차 추이(오래된 날부터). 없으면 빈 배열
 };
 
 export type PairRow = { customer_id: string; customer_name: string; product_id: string; product_name: string };
@@ -74,6 +77,16 @@ function resultOf(
   return { kind: "none", message: reasons.length > 0 ? `비교하지 않았습니다. ${reasons.join(" · ")}` : "비교하지 않았습니다." };
 }
 
+function trendOf(value: unknown): TrendPoint[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    const point = rec(item);
+    const day = str(point?.day);
+    const deviationPct = num(point?.deviation_pct);
+    return day !== null && deviationPct !== null ? [{ day, deviationPct }] : [];
+  });
+}
+
 // 응답 모양이 기대와 다르면 null이다(화면은 "불러오지 못했어요"로 보인다).
 export function cardFromApi(json: unknown): CardView | null {
   const root = rec(json);
@@ -103,6 +116,7 @@ export function cardFromApi(json: unknown): CardView | null {
     unknown,
     tolerancePct: num(assessment?.tolerance_pct),
     baselineDays: num(baseline?.days_requested),
+    trend: trendOf(root.trend),
   };
 }
 
@@ -129,6 +143,7 @@ export function errorCard(pair: PairRow, status: number): CardView {
     unknown: [],
     tolerancePct: null,
     baselineDays: null,
+    trend: [],
   };
 }
 

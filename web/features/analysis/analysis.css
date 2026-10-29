@@ -150,3 +150,40 @@
 .why-unknown {
   color: var(--color-alert);
 }
+
+.trend {
+  margin: 0.5rem 0 0;
+}
+
+.trend svg {
+  display: block;
+  width: 100%;
+  height: 44px;
+}
+
+.trend-line {
+  fill: none;
+  stroke: var(--color-brand-deep);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.trend-zero {
+  stroke: var(--grid);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.trend-band {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.trend-text {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}

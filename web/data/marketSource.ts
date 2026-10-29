@@ -2,6 +2,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { priceCard } from "../domain/priceCard";
 import { commonSettings, distinctPairs, type CardView, type PairRow } from "../domain/priceCardFromApi";
+import type { TrendPoint } from "../domain/trendChart";
 import { ACCESS_TOKEN_COOKIE } from "../infra/accessTokenCookie";
 import { apiUrl } from "../infra/apiOrigin";
 import { createSupabaseServer } from "../infra/supabase";
@@ -18,6 +19,15 @@ const MOCK_UNKNOWNS = ["등급·산지·규격 차이", "수량 할인·계약 �
 const LOAD_FAILED = "단가 카드를 불러오지 못했어요. 잠시 뒤 다시 열어 보세요. 계속되면 관리자에게 알려 주세요.";
 const LOGIN_NEEDED = "로그인 정보를 확인하지 못했어요. 다시 로그인한 뒤 열어 주세요.";
 
+// 시험 자료의 편차 추이. 읽은 날마다 그날까지의 값으로 기준가를 내서 서버(domain/price_card.py trend)와 같은 방식으로 만든다.
+function mockTrend(card: MarketCard, baselineDays: number, tolerancePct: number): TrendPoint[] {
+  return card.series.flatMap((reading, i) => {
+    if (reading.status !== "read") return [];
+    const result = priceCard(card.agreedPrice, card.series.slice(0, i + 1), baselineDays, tolerancePct);
+    return result.kind === "ok" ? [{ day: reading.date, deviationPct: result.deviationPct }] : [];
+  });
+}
+
 // 시험 자료(가짜)를 같은 카드 모양으로 바꾼다. 계산은 화면 쪽 priceCard가 한다.
 function cardFromMock(card: MarketCard, baselineDays: number, tolerancePct: number): CardView {
   const result = priceCard(card.agreedPrice, card.series, baselineDays, tolerancePct);
@@ -33,6 +43,7 @@ function cardFromMock(card: MarketCard, baselineDays: number, tolerancePct: numb
     unknown: MOCK_UNKNOWNS,
     tolerancePct,
     baselineDays,
+    trend: mockTrend(card, baselineDays, tolerancePct),
   };
   if (result.kind === "empty") {
     return { ...view, tone: "empty", basisDays: baselineDays, result: { kind: "none", message: "시세 자료가 없습니다. 비교하지 않았습니다 (0원이 아닙니다)." } };
