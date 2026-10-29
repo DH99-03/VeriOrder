@@ -86,3 +86,8 @@ export function toInboxItem(row: DbInboxRow, senders: SenderMap): InboxItem | nu
 export function toInboxItems(rows: readonly DbInboxRow[], senders: SenderMap): InboxItem[] {
   return rows.map((row) => toInboxItem(row, senders)).filter((item): item is InboxItem => item !== null);
 }
+
+// 한 번에 읽는 건수(limit)보다 전체가 많으면 어디까지 보이는지 알려 준다. 말없이 잘리면 합계와 단계 비율이 틀려 보인다.
+export function truncationNotice(total: number | null, shown: number): string | null {
+  return total !== null && total > shown ? `최근 ${shown}건만 보여요(전체 ${total}건). 오래된 접수 건은 아직 이 화면에서 열 수 없어요.` : null;
+}

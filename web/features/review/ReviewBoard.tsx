@@ -25,12 +25,12 @@ import "./review.css";
 
 const KIND_LABEL: Record<EvidenceKind, string> = { header: "메일 머리글", body: "메일 본문", xlsx: "엑셀", pdf: "PDF" };
 
-type Props = { detail: ReviewDetail; canDecide: boolean; retry?: boolean; previousText: string; progress: { index: number; total: number } | null; customers?: readonly string[] };
+type Props = { detail: ReviewDetail; canDecide: boolean; retry?: boolean; previousText: string; progress: { index: number; total: number } | null; customers?: readonly string[]; unitsByProduct?: Record<string, string[]> };
 type Picked = { evidence: Evidence | null; label: string };
 
 const isTyping = (el: EventTarget | null) => el instanceof HTMLElement && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
 
-export function ReviewBoard({ detail, canDecide, retry = false, previousText, progress, customers = KNOWN_CUSTOMERS }: Props) {
+export function ReviewBoard({ detail, canDecide, retry = false, previousText, progress, customers = KNOWN_CUSTOMERS, unitsByProduct }: Props) {
   const [edits, setEdits] = useState<Edits>({});
   const [customer, setCustomer] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -150,6 +150,7 @@ export function ReviewBoard({ detail, canDecide, retry = false, previousText, pr
                           products={[...new Set(detail.lines.map((l) => l.productName.value).filter((v): v is string => !!v))]}
                           evidence={{ source: picked.evidence.kind, location: picked.evidence.location, quote: quote.text }}
                           pickedLabel={picked.label}
+                          unitsByProduct={unitsByProduct}
                         />
                       </div>
                     </>

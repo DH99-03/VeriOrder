@@ -4,7 +4,8 @@ import { Icon } from "@/web/components/Icon";
 import { Notice } from "@/web/components/Notice";
 import { Toast } from "@/web/components/Toast";
 import { getCustomerInfo } from "@/web/data/mockCustomers";
-import { loadInbox } from "@/web/data/inboxSource";
+import { LIMIT, loadInbox } from "@/web/data/inboxSource";
+import { truncationNotice } from "@/web/domain/inboxFromDb";
 import { loadOrders } from "@/web/data/ordersSource";
 import { getReview } from "@/web/data/mockReview";
 import { filterInbox, formatReceivedAt, isInboxFilter, isSortOption, pageOf, sortInboxBy, summarize } from "@/web/domain/inbox";
@@ -33,7 +34,8 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
   const sort = isSortOption(sp.o) ? sp.o : "attention";
   const now = new Date();
 
-  const { items: all, testData, error: loadError } = await loadInbox();
+  const { items: all, testData, error: loadError, truncatedTotal } = await loadInbox();
+  const truncatedNote = truncationNotice(truncatedTotal, LIMIT);
   const counts = summarize(all, now);
   const found = sortInboxBy(filterInbox(all, filter, query, now), sort);
   const paged = pageOf(found, Number(text(sp.p)), PAGE_SIZE);
@@ -72,6 +74,7 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
       )}
       {result === "rejected" && <Notice text="반려했어요. 사유는 처리 기록에 남았어요." />}
       {loadError && <Notice text={loadError} />}
+      {truncatedNote && <Notice text={truncatedNote} />}
       {testData && <GmailStatus checkedAt={formatReceivedAt(now.toISOString())} />}
       <UploadForm result={result} />
       {query && (
@@ -86,7 +89,7 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
           <strong>{filter === "all" && !query ? "아직 접수된 주문이 없어요" : "조건에 맞는 접수 건이 없어요"}</strong>
           <p>메일함을 연결하거나 .eml 파일을 올리면 AI가 읽어 줘요.</p>
           <div className="actions">
-            <Link href="/settings" className="button">Gmail 연결하기</Link>
+            <Link href="/settings/mail" className="button">Gmail 연결하기</Link>
             <Link href="#upload" className="button-quiet">.eml 올리기</Link>
           </div>
         </div>

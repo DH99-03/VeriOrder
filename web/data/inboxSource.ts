@@ -4,9 +4,9 @@ import { toInboxItems, type DbInboxRow, type SenderMap } from "../domain/inboxFr
 import { createSupabaseServer } from "../infra/supabase";
 import { getInboxItems } from "./mockInbox";
 
-export type InboxLoad = { items: InboxItem[]; testData: boolean; error: string | null };
+export type InboxLoad = { items: InboxItem[]; testData: boolean; error: string | null; truncatedTotal: number | null };
 
-const LIMIT = 200;
+export const LIMIT = 200;
 const SELECT = "id,status,ai_stage,created_at,mail_messages(message_id,source,from_address,subject,mail_attachments(filename)),extractions(status,created_at,raw_json)";
 
 // 접수함 읽기. 로그인한 사용자의 권한(RLS)으로 읽으므로 본인이 접수한 건만 돌아온다(코드에서 소유자를 따로 거르지 않는다).
@@ -22,20 +22,22 @@ export const inboxMode = cache(async (): Promise<"db" | "mock"> => {
 });
 
 export const loadInbox = cache(async (): Promise<InboxLoad> => {
-  if ((await inboxMode()) === "mock") return { items: getInboxItems(), testData: true, error: null };
+  if ((await inboxMode()) === "mock") return { items: getInboxItems(), testData: true, error: null, truncatedTotal: null };
   const supabase = (await createSupabaseServer())!;
 
   const [requests, senders] = await Promise.all([
-    supabase.from("requests").select(SELECT).order("created_at", { ascending: false }).limit(LIMIT),
+    supabase.from("requests").select(SELECT, { count: "exact" }).order("created_at", { ascending: false }).limit(LIMIT),
     supabase.from("customer_senders").select("address, customers(name)"),
   ]);
-  if (requests.error) {
-    return { items: [], testData: false, error: "접수 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 보세요. 계속되면 관리자에게 알려 주세요." };
+  // 거래처 조회가 실패하면 모든 카드가 "거래처 미식별"로 보여 담당자가 잘못 고를 수 있으므로 일부만 보이지 않고 오류로 알린다.
+  if (requests.error || senders.error) {
+    return { items: [], testData: false, error: "접수 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 보세요. 계속되면 관리자에게 알려 주세요.", truncatedTotal: null };
   }
   const names: SenderMap = new Map(
     ((senders.data ?? []) as unknown as { address: string; customers: { name: string } | null }[])
       .filter((s) => s.customers?.name)
       .map((s) => [s.address.trim().toLowerCase(), s.customers!.name]),
   );
-  return { items: toInboxItems((requests.data ?? []) as unknown as DbInboxRow[], names), testData: false, error: null };
+  const total = requests.count ?? null;
+  return { items: toInboxItems((requests.data ?? []) as unknown as DbInboxRow[], names), testData: false, error: null, truncatedTotal: total !== null && total > LIMIT ? total : null };
 });

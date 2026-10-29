@@ -16,7 +16,7 @@ S-03 원문 대조 확인 안의 "합의로 저장" 영역을 권한다. 접수 
 |---|---|
 | `request_id` | 지금 열어 둔 접수 건 `requests.id` |
 | `source_mail_id` | 그 접수 건의 `requests.mail_message_id` (**본인 접수 건의 메일이어야 한다**, 아니면 서버가 404) |
-| `customer_id` | `requests.customer_id` (비어 있으면 담당자가 고른다) |
+| `customer_id` | 접수 건의 발신 주소로 `customer_senders`에서 찾은 거래처(`address` → `customer_id`). **`requests.customer_id` 칸은 접수 때 비어 있다**(실제 DB 17건 모두 비어 있음, `docs/qa/two-account-check.md` 4장). 찾지 못하면 담당자가 거래처 목록에서 고른다(지현의 #142가 이 방식) |
 | `product_id` | 품목 줄의 `request_lines.product_id`. 납기·그 밖의 조건처럼 품목과 관계없으면 `null` |
 | `kind` | 담당자가 고른다: `unit_price`, `quantity`, `delivery_date`, `other` |
 | `value_number` / `value_date` / `unit` / `currency` | 담당자가 확인해 입력한다. 품목 줄의 `unit_price`, `quantity`, `unit`을 미리 채울 수는 있으나 **담당자가 확인한 값만** 저장한다 |
@@ -28,7 +28,7 @@ S-03 원문 대조 확인 안의 "합의로 저장" 영역을 권한다. 접수 
 
 서버 함수에는 거래처·품목 목록을 주는 길이 없다. 화면(서버 쪽 코드)이 **로그인한 사용자의 토큰**으로 Supabase 읽기 API를 직접 부르면 된다. 일반과 관리자는 기준 자료를 읽을 수 있다(`supabase/migrations/…_rls.sql`).
 
-- `customers`: `id, name, currency` / `products`: `id, name, base_unit` / `requests`, `request_lines`, `mail_messages`: **본인 접수 건만** 읽힌다(소유자 규칙, 마이그레이션 14).
+- `customers`: `id, name, currency` / `customer_senders`: `address, customer_id`(발신 주소 → 거래처) / `products`: `id, name, base_unit` / `requests`, `request_lines`, `mail_messages`: **본인 접수 건만** 읽힌다(소유자 규칙, 마이그레이션 14).
 - 호출: `GET {NEXT_PUBLIC_SUPABASE_URL}/rest/v1/customers?select=id,name,currency`, 헤더 `apikey`(공개 키)와 `Authorization: Bearer <사용자 토큰>`.
 - 토큰은 브라우저 코드에 내려보내지 않는다. 챗봇 패널과 같은 방식으로 서버 동작이 쿠키(`sb-access-token`)에서 읽는다(`web/features/chat/actions.ts` 참고). 비밀 키(`SUPABASE_SERVICE_ROLE_KEY`)는 화면 코드에서 절대 쓰지 않는다.
 

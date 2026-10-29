@@ -13,12 +13,13 @@ type Props = {
   products: string[];
   evidence: { source: string; location: string; quote: string };
   pickedLabel: string;
+  unitsByProduct?: Record<string, string[]>; // 실제 DB의 품목별 단위 목록. 없으면(시험 자료) 가짜 목록
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
 
 // "합의로 저장": 담당자가 근거를 보고 확인한 값만 저장한다. 입력 → 확인 → 저장 순서이고, 저장한 값은 고치거나 지울 수 없다.
-export function AgreementDialog({ requestId, customer, products, evidence, pickedLabel }: Props) {
+export function AgreementDialog({ requestId, customer, products, evidence, pickedLabel, unitsByProduct }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -29,7 +30,7 @@ export function AgreementDialog({ requestId, customer, products, evidence, picke
   const [input, setInput] = useState<AgreementInput>(() => blank(pickedLabel, evidence));
 
   const set = <K extends keyof AgreementInput>(key: K, value: AgreementInput[K]) => setInput((p) => ({ ...p, [key]: value }));
-  const units = unitsOf(input.productName);
+  const units = unitsByProduct?.[input.productName] ?? unitsOf(input.productName);
   const needsNumber = input.kind === "unit_price" || input.kind === "quantity";
 
   // 창은 승인 폼 밖(body)에 그린다. 폼 안에 두면 폼이 겹치고, 창 안에서 Enter를 눌러도 승인 폼이 제출될 수 있다.
