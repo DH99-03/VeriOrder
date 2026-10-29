@@ -18,6 +18,7 @@ export type InboxItem = {
   line: { product: string | null; quantity: string | null; unit: string | null; more: number } | null;
   judgement: { kind: "new" | "revision" | "duplicate"; basis: string; low: boolean } | null;
   reason: string | null; // "확인 필요"인 이유(예: 단위 누락)
+  read?: boolean; // AI가 이미 읽었는가(성공한 추출 기록이 있음). 읽은 품목이 0개여도 읽은 것이다. 없으면 line이 있는지로 본다
 };
 
 export type ParsedMail = { messageId: string; sender: string; subject: string; format: MailFormat };

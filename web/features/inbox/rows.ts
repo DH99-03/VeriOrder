@@ -18,6 +18,7 @@ export type RowView = {
   customer: string | null;
   subject: string;
   product: string;
+  read: boolean; // AI가 읽었는데 품목이 없는 경우와 아직 안 읽은 경우를 가른다
   quantity: string;
   unit: string | null;
   status: RequestStatus;
@@ -75,6 +76,7 @@ export function buildRows(
     customer: item.customerName,
     subject: item.subject,
     product: item.line ? `${item.line.product ?? ""}${item.line.more > 0 ? ` 외 ${item.line.more}건` : ""}` : "",
+    read: item.read ?? item.line !== null,
     quantity: item.line?.quantity ?? "",
     unit: item.line ? item.line.unit : null,
     status: item.status,
@@ -96,3 +98,10 @@ export function buildRows(
     priceNote: priceNoteOf(detailOf(item.id)),
   }));
 }
+
+// 읽은 품목이 없을 때 목록에 보일 글. 아직 안 읽었으면 "추출 전", 읽었는데 품목이 없으면 "품목 없음".
+export const productPlaceholder = (row: Pick<RowView, "read">) => (row.read ? "품목 없음" : "추출 전");
+
+// 상세 칸 안내. 읽었는데 품목이 없으면 원문을 보라고 하고, 아직 안 읽었으면 기다리라고 한다.
+export const emptyDetailText = (row: Pick<RowView, "read">) =>
+  row.read ? "AI가 읽었지만 주문 품목을 찾지 못했어요. 원문을 확인해 주세요." : "이 건은 원문 대조 자료가 아직 없어요. 메일에서 값을 읽으면 여기에 원문이 보여요.";

@@ -80,3 +80,23 @@ test("읽은 건수보다 전체가 많을 때만 잘렸다는 안내가 나온�
   assert.equal(truncationNotice(150, 150), null);
   assert.match(truncationNotice(250, 200)!, /최근 200건만.*전체 250건/);
 });
+
+const noLines = (status = "ok") => [{ status, created_at: "2026-10-28T01:00:01+00:00", raw_json: { lines: [] } }];
+
+test("추출은 끝났는데 읽은 품목이 없으면 읽음으로 표시하고 확인 필요의 이유를 읽은 품목 없음으로 말한다(거래처가 맞아도)", () => {
+  const item = toInboxItem(row({ ai_stage: "needs_review", extractions: noLines() }), senders)!;
+  assert.equal(item.read, true);
+  assert.equal(item.line, null);
+  assert.equal(item.reason, "읽은 품목 없음");
+});
+
+test("거래처가 식별되지 않아도 품목이 없으면 이유는 읽은 품목 없음이 먼저다", () => {
+  const unknown = { ...row().mail_messages!, from_address: "who@else.example" };
+  assert.equal(toInboxItem(row({ ai_stage: "needs_review", extractions: noLines(), mail_messages: unknown }), senders)!.reason, "읽은 품목 없음");
+});
+
+test("추출 기록이 없거나 실패한 접수 건은 읽음이 아니다(추출 전)", () => {
+  assert.equal(toInboxItem(row({ ai_stage: "classified", extractions: [] }), senders)!.read, false);
+  assert.equal(toInboxItem(row({ ai_stage: "classified", extractions: noLines("failed") }), senders)!.read, false);
+  assert.equal(toInboxItem(row({ ai_stage: "needs_review", extractions: [] }), senders)!.reason, "확인 필요"); // 읽은 기록이 없으면 품목이 없다고 말하지 않는다
+});

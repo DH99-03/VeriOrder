@@ -52,8 +52,9 @@ function linesOf(row: DbInboxRow): ExtractedLine[] {
 
 // "확인 필요"인 이유는 DB에 저장되어 있지 않다. 저장된 값으로 알 수 있는 것만 말하고, 모르면 일반 문구를 쓴다.
 // shortcut: 단가 편차 같은 검증 결과는 업로드 응답에만 있고 저장되지 않아 이유로 보이지 못한다. 저장 칸이 생기면 그것을 읽는다.
-function reasonOf(stage: AiStage, customerName: string | null, lines: readonly ExtractedLine[]): string | null {
+function reasonOf(stage: AiStage, customerName: string | null, lines: readonly ExtractedLine[], read: boolean): string | null {
   if (stage !== "needs_review") return null;
+  if (read && lines.length === 0) return "읽은 품목 없음"; // 인사말만 있는 메일 등. 품목이 없으면 다른 이유보다 먼저 알린다
   if (customerName === null) return "거래처 미식별";
   if (lines.some((l) => l.unit === null)) return "단위 누락";
   if (lines.some((l) => l.ambiguous)) return "불확실한 값";
@@ -66,6 +67,7 @@ export function toInboxItem(row: DbInboxRow, senders: SenderMap): InboxItem | nu
   const customerName = senders.get(senderKey(mail.from_address)) ?? null;
   const lines = linesOf(row);
   const first = lines[0];
+  const read = (row.extractions ?? []).some((e) => e.status === "ok");
   return {
     id: row.id,
     messageId: mail.message_id,
@@ -79,7 +81,8 @@ export function toInboxItem(row: DbInboxRow, senders: SenderMap): InboxItem | nu
     source: mail.source,
     line: first ? { product: first.product, quantity: first.quantity, unit: first.unit, more: lines.length - 1 } : null,
     judgement: null, // shortcut: 신규·수정 판정은 저장되지 않는다. 화면은 null이면 "신규"로 보인다.
-    reason: reasonOf(row.ai_stage, customerName, lines),
+    reason: reasonOf(row.ai_stage, customerName, lines, read),
+    read,
   };
 }
 
