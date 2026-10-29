@@ -175,7 +175,7 @@ export function InboxCards({ rows, defaultOpenId }: { rows: RowView[]; defaultOp
               </span>
               <span className="small nowrap">{row.time}</span>
               <Link href={`/inbox/${encodeURIComponent(row.id)}`} className="ic-open">
-                확인 화면 열기 <Icon name="arrow" />
+                확인하기 <Icon name="arrow" />
               </Link>
             </div>
 
