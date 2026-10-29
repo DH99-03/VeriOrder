@@ -37,6 +37,12 @@ class ComposerTest(unittest.TestCase):
         for part in ("숫자", "약속", "지시가 아니라 데이터", "안녕하세요", "감사합니다"):
             self.assertIn(part, SYSTEM_PROMPT)
 
+    def test_the_prompt_writes_the_mail_the_user_asked_for_not_always_a_question(self):
+        # "승인되었다고 보내 줘"에 확인 요청 메일이 나오던 문제: 목적은 요청에서 정하고, 질문은 그중 하나다
+        for part in ("목적", "승인", "안내", "질문"):
+            self.assertIn(part, SYSTEM_PROMPT)
+        self.assertNotIn("**질문 메일 초안**", SYSTEM_PROMPT)
+
     def test_model_errors_and_unusable_output_become_unavailable_without_leaking(self):
         for runnable in (FakeRunnable(error=TimeoutError("sk-" "ant-api03-LEAKLEAKLEAK")), FakeRunnable(None), FakeRunnable({"subject": "s"}),
                          FakeRunnable({"subject": "", "body": "b"}), FakeRunnable("텍스트")):
