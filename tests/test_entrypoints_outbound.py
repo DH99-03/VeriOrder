@@ -5,7 +5,9 @@ from itertools import count
 
 from tests.test_entrypoints import UID, request
 from vibecoding_project.adapters.memory_outbound_repository import MemoryOutboundRepository
-from vibecoding_project.domain.outbound import OutboundKind, OutboundMail, OutboundStatus
+from vibecoding_project.adapters.gmail_source import GmailError
+from vibecoding_project.domain.outbound import MailSendError, OutboundKind, OutboundMail, OutboundStatus
+from vibecoding_project.domain.request import AiStage
 from vibecoding_project.domain.roles import Role
 from vibecoding_project.entrypoints.auth import AuthError, Caller
 from vibecoding_project.entrypoints.http import dispatch
@@ -24,8 +26,33 @@ def authenticate_as(role):
     return authenticate
 
 
+class FakeSender:
+    def __init__(self, error=None):
+        self.error, self.sent = error, []
+
+    def send(self, to_address, subject, body):
+        if self.error:
+            raise self.error
+        self.sent.append((to_address, subject, body))
+
+
+class FakeRequests:
+    def __init__(self):
+        self.stages = []
+
+    def update_ai_stage(self, request_id, stage):
+        self.stages.append((request_id, stage))
+
+
 class Setup:
-    def __init__(self, role=Role.GENERAL):
+    def __init__(self, role=Role.GENERAL, sender=None, sender_error=None):
+        self.sender, self.requests = sender, FakeRequests()
+
+        def sender_for(caller):
+            if sender_error:
+                raise sender_error
+            return self.sender
+
         self.repo, self.ids = MemoryOutboundRepository(), count(1)
         mine = OutboundMail("o-0", REQUEST_ID, OutboundKind.QUESTION, "buyer@sample.example", "원래 제목", "원래 본문", "chatbot", OutboundStatus.PENDING)
         theirs = OutboundMail("o-x", OTHER_REQUEST, OutboundKind.QUESTION, "other@sample.example", "남의 제목", "남의 본문", "chatbot", OutboundStatus.PENDING)
@@ -35,7 +62,7 @@ class Setup:
             authenticate_as(role), self.repo,
             sender_address_of=lambda caller, request_id: "buyer@sample.example" if request_id == REQUEST_ID else None,
             owns_mail=lambda caller, outbound_id: outbound_id == "o-0",
-            now=lambda: NOW, new_id=lambda: f"o-new-{next(self.ids)}")
+            now=lambda: NOW, new_id=lambda: f"o-new-{next(self.ids)}", sender_for=sender_for, requests=self.requests)
 
     def call(self, handler, payload, header="Bearer GOOD", method="POST"):
         headers = {"Authorization": header} if header else {}
@@ -123,6 +150,59 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(Setup().call(decide_outbound, {}, header=None)[0], 401)
         self.assertEqual(Setup(Role.MANAGEMENT).decide()[0], 403)
         self.assertEqual(Setup().call(decide_outbound, {}, method="GET")[0], 405)
+
+
+class SendTest(unittest.TestCase):
+    """실제 발송을 켠 경우(발송 스위치가 켜져 sender_for가 보내는 부품을 줌). 꺼져 있으면 위 DecideTest처럼 상태만 바뀐다."""
+
+    def test_send_approves_then_sends_the_last_edited_text_once_and_waits_for_the_answer(self):
+        sender = FakeSender()
+        setup = Setup(sender=sender)
+        status, body = setup.decide("send", subject="다듬은 제목", body="다듬은 본문")
+        mail = setup.repo.get("o-0")
+        self.assertEqual((status, body["outbound"]["status"]), (200, "sent"))
+        self.assertEqual((mail.status, mail.sent_at, mail.decided_by), (OutboundStatus.SENT, NOW, UID))
+        self.assertEqual(sender.sent, [("buyer@sample.example", "다듬은 제목", "다듬은 본문")])
+        self.assertEqual(setup.requests.stages, [(REQUEST_ID, AiStage.WAITING_FOR_ANSWER)])
+
+    def test_a_failed_send_is_kept_with_its_reason_and_can_be_retried(self):
+        setup = Setup(sender=FakeSender(error=MailSendError("Gmail이 거부했습니다. 설정에서 다시 연결해 주세요.")))
+        status, body = setup.decide("send")
+        self.assertEqual((status, body["outbound"]["status"]), (200, "failed"))
+        self.assertIn("다시 연결", body["outbound"]["reason"])
+        self.assertEqual(setup.requests.stages, [])
+        setup.sender = FakeSender()
+        status, body = setup.decide("send")  # 실패한 메일은 다시 누르면 승인은 건너뛰고 보내기만 다시 한다
+        self.assertEqual((status, body["outbound"]["status"]), (200, "sent"))
+        self.assertEqual(len(setup.sender.sent), 1)
+
+    def test_without_a_gmail_connection_nothing_changes_and_the_user_is_told_to_connect(self):
+        setup = Setup(sender_error=GmailError("연결된 Gmail이 없습니다."))
+        status, body = setup.decide("send")
+        self.assertEqual(status, 412)
+        self.assertIn("Gmail", body["error"])
+        self.assertEqual(setup.repo.get("o-0").status, OutboundStatus.PENDING)  # 보낼 수 없는데 승인만 되어 버리지 않는다
+
+    def test_a_sent_mail_cannot_be_sent_or_rejected_again(self):
+        sender = FakeSender()
+        setup = Setup(sender=sender)
+        self.assertEqual(setup.decide("send")[0], 200)
+        self.assertEqual(setup.decide("send")[0], 409)
+        self.assertEqual(setup.decide("reject", reason="늦었어요")[0], 409)
+        self.assertEqual(len(sender.sent), 1)  # 두 번 눌러도 한 번만 나간다
+
+    def test_a_mail_approved_while_sending_was_off_can_be_sent_once_it_is_on(self):
+        setup = Setup()
+        self.assertEqual(setup.decide("send")[1]["outbound"]["status"], "approved")
+        setup.sender = FakeSender()
+        status, body = setup.decide("send")
+        self.assertEqual((status, body["outbound"]["status"]), (200, "sent"))
+
+    def test_someone_elses_mail_is_never_sent(self):
+        sender = FakeSender()
+        setup = Setup(sender=sender)
+        self.assertEqual(setup.decide("send", outbound_id="o-x")[0], 404)
+        self.assertEqual(sender.sent, [])
 
 
 if __name__ == "__main__":

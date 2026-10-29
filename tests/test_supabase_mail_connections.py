@@ -29,6 +29,14 @@ class SupabaseMailConnectionsTest(unittest.TestCase):
         for answer in (None, [], {}):
             self.assertEqual(SupabaseMailConnections(FakeRest(answer)).pollable(), [])
 
+    def test_보낼_Gmail은_그_사용자의_연결만_돌려주고_없으면_None이다(self):
+        rows = [{"connection_id": "c-1", "profile_id": "u-1", "account_email": "a@x.test", "refresh_token": "R1"},
+                {"connection_id": "c-2", "profile_id": "u-2", "account_email": "b@x.test", "refresh_token": "R2"}]
+        connections = SupabaseMailConnections(FakeRest(rows))
+        self.assertEqual(connections.for_profile("u-2"), MailConnection("c-2", "u-2", "b@x.test", "R2"))
+        self.assertIsNone(connections.for_profile("u-9"))
+        self.assertIsNone(SupabaseMailConnections(FakeRest(None)).for_profile("u-1"))
+
     def test_상태_표시는_연결_id와_상태와_시각을_넘긴다(self):
         rest = FakeRest()
         SupabaseMailConnections(rest).mark("c-1", status="expired", checked_at=NOW)
