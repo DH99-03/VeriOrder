@@ -273,6 +273,5 @@
 .pipeline-tab { min-height: 34px; }
 
 /* 클릭 영역 44px: 작은 단독 컨트롤은 보이는 크기를 두고 투명 여백으로 누를 곳만 키운다 */
-.sort-select select { min-height: 34px; }
 .mail-detail a[href], .ic-open { position: relative; }
 .mail-detail > p > a::after, .panel.pinned a::after, .upload-x::after, .why > summary::after { content: ""; position: absolute; inset: -15px -6px; }

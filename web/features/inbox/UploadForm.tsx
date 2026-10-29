@@ -1,3 +1,4 @@
+import { Icon } from "../../components/Icon";
 import { uploadEml } from "./actions";
 import { UploadClose } from "./UploadClose";
 
@@ -18,7 +19,7 @@ export function UploadForm({ result }: { result?: string }) {
   return (
     <div className="upload-wrap">
       <details id="upload" className="upload" open={notice?.urgent === true}>
-        <summary className="button-quiet" aria-controls="upload-pop">.eml 올리기</summary>
+        <summary className="button-quiet" aria-controls="upload-pop">.eml 올리기 <Icon name="chevron" /></summary>
         <div id="upload-pop" role="dialog" aria-label=".eml 올리기" className="upload-pop">
           <div className="upload-pop-head">
             <strong>.eml 올리기</strong>

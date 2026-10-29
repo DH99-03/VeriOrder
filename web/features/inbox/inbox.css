@@ -55,6 +55,16 @@
 .upload { position: relative; display: inline-block; padding: 0; border: 0; background: transparent; }
 .upload > summary { display: inline-flex; list-style: none; cursor: pointer; }
 .upload > summary::-webkit-details-marker { display: none; }
+.upload > summary .icon { width: 1rem; height: 1rem; color: var(--muted); transition: transform 0.2s var(--ease-out); }
+.upload[open] > summary .icon { transform: rotate(180deg); }
+/* 도구 줄에서는 버튼이 오른쪽 끝이라 팝오버를 오른쪽에 맞춰 연다(왼쪽에 맞추면 창 밖으로 넘친다) */
+.inbox-toolbar .upload-pop { left: auto; right: 0; }
+/* 정렬: 브라우저 기본 모양 대신 옆 버튼과 같은 높이·테두리·모서리를 쓴다 */
+.sort-select { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--fs-sm); }
+.sort-select-box { position: relative; display: inline-flex; }
+.sort-select select { appearance: none; min-height: var(--touch-min); padding: 0 2.2rem 0 0.9rem; border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-base); cursor: pointer; }
+.sort-select select:hover { border-color: var(--color-brand); }
+.sort-select-box .icon { position: absolute; top: 50%; right: 0.75rem; width: 1rem; height: 1rem; color: var(--muted); transform: translateY(-50%); pointer-events: none; }
 .upload-pop { position: absolute; top: calc(100% + 8px); left: 0; z-index: 12; width: 270px; max-width: calc(100vw - 2rem); padding: 14px; display: grid; gap: 8px; border: 1px solid transparent; border-radius: var(--radius-card); background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--rim) border-box; animation: pop-in 0.2s var(--ease-out); }
 @media (forced-colors: active) { .upload-pop { border-color: CanvasText; background: Canvas; } }
 .upload-pop-head { display: flex; align-items: center; justify-content: space-between; }
