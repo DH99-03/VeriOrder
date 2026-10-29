@@ -5,6 +5,7 @@ import { Skeleton } from "@/web/components/Skeleton";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/lists.css";
+import "./styles/tabs.css";
 import "./styles/app.css";
 import "./styles/motion.css";
 

@@ -5,3 +5,13 @@
 @media (prefers-reduced-motion: reduce) { .login-bg { filter: none; } .login-bg span { animation: none !important; } }
 @media (forced-colors: active) { .login-bg { display: none; } }
 @media (max-width: 767px) { .login-bg span:nth-child(n+6) { display: none; } } /* 좁은 화면은 원 5개만(그리는 비용을 줄인다) */
+
+/* 레퍼런스 로그인 카드: 로고(원형) + 이름 + 한 줄 소개 + 버튼 2개 + 시험 자료 칩만 보이는 작은 카드 */
+main.login-split { gap: 0.75rem; padding: 24px; }
+.login-brand ul { display: none; }
+.login h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.login-brand .wordmark::before { width: 28px; height: 28px; border: 2px solid var(--color-brand); border-radius: 50%; background: var(--color-avatar) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-6.5' fill='none' stroke='%23202020' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 70% no-repeat; }
+.login form { display: grid; gap: 8px; }
+.login form button { order: 1; }
+.login form .chip { order: 2; justify-self: center; margin: 4px 0 0; }
+.login form p.muted { order: 3; margin: 0; text-align: center; font-size: var(--fs-xs); }

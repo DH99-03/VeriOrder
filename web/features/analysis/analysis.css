@@ -202,3 +202,20 @@
 .range-band { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, rgba(105, 135, 185, 0.65), rgba(150, 170, 195, 0.6)); }
 .range-dot { position: absolute; top: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%); border: 2px solid var(--color-brand); border-radius: 50%; background: var(--surface); }
 .price-card-warn .range-dot { border-color: var(--color-point); background: var(--color-point-weak); }
+
+/* 레퍼런스 구성: 제목 줄(제목 + 읽기 전용 칩 | 오른쪽 안내), 카드 머리(아바타 + 거래처 + 품목), 범위 막대 아래 숫자 한 줄, 느낌표 줄 */
+.analysis-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.analysis-head h1, .analysis-head p { margin: 0; }
+.analysis-note { margin: 2px 0; }
+.card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.card-head .ic-avatar { display: grid; width: 34px; height: 34px; flex: none; }
+.card-head h3 { margin: 0; font-size: var(--fs-base); font-weight: var(--fw-strong); }
+.card-head p { margin: 0; }
+.deviation { font-size: var(--fs-base); font-weight: 400; color: var(--muted); }
+.range-line { display: flex; justify-content: space-between; gap: 8px; margin: 0; color: var(--muted); font-size: var(--fs-xs); }
+.why { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--color-line-soft); }
+.why > summary { position: relative; top: auto; right: auto; display: flex; align-items: center; gap: 8px; width: auto; height: auto; border: 0; border-radius: 0; background: transparent; color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
+.why > summary > span { display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--input-border); border-radius: 50%; color: var(--text); font-size: var(--fs-xs); }
+.why[open] > summary { background: transparent; color: var(--text); }
+.why[open] > summary > span { background: var(--color-brand); border-color: var(--color-brand); color: var(--surface); }
+.why-basis, .why-unknown { color: var(--muted); }
