@@ -70,6 +70,7 @@ export default async function Page({ searchParams }: PageProps<"/settings/mail">
                       <form action={disconnectGmail} className="more-panel">
                         <input type="hidden" name="id" value={c.id} />
                         <p className="small">해제하면 이 계정의 새 메일은 더 이상 가져오지 않아요. 이미 접수한 메일은 그대로 남아요.</p>
+                        <p className="small muted">구글 쪽 권한까지 거두려면 구글 계정의 보안 설정(타사 앱 액세스)에서 VeriOrder를 삭제해 주세요.</p>
                         <button type="submit" className="button-quiet">연결 해제하기</button>
                       </form>
                     </details>
