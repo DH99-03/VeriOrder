@@ -125,3 +125,16 @@ test("납기에 연도가 없으면 비워서 등록한다는 안내가 나오�
   assert.equal(desiredDateNote(null), null);
   assert.equal(desiredDateNote("  "), null);
 });
+
+test("추출값에 통화 표시가 붙어도 숫자로 읽고, 다른 글자가 섞이면 읽지 않는다", () => {
+  assert.equal(numberText("1,200원"), "1200");
+  assert.equal(numberText(" 2,800 원 "), "2800");
+  assert.equal(numberText("₩1,200"), "1200");
+  assert.equal(numberText("$12.5"), "12.5");
+  assert.equal(numberText("12.5 USD"), "12.5");
+  assert.equal(numberText("1,200 KRW"), "1200");
+  assert.equal(numberText("30달러"), "30");
+  assert.equal(numberText("약 1,200원"), null);
+  assert.equal(numberText("원"), null);
+  assert.equal(numberText("1,200원/kg"), null);
+});
