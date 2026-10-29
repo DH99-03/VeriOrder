@@ -1,3 +1,4 @@
+import { Icon } from "../../components/Icon";
 import { ROLES, ROLE_LABEL } from "../../domain/access";
 import { formatReceivedAt } from "../../domain/inbox";
 import type { Member } from "../../domain/members";
@@ -7,6 +8,7 @@ import { changeMemberRole } from "./actions";
 import "./admin.css";
 
 export function Stats({ byStatus, total, mail, today, mismatch = false, testData }: { byStatus: Record<string, number>; total: number; mail?: { pending: number; sent: number }; today?: number; mismatch?: boolean; testData: boolean }) {
+  const statusSum = (Object.keys(REQUEST_STATUS_LABEL) as RequestStatus[]).reduce((sum, status) => sum + (byStatus[status] ?? 0), 0);
   return (
     <section aria-labelledby="stats-title" className="panel">
       <h2 id="stats-title">집계 (전체 접수 {total}건 기준)</h2>
@@ -36,6 +38,7 @@ export function Stats({ byStatus, total, mail, today, mismatch = false, testData
           </>
         )}
       </dl>
+      {!mismatch && statusSum === total && <p className="chip st st-approved"><Icon name="check" />상태별 합 {statusSum}건이 전체 접수와 같아요</p>}
       {mismatch && <p role="alert" className="notice notice-error">상태별 숫자의 합이 전체 접수 건과 달라요. 관리자(서비스 개발자)에게 알려 주세요.</p>}
       <p className="muted">분모는 전체 접수 건이며 상태별 합이 같아야 합니다. 손으로 센 값과 맞는지 확인하세요.{testData && " (시험 자료)"}</p>
     </section>

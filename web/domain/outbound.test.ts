@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { approveOutbound, countByStatus, outboundResultFor, rejectOutbound, sendApproved, type OutboundMail } from "./outbound.ts";
+import { approveOutbound, countByStatus, OUTBOUND_LABEL, outboundResultFor, rejectOutbound, sendApproved, sendResultFor, type OutboundMail } from "./outbound.ts";
 
 const now = new Date("2026-10-28T05:00:00.000Z");
 const draft: OutboundMail = {
@@ -52,4 +52,16 @@ test("서버 응답 코드마다 보낼 메일함 안내 코드가 정해져 있
   assert.equal(outboundResultFor(200, "saved"), "saved");
   const expected: Record<number, string> = { 409: "closed", 404: "gone", 401: "login", 403: "forbidden", 400: "invalid", 500: "failed", 0: "failed" };
   for (const [status, code] of Object.entries(expected)) assert.equal(outboundResultFor(Number(status), "approved"), code, status);
+});
+
+test("보내기 결과는 서버가 돌려준 메일 상태까지 보고 안내 코드를 정한다", () => {
+  const reply = (status: string) => ({ outbound: { status } });
+  assert.equal(sendResultFor(200, reply("sent")), "sent");
+  assert.equal(sendResultFor(200, reply("failed")), "send-failed");
+  assert.equal(sendResultFor(200, reply("approved")), "approved"); // 발송 스위치가 꺼져 상태만 바뀐 경우
+  assert.equal(sendResultFor(200, null), "approved");
+  assert.equal(sendResultFor(412, null), "needs-gmail"); // 보낼 Gmail이 없거나 보내기 권한이 없음
+  assert.equal(sendResultFor(409, null), "closed");
+  assert.equal(sendResultFor(0, null), "failed");
+  assert.equal(OUTBOUND_LABEL.failed, "보내기 실패");
 });

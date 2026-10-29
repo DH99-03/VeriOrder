@@ -18,7 +18,10 @@ import { buildRows } from "@/web/features/inbox/rows";
 export const metadata = { title: "보낼 메일함" };
 
 const NOTICES: Record<string, { text: string; urgent: boolean }> = {
-  approved: { text: "보내기를 눌렀습니다. 실제 메일은 아직 나가지 않습니다(발송 기능은 준비 중).", urgent: false },
+  approved: { text: "보내기를 승인했습니다. 서버의 발송 스위치가 꺼져 있어 실제 메일은 나가지 않고 상태만 바뀌었습니다.", urgent: false },
+  sent: { text: "메일을 보냈습니다.", urgent: false },
+  "send-failed": { text: "메일을 보내지 못했습니다. 아래 카드의 사유를 확인하고 해결한 뒤 \"다시 보내기\"를 눌러 주세요.", urgent: true },
+  "needs-gmail": { text: "보낼 Gmail을 찾지 못했습니다. 설정의 메일 연결에서 Gmail을 연결(이미 연결했다면 보내기 권한을 허용해 다시 연결)한 뒤 다시 눌러 주세요. 메일은 바뀌지 않았습니다.", urgent: true },
   rejected: { text: "보내지 않기로 했습니다. 사유가 남았습니다.", urgent: false },
   reason: { text: "보내지 않는 사유를 입력해야 합니다.", urgent: true },
   closed: { text: "이미 처리된 메일입니다. 다시 보내거나 보내지 않을 수 없습니다.", urgent: true },
@@ -34,7 +37,7 @@ export default async function Page({ searchParams }: PageProps<"/approvals">) {
   await requireAccess("/approvals");
   const live = (await inboxMode()) === "db"; // 실제 DB면 DB의 보낼 메일, 아니면 시험 자료
   const { result, ref, f, m } = await searchParams;
-  const filter = f === "pending" || f === "approved" || f === "sent" || f === "rejected" ? f : "all";
+  const filter = f === "pending" || f === "approved" || f === "sent" || f === "failed" || f === "rejected" ? f : "all";
   const refId = typeof ref === "string" ? ref : null;
   const loaded = live ? await loadOutbox() : null;
   const refItem = refId && !live ? getInboxItems().find((i) => i.id === refId) : undefined;
@@ -51,7 +54,7 @@ export default async function Page({ searchParams }: PageProps<"/approvals">) {
     <section>
       <h1>보낼 메일함</h1>
       <p className="muted">
-        AI·챗봇이 만든 초안은 여기서 읽고 보내기를 눌러야 나갑니다. 보내기 전에는 발송되지 않습니다. 보내기 전에 제목과 본문을 마지막으로 다듬을 수 있습니다. (실제 메일 발송은 아직 없고 상태만 바뀝니다{live ? "" : ", 시험 자료"})
+        AI·챗봇이 만든 초안은 여기서 읽고 보내기를 눌러야 나갑니다. 보내기 전에는 발송되지 않습니다. 보내기 전에 제목과 본문을 마지막으로 다듬을 수 있습니다. {live ? "(서버의 발송 스위치가 켜져 있을 때만 실제로 보냅니다)" : "(시험 자료, 실제 메일은 나가지 않습니다)"}
       </p>
       {loaded?.error && <Notice text={loaded.error} urgent />}
       <PipelineBar
@@ -59,6 +62,7 @@ export default async function Page({ searchParams }: PageProps<"/approvals">) {
         stages={STAGES.map(([status, icon]) => ({ label: OUTBOUND_LABEL[status], count: countByStatus(all, status), pct: pct(countByStatus(all, status)), icon, href: `/approvals?f=${status}`, current: filter === status }))}
         summary={[
           { label: `보내기 전 ${countByStatus(all, "pending")}건`, href: "/approvals?f=pending", current: filter === "pending", alert: true },
+          ...(countByStatus(all, "failed") > 0 ? [{ label: `보내기 실패 ${countByStatus(all, "failed")}건`, href: "/approvals?f=failed", current: filter === "failed", alert: true }] : []),
           { label: `전체 ${all.length}건`, href: "/approvals", current: filter === "all" },
         ]}
         side={{ label: "보내지 않음", count: countByStatus(all, "rejected"), href: "/approvals?f=rejected", current: filter === "rejected" }}

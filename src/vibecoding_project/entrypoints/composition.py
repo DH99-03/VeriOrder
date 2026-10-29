@@ -137,5 +137,21 @@ def outbound_dependencies(setting: Setting) -> OutboundDependencies:
     def owns_mail(caller: Caller, outbound_id: str) -> bool:
         return bool(SupabaseRw(url, anon, user_jwt=caller.token).select("outbound_mails", select="id", id=f"eq.{outbound_id}"))
 
+    def sender_for(caller: Caller):
+        """실제 발송 스위치(OUTBOUND_SEND_ENABLED=1)가 꺼져 있으면 None(상태만 바뀜). 켜져 있으면 그 사용자의 Gmail 연결로 보내는 부품을 만든다."""
+        if setting("OUTBOUND_SEND_ENABLED") != "1":
+            return None
+        from vibecoding_project.adapters.gmail_sender import GmailSender
+        from vibecoding_project.adapters.gmail_source import GmailCredentials, GmailError
+        from vibecoding_project.adapters.supabase_mail_connections import SupabaseMailConnections
+
+        client_id, client_secret = setting("GOOGLE_OAUTH_CLIENT_ID"), setting("GOOGLE_OAUTH_CLIENT_SECRET")
+        if not client_id or not client_secret:
+            raise GmailError("Gmail 연결 설정이 서버에 없습니다.")
+        connection = SupabaseMailConnections(service).for_profile(caller.user_id)
+        if connection is None:
+            raise GmailError("연결된 Gmail이 없습니다.")
+        return GmailSender(GmailCredentials(client_id, client_secret, connection.refresh_token), connection.account_email)
+
     return OutboundDependencies(_login_check(values, service), SupabaseOutboundRepository(service), sender_address_of, owns_mail,
-                                lambda: datetime.now(timezone.utc), lambda: str(uuid4()))
+                                lambda: datetime.now(timezone.utc), lambda: str(uuid4()), sender_for, SupabaseRequestRepository(service))

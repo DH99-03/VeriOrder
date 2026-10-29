@@ -6,6 +6,7 @@ import { getRole } from "@/web/data/session";
 import { GoogleSignIn } from "@/web/features/auth/GoogleSignIn";
 import { supabaseEnv } from "@/web/infra/supabase";
 import { signInAs } from "./actions";
+import "../styles/login.css";
 
 // 시연용 임시 버튼은 일반 하나만 둔다.
 const DEMO_ROLES: Role[] = ["general"];
@@ -26,6 +27,25 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const role = await getRole();
   if (role) redirect(landingFor(role, await isMobileClient()));
   return (
+    <>
+      <svg width="0" height="0" aria-hidden="true" focusable="false">
+        <defs>
+          <filter id="login-goo">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="14" result="blur" />
+            <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" />
+          </filter>
+        </defs>
+      </svg>
+      <div className="login-bg" aria-hidden="true">
+        <span style={{ "--d": "280px", "--x": "4%", "--y": "8%", "--dx": "38vw", "--dy": "14vh", "--t": "41s", "--c": "#dfe5ee", animationDelay: "-0s" } as React.CSSProperties} />
+        <span style={{ "--d": "200px", "--x": "30%", "--y": "62%", "--dx": "-14vw", "--dy": "-20vh", "--t": "33s", "--c": "#f5e6d8", animationDelay: "-5s" } as React.CSSProperties} />
+        <span style={{ "--d": "150px", "--x": "58%", "--y": "12%", "--dx": "-26vw", "--dy": "18vh", "--t": "27s", "--c": "#e6eaf2", animationDelay: "-10s" } as React.CSSProperties} />
+        <span style={{ "--d": "260px", "--x": "72%", "--y": "58%", "--dx": "-30vw", "--dy": "-16vh", "--t": "37s", "--c": "#f7f7f6", animationDelay: "-15s" } as React.CSSProperties} />
+        <span style={{ "--d": "110px", "--x": "14%", "--y": "72%", "--dx": "26vw", "--dy": "-10vh", "--t": "23s", "--c": "#dde4ee", animationDelay: "-20s" } as React.CSSProperties} />
+        <span style={{ "--d": "90px", "--x": "86%", "--y": "20%", "--dx": "-18vw", "--dy": "24vh", "--t": "21s", "--c": "#f3e4d5", animationDelay: "-4s" } as React.CSSProperties} />
+        <span style={{ "--d": "64px", "--x": "48%", "--y": "40%", "--dx": "16vw", "--dy": "-24vh", "--t": "19s", "--c": "#eef1f6", animationDelay: "-11s" } as React.CSSProperties} />
+        <span style={{ "--d": "56px", "--x": "66%", "--y": "84%", "--dx": "-22vw", "--dy": "-30vh", "--t": "25s", "--c": "#f6e9dc", animationDelay: "-10s" } as React.CSSProperties} />
+      </div>
     <main className="login-split">
       <section className="login-brand" aria-label="VeriOrder 소개">
         <span className="wordmark">
@@ -60,5 +80,6 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         {!googleReady && !isDevLoginEnabled() && <p>로그인이 아직 연결되지 않았어요. 관리자에게 문의하세요.</p>}
       </section>
     </main>
+    </>
   );
 }

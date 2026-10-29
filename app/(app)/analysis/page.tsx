@@ -10,7 +10,7 @@ export default async function Page() {
   const { cards, testData, error, tolerancePct, baselineDays, maxPairs } = await loadAnalysis();
   return (
     <section>
-      <h1>분석 (단가 카드)</h1>
+      <h1>분석 (단가 카드) <span className="chip">읽기 전용</span></h1>
       <p className="muted">
         합의 단가가 시장 도매 기준가(참고)에서 얼마나 벗어났는지 권장 범위와 근거로 보여 줍니다. 읽기 전용이며 단가를 자동으로
         바꾸지 않고 마진은 계산하지 않습니다.{testData && " (시험 자료)"}

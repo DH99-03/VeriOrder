@@ -16,11 +16,11 @@
 | 주소 | 하는 일 | 규칙 |
 |---|---|---|
 | `POST /api/outbound_save` | `{request_id, subject, body, created_by?}` → 저장(`created_by`는 `chatbot`(기본) 또는 `person`) | 일반 역할만. 본인 접수 건만(사용자 토큰으로 확인, 아니면 404). 제목 200자·본문 5000자 이하. 받는 사람은 그 접수 건 메일의 발신 주소. `created_by`는 `chatbot` |
-| `POST /api/outbound_decide` | `{outbound_id, action: "send"\|"reject", reason?, subject?, body?}` | 일반 역할만. 본인 메일만(아니면 404). `send`는 고친 제목·본문을 그대로 남기고 상태를 `approved`("보내기 승인됨")로. `reject`는 사유 필수. 이미 처리된 메일은 409 |
+| `POST /api/outbound_decide` | `{outbound_id, action: "send"\|"reject", reason?, subject?, body?}` | 일반 역할만. 본인 메일만(아니면 404). `send`는 고친 제목·본문을 그대로 남기고 **발송 스위치(`OUTBOUND_SEND_ENABLED=1`)가 켜져 있으면 승인과 함께 Gmail로 보내 `sent`("보냄") 또는 `failed`("보내기 실패"+이유)**, 꺼져 있으면 `approved`("보내기 승인됨")로. `failed`·`approved` 메일은 다시 누르면 보내기만 다시 한다(승인은 건너뜀). 보낼 Gmail이 없으면 `412`이고 메일은 바뀌지 않는다. `reject`는 사유 필수. 이미 처리된 메일은 409 |
 
 두 함수는 `api/index.py` 길잡이 하나로 받는다(Vercel 함수 수는 늘지 않는다). 판단은 `src/vibecoding_project/entrypoints/outbound.py`에 있다.
 
 ## 한계
 
-- **실제 메일 발송은 하지 않는다.** "보내기"는 상태를 바꿀 뿐이다(발송 도구는 Gmail 조각에서 따로 만든다). 화면에 그렇게 적혀 있다.
+- **실제 발송은 스위치가 켜져 있을 때만 한다**(`OUTBOUND_SEND_ENABLED=1`, 기본 꺼짐, 자세한 내용은 `gmail-connect.md` 8장). 꺼져 있으면 "보내기"는 상태만 바꾼다.
 - 초안 수정은 보낼 메일함에서만 한다(챗봇 창에서는 고치지 않는다).
