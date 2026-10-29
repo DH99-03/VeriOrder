@@ -1,0 +1,273 @@
+/* 접수함 목록(참고 화면 스타일): 가로선만, 줄무늬·세로선 없이. 열 제목만 옅은 구분선을 둔다. */
+.table-list { border: 0; border-radius: 0; }
+.table-list th { background: var(--surface); color: var(--muted); font-weight: 500; border-right: 1px solid var(--color-line); border-bottom: 1px solid var(--grid); padding: 0.7rem 0.75rem; }
+.table-list th:last-child { border-right: 0; }
+.table-list td { border-right: 0; border-bottom: 1px solid var(--color-line); padding: 0.8rem 0.75rem; vertical-align: middle; }
+.table-list tbody tr:nth-child(even) > td { background: transparent; }
+.table-list tbody tr:hover > td { background: var(--color-brand-weak); }
+.table-list tbody tr.row-need > td { background: var(--color-alert-bg); border-color: color-mix(in srgb, var(--color-alert) 20%, var(--surface)); color: var(--text); font-weight: 400; }
+.table-list tbody tr.row-need:hover > td { background: color-mix(in srgb, var(--color-alert-bg) 70%, var(--color-alert)); }
+.table-list .row-done > td { color: var(--muted); }
+.sort-link { color: inherit; text-decoration: none; white-space: nowrap; }
+.sort-link:hover { color: var(--color-brand-deep); }
+.nowrap { white-space: nowrap; }
+/* 요청 상태: 왼쪽 색 막대 + 글자(글자와 아이콘이 있어 색에만 의존하지 않는다). AI 단계는 알약으로 따로 보인다. */
+.status-bar { display: inline-block; border-left: 4px solid var(--muted); padding-left: 0.5rem; white-space: nowrap; }
+.status-requested { border-color: var(--color-brand); }
+.status-approved, .status-processing { border-color: color-mix(in srgb, var(--color-brand) 55%, var(--surface)); }
+.status-done { border-color: var(--color-brand-deep); }
+.status-rejected { border-color: var(--muted); color: var(--muted); }
+.ai-pill { display: inline-block; padding: 0.1rem 0.65rem; border-radius: 8px; border: 1px solid var(--color-brand); background: var(--color-brand-weak); color: var(--color-brand-deep); font-size: var(--fs-sm); white-space: nowrap; }
+.ai-pill-needs_review { border-color: var(--color-alert); background: var(--surface); color: var(--color-alert); font-weight: 500; }
+.head-summary { margin: 0 0 0 auto; color: var(--muted); }
+.need-count { color: var(--color-alert); }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.25rem; }
+.pager-links { display: inline-flex; align-items: center; gap: 0.75rem; }
+.pager [aria-disabled="true"] { opacity: 0.45; }
+
+@media (min-width: 768px) {
+  .app-shell { flex-direction: row; }
+  .sidebar { width: var(--sidebar-width); flex: none; border-bottom: 0; border-right: 1px solid var(--border); padding: 1rem 0.75rem; position: sticky; top: 0; height: 100vh; }
+  .nav { flex-direction: column; overflow: visible; margin-top: 0.5rem; }
+  .sidebar-foot { margin-top: auto; flex-direction: column; align-items: stretch; }
+  .nav-logout { justify-content: flex-start; }
+  .content { padding: 0.5rem 2rem 6rem; }
+  .login-split { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 767px) {
+  /* 375px: 머리 영역을 줄여 본문이 첫 화면에 보이게 한다. 로고와 시험 자료·로그아웃은 한 줄, 메뉴는 그 아래 */
+  .sidebar { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0.25rem 0.75rem; }
+  .sidebar-foot { margin: 0 0 0 auto; flex-wrap: nowrap; }
+  .nav { order: 3; width: 100%; }
+  .topbar { padding: 0.4rem 0.75rem; gap: 0.4rem; }
+  .topbar-search { flex-basis: 100%; max-width: none; }
+  .topbar-end { margin-left: 0; width: 100%; }
+  .bottom-bar { gap: 0.4rem; padding: 0.4rem 0.75rem; }
+  .bottom-bar .grow { flex-basis: 100%; font-size: var(--fs-sm); }
+  .bottom-bar > .button { flex: 1; }
+  .table thead { display: none; }
+  .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+  .table tr { border: 1px solid var(--border); border-radius: var(--radius-card); margin-bottom: 0.6rem; padding: 0.4rem 0.5rem; background: var(--surface); }
+  .table { border: 0; border-radius: 0; overflow: visible; }
+  .table td { border: 0; padding: 0.15rem 0; background: transparent; }
+  .table tbody tr:nth-child(even) > td { background: transparent; }
+  .table td[data-label]::before { content: attr(data-label) " "; color: var(--muted); font-weight: 400; }
+}
+
+/* 단위 칩: 접수함 펼침과 확인 화면이 같이 쓴다 */
+.chips { display: flex; gap: 0.5rem; margin-top: 0.4rem; flex-wrap: wrap; align-items: center; }
+.chip-button { min-height: var(--touch-min); padding: 0 1rem; border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.chip-button[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-brand); color: var(--surface); }
+.chip-suggest { border: 1px dashed var(--color-brand); background: var(--color-brand-weak); color: var(--color-brand-deep); }
+
+/* 옆 창(승인 대기함의 관련 접수 건, 주문 상세 공용): 승인·반려하면서 훑어볼 수 있게 목록을 가리지 않는다(넓은 화면에서는 목록이 옆으로 비킨다) */
+.ref-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  width: min(26rem, 100%);
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  overflow-y: auto;
+  padding: 1rem;
+  background: var(--surface);
+  border-left: 1px solid var(--grid);
+}
+
+.ref-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ref-panel h2 {
+  margin: 0;
+}
+
+.ref-panel h3 {
+  font-size: var(--fs-base);
+  margin: 0.5rem 0 0;
+}
+
+.ref-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0;
+}
+
+.ref-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--bg);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius-control);
+  padding: 0.6rem 0.75rem;
+}
+
+.ref-lines {
+  margin: 0 0 0 1.1rem;
+}
+
+.split {
+  display: block;
+}
+
+@media (min-width: 768px) {
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .split .ref-panel {
+    position: sticky;
+    top: 0.5rem;
+    z-index: auto;
+    width: auto;
+    max-height: calc(100vh - 1rem);
+    border: 1px solid var(--grid);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+}
+
+/* 주문 상세 창: 버전 시간순 흐름과 접이식 요청 기록 */
+.timeline { list-style: none; margin: 0.25rem 0 0 0.4rem; padding: 0; }
+.timeline > li { position: relative; padding: 0 0 0.9rem 1rem; border-left: 2px solid var(--grid); }
+.timeline > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.timeline > li::before { content: ""; position: absolute; left: -0.4rem; top: 0.3rem; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--surface); border: 2px solid var(--color-brand); }
+.timeline > .timeline-current::before { background: var(--color-brand); }
+.timeline-head { margin: 0 0 0.2rem; }
+.timeline-items { margin: 0 0 0.2rem 1rem; font-size: var(--fs-base); }
+.timeline-items > li { margin: 0; }
+.timeline-change { display: inline-block; margin-right: 0.6rem; }
+.timeline p { margin-bottom: 0.2rem; }
+.history-fold { margin-top: 0.75rem; font-size: var(--fs-xs); }
+.history-fold > summary { cursor: pointer; min-height: 2rem; display: flex; align-items: center; color: var(--color-brand-deep); }
+.history-fold ol { margin: 0 0 0.4rem 1.1rem; color: var(--muted); }
+.history-fold p { margin: 0.25rem 0 0; }
+
+.small { font-size: var(--fs-sm); }
+
+/* 접수함·승인 대기함·주문이 같이 쓰는 단계 막대와 카드 목록 */
+/* ── 단계 막대 ── */
+.pipeline { background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 0.9rem 1.25rem 0.6rem; margin-bottom: 1rem; }
+.pipeline-steps { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1.1rem; }
+.pipeline-steps > li { display: grid; gap: 0.25rem; }
+.pipeline-name { font-size: var(--fs-sm); color: var(--muted); }
+.pipeline-chip { position: relative; display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0 1rem; margin-right: 1rem; background: var(--surface); border: 1px solid var(--grid); border-right: 0; border-radius: 8px 0 0 8px; color: var(--text); text-decoration: none; }
+.pipeline-chip::after { content: ""; position: absolute; top: 50%; right: -0.95rem; width: 1.95rem; height: 1.95rem; transform: translateY(-50%) rotate(45deg) scale(0.72); background: inherit; border-top: 1px solid var(--grid); border-right: 1px solid var(--grid); border-radius: 0 6px 0 0; }
+.pipeline-chip strong { font-size: var(--fs-title); font-weight: 500; }
+.pipeline-chip:hover { border-color: var(--color-brand); }
+.pipeline-chip:hover::after { border-color: var(--color-brand); }
+.pipeline-chip[aria-current="true"] { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-card); }
+.pipeline-chip[aria-current="true"]::after { border-color: var(--color-brand); }
+.pipeline-pct { font-size: var(--fs-sm); font-weight: 500; color: var(--text); }
+.pipeline-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--color-line); }
+.pipeline-count { display: inline-flex; align-items: baseline; gap: 0.2rem; }
+.pipeline-unit { font-size: var(--fs-sm); color: var(--muted); }
+.pipeline-chip[aria-current="true"] .pipeline-unit { color: inherit; }
+.pipeline-tabs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; width: 100%; }
+.pipeline-tab { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.25rem; padding: 0 0.9rem; border: 1px solid var(--grid); border-radius: 999px; background: var(--surface); color: var(--text); font-size: var(--fs-base); text-decoration: none; cursor: pointer; }
+.pipeline-tab .icon { width: 1rem; height: 1rem; }
+.pipeline-tab:hover { border-color: var(--color-brand); background: var(--color-brand-weak); }
+.pipeline-tab-alert { border-color: var(--color-alert); color: var(--color-alert); font-weight: 500; }
+.pipeline-tab-alert:hover { border-color: var(--color-alert); background: var(--color-alert-bg); }
+.pipeline-tab[aria-current="true"] { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-card); font-weight: 500; }
+.pipeline-tab-alert[aria-current="true"] { background: var(--color-alert); border-color: var(--color-alert); }
+
+/* ── 접수 건 카드 ── */
+.ic-list { list-style: none; display: grid; gap: 0.75rem; container-type: inline-size; }
+.ic { display: grid; grid-template-columns: 1fr; gap: 0.75rem 1rem; align-items: start; padding: 0.9rem; background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.ic[data-row] { cursor: pointer; }
+.ic:hover { background: color-mix(in srgb, var(--color-brand-weak) 45%, var(--surface)); }
+.ic:focus-visible { outline-offset: 2px; }
+.ic-need { border-color: color-mix(in srgb, var(--color-alert) 45%, var(--surface)); }
+.ic-block { display: grid; gap: 0.15rem; justify-items: center; align-content: center; min-height: 5.5rem; padding: 0.75rem 0.5rem; border-radius: 12px; color: var(--color-card); text-align: center; }
+.ic-block .icon { width: 1.5rem; height: 1.5rem; }
+.ic-block strong { font-size: var(--fs-base); font-weight: 500; }
+.ic-block span { font-size: var(--fs-xs); }
+.ic-block-requested { background: var(--color-brand); }
+.ic-block-approved, .ic-block-processing { background: color-mix(in srgb, var(--color-brand) 55%, var(--color-brand-deep)); }
+.ic-block-done { background: var(--color-brand-deep); }
+.ic-block-rejected { background: var(--muted); }
+.ic-block-need { background: var(--color-alert); }
+.ic-main h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; font-size: var(--fs-lg); font-weight: 500; }
+.ic-avatar { display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; font-size: var(--fs-sm); font-weight: 500; }
+.ic-avatar-0 { background: var(--color-brand); color: var(--color-card); }
+.ic-avatar-1 { background: var(--color-brand-weak); color: var(--color-brand-deep); border: 1px solid var(--color-brand); }
+.ic-avatar-2 { background: var(--color-brand-deep); color: var(--color-card); }
+.ic-avatar-none { background: var(--bg); color: var(--muted); border: 1px dashed var(--muted); }
+.ic-tag { padding: 0.05rem 0.55rem; border-radius: 8px; background: var(--bg); color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
+.ic-subject { margin: 0.2rem 0 0.4rem; color: var(--muted); font-size: var(--fs-base); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ic-contact { list-style: none; display: grid; gap: 0.2rem; font-size: var(--fs-sm); }
+.ic-contact li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; overflow-wrap: anywhere; }
+.ic-contact .icon { width: 1rem; height: 1rem; color: var(--muted); }
+.ic-warn { color: var(--color-alert); }
+.ic-warn .icon { color: var(--color-alert); }
+.ic-more { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2rem; margin-top: 0.35rem; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-sm); letter-spacing: 0.02em; cursor: pointer; }
+.ic-more .icon { width: 0.9rem; height: 0.9rem; }
+.ic-more[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.ic-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.75rem; margin: 0; }
+.ic-field dt { margin-bottom: 0.25rem; color: var(--muted); font-size: var(--fs-sm); }
+.ic-field dd { margin: 0; font-size: var(--fs-base); }
+.ic-side { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
+/* 카드의 열기 버튼: 글자가 아니라 테두리 있는 보조 버튼으로 보이게 한다(카드 전체를 누를 수도 있다) */
+.ic-open { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 2.25rem; padding: 0 0.9rem; border: 1px solid var(--color-brand); border-radius: var(--radius-control); background: var(--surface); color: var(--color-brand); font-size: var(--fs-base); font-weight: 500; text-decoration: none; cursor: pointer; }
+.ic-open:hover { background: var(--color-brand-weak); }
+.ic-open .icon { width: 1rem; height: 1rem; }
+.ic-expand { grid-column: 1 / -1; padding-top: 0.75rem; border-top: 1px dashed var(--grid); cursor: default; }
+
+/* 카드 폭이 넓으면 블록·거래처 / 읽은 값 / 부가 정보를 가로로, 아주 넓으면 4칸으로 */
+@container (min-width: 40rem) {
+  .ic { grid-template-columns: 7rem minmax(0, 1fr); }
+  .ic-fields, .ic-side { grid-column: 2; }
+  .ic-side { justify-content: space-between; }
+}
+@container (min-width: 62rem) {
+  .ic { grid-template-columns: 7.5rem minmax(0, 1.25fr) minmax(0, 1.5fr) auto; }
+  .ic-fields, .ic-side { grid-column: auto; }
+  .ic-side { display: grid; justify-items: end; text-align: right; }
+}
+
+.ic { position: relative; }
+.ic-link { cursor: pointer; }
+.ic-link .ic-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-card); }
+.ic[aria-current="true"] { border-color: var(--color-brand); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 25%, transparent); }
+
+/* 새 디자인: 접수 건 카드·단계 막대에 밝은 반투명 띠와 왼쪽 상태 색 막대(상태 글자·아이콘은 그대로라 색에만 의존하지 않는다) */
+.pipeline, .ic { --face: var(--surface); border: 1px solid transparent; background: linear-gradient(var(--face), var(--face)) padding-box, var(--rim) border-box; box-shadow: none; }
+.ic { border-left: 4px solid var(--st, transparent); }
+.ic:has(> .ic-block-requested), .ic:has(> .ic-block-approved) { --st: var(--st-requested); }
+.ic:has(> .ic-block-processing) { --st: var(--st-processing); }
+.ic:has(> .ic-block-done) { --st: var(--st-done); }
+.ic:has(> .ic-block-rejected) { --st: var(--st-rejected); }
+.ic:has(> .ic-block-need) { --st: var(--st-need); }
+.ic-need { border-color: transparent; border-left-color: var(--st-need); }
+.ic:hover { --face: var(--color-select); background: linear-gradient(var(--face), var(--face)) padding-box, var(--rim) border-box; box-shadow: var(--glow-hover); }
+.ic[aria-current="true"] { --face: var(--color-select); border-color: transparent; border-left-color: var(--st, var(--color-brand)); box-shadow: var(--glow-hover); }
+.ic-block-requested, .ic-block-approved { background: var(--st-requested); }
+.ic-block-processing { background: var(--st-processing); }
+.ic-block-done { background: var(--st-done); }
+.ic-block-rejected { background: var(--st-rejected); }
+.ic-block-need { background: var(--color-point-text); }
+.ic-main h3 { font-weight: var(--fw-strong); }
+
+/* 접수함 위쪽 압축: 단계 막대와 필터 탭을 한 줄 알약으로 줄여 목록이 위로 올라오게 한다(칸을 누르면 거르는 동작은 그대로) */
+.pipeline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; margin-bottom: 0.75rem; }
+.pipeline-steps { display: flex !important; flex-wrap: wrap; gap: 6px 10px; }
+.pipeline-steps > li { display: flex; align-items: center; gap: 6px; }
+.pipeline-pct { display: none; }
+.pipeline-chip { min-height: 34px; margin-right: 0; padding: 0 12px; gap: 6px; border-right: 1px solid var(--grid); border-radius: var(--radius-chip); }
+.pipeline-chip::after { top: -5px; bottom: -5px; left: 0; right: 0; width: auto; height: auto; transform: none; border: 0; border-radius: 0; background: transparent; }
+.pipeline-chip strong { font-size: var(--fs-base); }
+.pipeline-foot { width: auto; margin: 0 0 0 auto; padding: 0; border-top: 0; }
+.pipeline-tabs { width: auto; }
+.pipeline-tab { min-height: 34px; }

@@ -60,7 +60,7 @@
 
 .list-title {
   margin: 1.25rem 0 0.5rem;
-  font-size: 1rem;
+  font-size: var(--fs-lg);
 }
 
 /* 보내기 전 메일의 제목·본문 수정 칸, 새 메일 쓰기: 모든 칸이 같은 폭·같은 간격으로 쌓인다 */
@@ -80,3 +80,28 @@
 .reject-mini[open] { flex: 1 1 100%; }
 .reject-form { margin-top: 0.75rem; }
 .reject-form .button-quiet { justify-self: start; }
+
+/* 메일함형: 왼쪽 한 줄 행 목록 | 오른쪽 메일 상세(보내기 전 메일은 본문과 보내기·보내지 않기가 항상 펼쳐져 있다) */
+.mail-split { display: grid; grid-template-columns: 1fr; border: 1px solid transparent; border-radius: var(--radius-frame); overflow: hidden; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--rim) border-box; }
+.mail-list { list-style: none; background: var(--surface); }
+.mail-row { border-bottom: 1px solid var(--color-line); border-left: 3px solid transparent; }
+.mail-row:hover { background: var(--color-select); box-shadow: inset 3px 0 0 rgba(105, 135, 185, 0.7); }
+.mail-row[aria-current="true"] { background: var(--color-select); border-left-color: var(--color-brand); box-shadow: var(--glow-bar); }
+.mail-row-link { display: grid; justify-items: start; gap: 4px; padding: 13px 18px; color: var(--text); text-decoration: none; }
+.mail-row-top { display: flex; justify-content: space-between; gap: 8px; width: 100%; }
+.mail-row-top strong { font-weight: var(--fw-strong); }
+.mail-detail { padding: 16px; }
+.mail-detail-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.mail-detail-head > .st { margin-left: auto; }
+.mail-detail-head h2 { margin: 0; font-size: var(--fs-title); font-weight: var(--fw-strong); }
+.mail-detail-head .ic-avatar { display: grid; width: 34px; height: 34px; }
+.mail-box { background: var(--color-bg); margin-bottom: 12px; }
+.mail-meta { display: grid; gap: 4px; margin: 6px 0 10px; }
+.mail-meta div { display: flex; gap: 12px; }
+.mail-meta dt { min-width: 5rem; color: var(--muted); }
+.mail-meta dd { margin: 0; }
+@media (min-width: 768px) {
+  .mail-split { grid-template-columns: 38% minmax(0, 1fr); }
+  .mail-list { border-right: 1px solid var(--color-line); }
+  .mail-detail { padding: 20px 24px; }
+}

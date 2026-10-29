@@ -91,16 +91,75 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+// 넓은 화면의 오른쪽 상세: 고른 접수 건의 원문과 정리 결과(값은 AI가 읽은 것이라 확인 전), 판단 근거와 알 수 없는 것, 승인 흐름.
+function Detail({ row }: { row: RowView }) {
+  const e = row.expand;
+  const info = row.customerInfo;
+  return (
+    <aside className="inbox-detail" aria-label="접수 상세">
+      <header className="detail-head">
+        <span className={`ic-avatar ic-avatar-${row.customer ? tone(row.customer) : "none"}`} aria-hidden="true">
+          {row.customer ? row.customer.slice(0, 1) : "?"}
+        </span>
+        <div>
+          <h2>
+            {row.customer ?? "거래처 미식별"} <span className="ic-tag">접수 #{shortId(row.id)}</span>
+          </h2>
+          <p className="muted small">{info?.senderAddresses[0] ?? row.senderAddress ?? "발신 주소 없음"} · {row.time}</p>
+        </div>
+        <span className="detail-chips">
+          <span className={`st st-${row.status}`}><Icon name={STATUS_ICON[row.status]} />{REQUEST_STATUS_LABEL[row.status]}</span>
+          {row.need && <span className="st st-need"><Icon name="alert" />{row.reason ?? "확인 필요"}</span>}
+        </span>
+      </header>
+      {e ? (
+        <>
+          <div className="detail-boxes">
+            <section className="box-text">
+              <h3 className="muted">원문</h3>
+              <p>{e.body}</p>
+            </section>
+            <section className="box-text">
+              <h3 className="muted">정리 결과</h3>
+              <dl className="detail-result">
+                <div><dt>품목</dt><dd>{row.product ?? "추출 전"}</dd></div>
+                <div><dt>수량</dt><dd>{row.quantity ?? "-"}</dd></div>
+                <div><dt>단위</dt><dd>{row.unit ?? <span className="empty-cell">단위 비어 있음</span>}</dd></div>
+              </dl>
+            </section>
+          </div>
+          <p><strong>판단 근거</strong> · {e.why}</p>
+          <p className="muted">이 데이터로는 알 수 없는 것: {e.unknown}</p>
+          {e.simple ? (
+            <SimpleApprove key={row.id} id={row.id} expand={e} />
+          ) : (
+            <div className="actions" style={{ justifyContent: "flex-start" }}>
+              {row.need && <Link href={`/inbox/${encodeURIComponent(row.id)}`} className="button-quiet">질문 메일 만들기</Link>}
+              <Link href={`/inbox/${encodeURIComponent(row.id)}`} className="button">자세히 보기</Link>
+            </div>
+          )}
+          {row.need && <p className="muted small">확인 필요가 남아 있어요.</p>}
+        </>
+      ) : (
+        <p className="muted">이 건은 원문 대조 자료가 아직 없어요. 메일에서 값을 읽으면 여기에 원문이 보여요.</p>
+      )}
+    </aside>
+  );
+}
+
 // 접수 건 한 장: 왼쪽 상태 블록, 가운데 거래처와 연락 정보, 오른쪽 읽은 값(라벨은 작은 회색 글씨 위, 값은 아래).
 // 카드 어디를 눌러도 원문이 그 자리에서 펼쳐진다. 값은 AI가 읽은 것이라 확인 전이다.
 export function InboxCards({ rows, defaultOpenId }: { rows: RowView[]; defaultOpenId?: string }) {
   const [openId, setOpenId] = useState<string | null>(rows.some((r) => r.id === defaultOpenId) ? (defaultOpenId ?? null) : null);
   const toggle = (id: string) => setOpenId((cur) => (cur === id ? null : id));
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = rows.find((r) => r.id === (selectedId ?? defaultOpenId)) ?? rows[0];
   // ?open=<id>로 열린 채 시작한 행(앱 화면 시연)이 화면 가운데 오게 한 번 스크롤한다.
   useEffect(() => {
     if (defaultOpenId) document.getElementById(`row-${defaultOpenId}`)?.scrollIntoView({ block: "center" });
   }, [defaultOpenId]);
   return (
+    <div className="inbox-split">
     <ul className="ic-list" aria-label="접수 건">
       {rows.map((row) => {
         const open = openId === row.id;
@@ -113,8 +172,17 @@ export function InboxCards({ rows, defaultOpenId }: { rows: RowView[]; defaultOp
             data-row
             tabIndex={0}
             className={row.need ? "ic ic-need" : "ic"}
-            onClick={(e) => !(e.target as HTMLElement).closest("a,button,input,select") && toggle(row.id)}
-            onKeyDown={(e) => e.target === e.currentTarget && e.key === "Enter" && toggle(row.id)}
+            aria-current={selected?.id === row.id ? "true" : undefined}
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest("a,button,input,select")) return;
+              setSelectedId(row.id);
+              toggle(row.id);
+            }}
+            onKeyDown={(e) => {
+              if (e.target !== e.currentTarget || e.key !== "Enter") return;
+              setSelectedId(row.id);
+              toggle(row.id);
+            }}
           >
             <div className={`ic-block ic-block-${blockKind}`}>
               <Icon name={row.need ? "alert" : STATUS_ICON[row.status]} />
@@ -129,6 +197,7 @@ export function InboxCards({ rows, defaultOpenId }: { rows: RowView[]; defaultOp
                 </span>
                 {row.customer ?? "거래처 미식별"}
                 <span className="ic-tag">No.{shortId(row.id)}</span>
+                <span className="ic-time">{row.time}</span>
               </h3>
               <p className="ic-subject">{row.subject}</p>
               <ul className="ic-contact" aria-label="거래처 연락 정보">
@@ -196,5 +265,7 @@ export function InboxCards({ rows, defaultOpenId }: { rows: RowView[]; defaultOp
         );
       })}
     </ul>
+    {selected && <Detail row={selected} />}
+    </div>
   );
 }

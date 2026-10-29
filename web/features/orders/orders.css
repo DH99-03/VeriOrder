@@ -23,7 +23,7 @@
 .pinned { position: sticky; top: 0.5rem; z-index: 4; border: 2px solid var(--color-brand); }
 .pinned p { margin: 0.25rem 0 0; }
 .version h3 {
-  font-size: 1.05rem;
+  font-size: var(--fs-lg);
 }
 
 .version ul,
@@ -62,4 +62,19 @@ del {
 
 .order-card {
   overflow-x: auto;
+}
+
+/* 메일함형: 주문 목록을 왼쪽 한 줄 행으로 줄이고 오른쪽에 상세를 둔다(카드 전체를 누르면 상세가 바뀌는 동작은 그대로) */
+@media (min-width: 768px) {
+  .split .ic-list { display: block; container-type: normal; border: 1px solid transparent; border-radius: var(--radius-frame); overflow: hidden; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--rim) border-box; }
+  .split .ic-list > .ic { display: block; padding: 13px 18px; border: 0; border-bottom: 1px solid var(--color-line); border-left: 3px solid transparent; border-radius: 0; background: var(--surface); box-shadow: none; animation: none; }
+  .split .ic-list > .ic:hover { background: var(--color-select); box-shadow: inset 3px 0 0 rgba(105, 135, 185, 0.7); }
+  .split .ic-list > .ic[aria-current="true"] { background: var(--color-select); border-left-color: var(--color-brand); box-shadow: var(--glow-bar); }
+  .split .ic-block, .split .ic-contact, .split .ic-fields, .split .ic-avatar, .split .ic-subject, .split .ic-side > :not(.ic-open) { display: none; }
+  .split .ic-side { display: block; height: 0; overflow: visible; }
+  .split .ic-open .icon { display: none; }
+  .split .ic-open { position: static; min-height: 0; padding: 0; border: 0; background: transparent; font-size: 0; box-shadow: none; }
+  .split .ic-main h3 { margin: 0; font-size: var(--fs-base); font-weight: var(--fw-strong); }
+  .split .ic-phone-right { display: grid; justify-items: start; gap: 4px; margin-top: 2px; text-align: left; color: var(--muted); font-size: var(--fs-base); }
+  .split .ic-phone-right strong { font-weight: 400; }
 }

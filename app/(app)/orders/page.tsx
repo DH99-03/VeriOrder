@@ -23,8 +23,8 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
   const customers = Object.fromEntries(
     allOrders.map((order) => [order.customerName, getCustomerInfo(order.customerName) ?? undefined]),
   );
-  // 옆 창에 열 주문. 남의 주문이나 없는 id는 열리지 않는다(목록만 보인다).
-  const picked = typeof o === "string" ? (await loadOrder(o))?.order : undefined;
+  // 오른쪽 상세에 열 주문. 고르지 않았으면 첫 주문이 열려 있다(메일함형). 남의 주문이나 없는 id는 열리지 않는다(목록만 보인다).
+  const picked = typeof o === "string" ? (await loadOrder(o))?.order : orders[0];
   const requests = picked ? await loadOrderRequests(picked) : [];
   const keep = new URLSearchParams({ ...(query ? { q: query } : {}), ...(version !== "all" ? { v: version } : {}) });
   const closeHref = keep.size ? `/orders?${keep}` : "/orders";
