@@ -21,8 +21,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const role = await getRole();
   if (!role) redirect("/login");
   await connection(); // 오늘 접수 숫자는 요청 때마다 계산한다
-  const summary = summarize((await loadInbox()).items, new Date());
-  const badges: Record<string, number> = { "/inbox": summary.pendingApproval, "/approvals": countByStatus(getOutbox(), "pending") };
+  const { items: inboxItems, testData } = await loadInbox();
+  const summary = summarize(inboxItems, new Date());
+  // 승인 대기함(발송 메일)과 Gmail 상태는 아직 가짜 자료라 시험 자료일 때만 보인다. 실제 DB를 읽을 때 가짜 숫자·상태를 보이지 않는다.
+  const badges: Record<string, number | undefined> = {
+    "/inbox": summary.pendingApproval,
+    "/approvals": testData ? countByStatus(getOutbox(), "pending") : undefined,
+  };
   const needs = summary.needsReview;
   const items = menuFor(role).map(({ path, label }) => ({ path, label, badge: badges[path] }));
   const isGeneral = role === "general";
@@ -35,7 +40,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <Wordmark href={firstScreen(role)} />
         <Nav items={items} />
         <div className="sidebar-foot">
-          <span className="chip chip-test">시험 자료</span>
+          {testData && <span className="chip chip-test">시험 자료</span>}
           <form action={signOut}>
             <button type="submit" className="nav-logout">
               <Icon name="logout" />
@@ -48,7 +53,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <header className="topbar">
           <PageSearch />
           <div className="topbar-end">
-            {isGeneral && (
+            {isGeneral && testData && (
               <span className="chip gmail-chip" role="status">
                 ✉ Gmail 읽음 · {formatReceivedAt(new Date().toISOString()).replace(/^\d+\. \d+\. /, "")}
               </span>

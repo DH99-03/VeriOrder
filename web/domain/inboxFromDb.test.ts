@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { senderKey, toInboxItem, toInboxItems, type DbInboxRow } from "./inboxFromDb.ts";
+import { senderKey, toInboxItem, toInboxItems, truncationNotice, type DbInboxRow } from "./inboxFromDb.ts";
 
 const field = (value: string | null, ambiguous = false) => ({ value, source: null, ambiguous });
 const row = (over: Partial<DbInboxRow> = {}): DbInboxRow => ({
@@ -72,4 +72,11 @@ test("가장 최근에 성공한 추출 결과를 쓴다", () => {
 
 test("메일이 없는 행은 건너뛴다", () => {
   assert.deepEqual(toInboxItems([row({ mail_messages: null }), row({ id: "req-2" })], senders).map((i) => i.id), ["req-2"]);
+});
+
+test("읽은 건수보다 전체가 많을 때만 잘렸다는 안내가 나온다", () => {
+  assert.equal(truncationNotice(null, 200), null);
+  assert.equal(truncationNotice(200, 200), null);
+  assert.equal(truncationNotice(150, 150), null);
+  assert.match(truncationNotice(250, 200)!, /최근 200건만.*전체 250건/);
 });

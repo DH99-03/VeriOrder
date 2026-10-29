@@ -25,6 +25,16 @@ export type AgreementInput = {
   evidence: { source: string; location: string };
 };
 
+// 저장된 합의 한 줄(화면 모양). 값은 고치거나 지울 수 없고, 같은 거래처·품목·종류를 다시 저장하면 이전 줄은 "대체됨"이 된다.
+export type SavedAgreement = {
+  id: string;
+  requestId: string;
+  customerName: string;
+  input: AgreementInput;
+  state: "current" | "superseded";
+  createdAt: string;
+};
+
 export type AgreementField = "kind" | "valueNumber" | "valueDate" | "unit" | "currency" | "summary" | "effectiveFrom";
 export type AgreementErrors = Partial<Record<AgreementField, string>>;
 

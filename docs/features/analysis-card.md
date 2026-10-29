@@ -43,7 +43,7 @@
 
 | 층 | 파일 | 하는 일 |
 |---|---|---|
-| 읽기 | `web/data/marketSource.ts` | 로그인 사용자 권한으로 `price_card_view`를 읽어 거래처·품목 쌍을 만들고(경영은 전체, 일반은 본인 주문), 쌍마다 `GET /api/price_card`를 쿠키 토큰으로 부른다. 최대 12쌍. 가짜 자료는 접수함과 같은 조건(`inboxMode`)에서만 쓴다 |
+| 읽기 | `web/data/marketSource.ts` | 로그인 사용자 권한으로 `price_card_view`를 읽어 거래처·품목 쌍을 만들고(경영은 전체, 일반은 본인 주문), 쌍마다 `GET /api/price_card`를 쿠키 토큰으로 부른다. 최대 12쌍이고, 넘으면(또는 읽은 줄이 200줄 한도에 닿으면) 화면에 "최근 12쌍만 보여요" 안내를 띄운다(쪽 나누기·거래처 선택은 이번 범위 밖). 서버 호출과 오류 안내는 `web/data/priceCardFetch.ts`에 있고 시험이 있다. 가짜 자료는 접수함과 같은 조건(`inboxMode`)에서만 쓴다 |
 | 변환 | `web/domain/priceCardFromApi.ts` | 서버 응답을 카드 모양으로 바꾸는 순수 함수. 숫자는 서버가 계산한 값을 그대로 쓰고 화면이 다시 계산하지 않는다. 쌍 목록 중복 제거, 서버가 카드를 못 만든 쌍(404, 422, 권한)의 한국어 안내 카드 |
 | 화면 | `web/features/analysis/PriceCards.tsx`, `app/(app)/analysis/page.tsx` | 카드 그림. 비교하지 않은 이유, 근거, "이 데이터로는 알 수 없는 것"이 카드에 붙는다. 주문이 없으면 안내 문구 |
 

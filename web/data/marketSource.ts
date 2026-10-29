@@ -1,15 +1,16 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { priceCard } from "../domain/priceCard";
-import { cardFromApi, commonSettings, distinctPairs, errorCard, type CardView, type PairRow } from "../domain/priceCardFromApi";
+import { commonSettings, distinctPairs, type CardView, type PairRow } from "../domain/priceCardFromApi";
 import { ACCESS_TOKEN_COOKIE } from "../infra/accessTokenCookie";
 import { apiUrl } from "../infra/apiOrigin";
 import { createSupabaseServer } from "../infra/supabase";
 import { inboxMode } from "./inboxSource";
 import { getMarketCards, type MarketCard } from "./mockMarket";
 import { getSettings } from "./mockPanels";
+import { fetchCard } from "./priceCardFetch";
 
-export type AnalysisLoad = { cards: CardView[]; testData: boolean; error: string | null; tolerancePct: number | null; baselineDays: number | null };
+export type AnalysisLoad = { cards: CardView[]; testData: boolean; error: string | null; tolerancePct: number | null; baselineDays: number | null; maxPairs: number | null }; // maxPairs는 쌍이 잘렸을 때만 값이 있다
 
 const MAX_PAIRS = 12; // 쌍마다 서버 함수를 한 번 부른다. 시연 규모(몇 쌍)를 넘기지 않게 막는다
 const ROW_LIMIT = 200;
@@ -46,20 +47,8 @@ function cardFromMock(card: MarketCard, baselineDays: number, tolerancePct: numb
   };
 }
 
-async function fetchCard(pair: PairRow, token: string): Promise<CardView> {
-  const query = new URLSearchParams({ customer_id: pair.customer_id, product_id: pair.product_id });
-  try {
-    const response = await fetch(await apiUrl(`/api/price_card?${query}`), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!response.ok) return errorCard(pair, response.status);
-    return cardFromApi(await response.json().catch(() => null)) ?? errorCard(pair, 500);
-  } catch {
-    return errorCard(pair, 500);
-  }
-}
+const requestCard = (token: string) => async (query: string) =>
+  fetch(await apiUrl(`/api/price_card?${query}`), { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(20_000) });
 
 // 분석 화면의 카드. 실제 DB를 쓸 수 있으면 로그인한 사용자의 권한으로 주문이 있는 거래처·품목 쌍을 읽고(경영은 전체, 일반은 본인 주문),
 // 쌍마다 서버 함수가 계산한 카드를 받는다. 가짜 자료는 접수함과 같은 조건(inboxMode)에서만 쓴다.
@@ -67,9 +56,9 @@ export const loadAnalysis = cache(async (): Promise<AnalysisLoad> => {
   if ((await inboxMode()) === "mock") {
     const settings = getSettings();
     const cards = getMarketCards().map((card) => cardFromMock(card, settings.baselineDays, settings.tolerancePct));
-    return { cards, testData: true, error: null, tolerancePct: settings.tolerancePct, baselineDays: settings.baselineDays };
+    return { cards, testData: true, error: null, tolerancePct: settings.tolerancePct, baselineDays: settings.baselineDays, maxPairs: null };
   }
-  const empty = { cards: [], testData: false, tolerancePct: null, baselineDays: null };
+  const empty = { cards: [], testData: false, tolerancePct: null, baselineDays: null, maxPairs: null };
   const token = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
   if (!token) return { ...empty, error: LOGIN_NEEDED };
 
@@ -81,7 +70,11 @@ export const loadAnalysis = cache(async (): Promise<AnalysisLoad> => {
     .limit(ROW_LIMIT);
   if (error) return { ...empty, error: LOAD_FAILED };
 
-  const pairs = distinctPairs((data ?? []) as unknown as PairRow[], MAX_PAIRS);
-  const cards = await Promise.all(pairs.map((pair) => fetchCard(pair, token)));
-  return { cards, testData: false, error: null, ...commonSettings(cards) };
+  // 한 쌍 더 읽어 보아 12쌍을 넘는지 안다. 읽은 줄이 한도(200)에 닿았으면 뒤에 쌍이 더 있을 수 있어 같게 본다
+  const rows = (data ?? []) as unknown as PairRow[];
+  const pairs = distinctPairs(rows, MAX_PAIRS + 1);
+  const truncated = pairs.length > MAX_PAIRS || rows.length >= ROW_LIMIT;
+  const request = requestCard(token);
+  const cards = await Promise.all(pairs.slice(0, MAX_PAIRS).map((pair) => fetchCard(pair, request)));
+  return { cards, testData: false, error: null, ...commonSettings(cards), maxPairs: truncated ? MAX_PAIRS : null };
 });
