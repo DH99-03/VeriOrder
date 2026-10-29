@@ -21,7 +21,7 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  await supabase.auth.getClaims(); // 만료된 토큰은 갱신하고 서명은 공개 키로 여기서 확인한다(인증 서버 왕복 없음)
 
   const { data } = await supabase.auth.getSession();
   if (data.session) {
