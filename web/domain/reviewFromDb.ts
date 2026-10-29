@@ -15,6 +15,8 @@ const KINDS: readonly EvidenceKind[] = ["header", "body", "xlsx", "pdf"];
 const UNKNOWNS = ["등급·산지·규격 차이", "수량 할인·계약 조건"];
 const NO_CHECK = "검증 결과는 저장되어 있지 않아 여기서는 보이지 않아요. 승인하면 서버가 단위 환산과 단가 검증을 다시 하고 결과를 기록해요.";
 const NO_ATTACHMENT_TEXT = "첨부 파일에서 읽은 값이에요. 첨부 원문 글자는 저장되어 있지 않아요.";
+// 접수함은 본문 앞부분만 받아 오므로 뒤쪽 문장을 가리키는 근거가 여기 없을 수 있다. 첨부라고 잘못 말하지 않는다.
+const BODY_NOT_SHOWN_TEXT = "여기 보이는 원문에서 이 문장을 찾지 못했어요. 메일 원문 전체를 확인해 주세요.";
 
 const asText = (value: unknown): string | null => (typeof value === "string" && value.trim() !== "" ? value : null);
 
@@ -49,7 +51,7 @@ export function toReviewDetail(src: ReviewSource): ReviewDetail {
     const e = field.evidence;
     if (e && !known.has(evidenceKey(e))) {
       known.add(evidenceKey(e));
-      chunks.push({ ...e, text: NO_ATTACHMENT_TEXT }); // 첨부(엑셀·PDF) 근거는 위치만 알고 글자는 저장되지 않는다
+      chunks.push({ ...e, text: e.kind === "body" ? BODY_NOT_SHOWN_TEXT : NO_ATTACHMENT_TEXT }); // 첨부(엑셀·PDF) 근거는 위치만 알고 글자는 저장되지 않는다
     }
   }
 

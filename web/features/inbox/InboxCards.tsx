@@ -59,7 +59,7 @@ function Panel({ row }: { row: RowView }) {
   return (
     <div className="expand-panel">
       <div className="box-text">
-        <span className="muted">원문 전체</span>
+        <span className="muted">원문</span>
         <p>{e.body}</p>
       </div>
       <p>
@@ -105,7 +105,7 @@ function Detail({ row }: { row: RowView }) {
           <h2>
             {row.customer ?? "거래처 미식별"} <span className="ic-tag">접수 #{shortId(row.id)}</span>
           </h2>
-          <p className="muted small">{row.senderAddress ?? "발신 주소 없음"} · {row.time}</p>
+          <p className="muted small">{row.senderAddress ?? row.customerInfo?.senderAddresses[0] ?? "발신 주소 없음"} · {row.time}</p>
         </div>
         <span className="detail-chips">
           <span className={`st st-${row.status}`}><Icon name={STATUS_ICON[row.status]} />{REQUEST_STATUS_LABEL[row.status]}</span>
@@ -124,7 +124,7 @@ function Detail({ row }: { row: RowView }) {
               <dl className="detail-result">
                 <div><dt>품목</dt><dd>{row.product || productPlaceholder(row)}</dd></div>
                 <div><dt>수량</dt><dd>{row.quantity || "-"}</dd></div>
-                <div><dt>단위</dt><dd>{row.unit ?? <span className="empty-cell">단위 비어 있음</span>}</dd></div>
+                <div><dt>단위</dt><dd>{row.unit ?? (row.product ? <span className="empty-cell">단위 비어 있음</span> : "-")}</dd></div>
               </dl>
             </section>
           </div>
