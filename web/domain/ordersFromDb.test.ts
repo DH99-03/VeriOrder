@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { currentVersion, diffVersions, listOrders } from "./orders.ts";
-import { toOrder, toOrders, type DbOrderRow } from "./ordersFromDb.ts";
+import { currentVersion, diffVersions, listOrders, ordersToCsv } from "./orders.ts";
+import { ordersTruncationNotice, toOrder, toOrders, type DbOrderRow } from "./ordersFromDb.ts";
 
 const item = (line_no: number, name: string | null, quantity: number | string, unit: string, unit_price: number | string | null) => ({
   line_no,
@@ -59,4 +59,17 @@ test("거래처·상품·버전이 비어 있어도 깨지지 않고 알아볼 �
 test("목록은 현재 버전의 등록 시각이 최근인 주문이 먼저다", () => {
   const older = row({ id: "o0", order_no: "ORD-0000", order_versions: [{ version: 1, state: "current", created_at: "2026-10-27T00:00:00Z", from_request_id: "r0", order_items: [] }] });
   assert.deepEqual(listOrders(toOrders([older, row()])).map((o) => o.id), ["o1", "o0"]);
+});
+
+test("읽은 건수보다 전체가 많을 때만 잘렸다는 안내가 나온다", () => {
+  assert.equal(ordersTruncationNotice(null, 200), null);
+  assert.equal(ordersTruncationNotice(200, 200), null);
+  assert.match(ordersTruncationNotice(250, 200)!, /최근 200건만.*전체 250건/);
+});
+
+test("내보내기 파일은 잘렸을 때만 맨 아래에 안내 한 줄이 붙는다", () => {
+  const order = toOrder(row());
+  assert.equal(ordersToCsv([order]).includes("최근"), false);
+  const csv = ordersToCsv([order], ordersTruncationNotice(250, 200));
+  assert.match(csv.trimEnd().split("\r\n").at(-1)!, /최근 200건만.*전체 250건/);
 });

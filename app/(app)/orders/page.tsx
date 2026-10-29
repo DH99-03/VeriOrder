@@ -1,6 +1,7 @@
 import { getCustomerInfo } from "@/web/data/mockCustomers";
 import { Notice } from "@/web/components/Notice";
-import { loadOrder, loadOrderRequests, loadOrders } from "@/web/data/ordersSource";
+import { LIMIT, loadOrder, loadOrderRequests, loadOrders } from "@/web/data/ordersSource";
+import { ordersTruncationNotice } from "@/web/domain/ordersFromDb";
 import { listOrders } from "@/web/domain/orders";
 import { requireAccess } from "@/web/features/auth/guard";
 import { PipelineBar } from "@/web/features/inbox/PipelineBar";
@@ -14,7 +15,7 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
   const { q, o, v } = await searchParams;
   const version = v === "new" || v === "revised" ? v : "all";
   const query = typeof q === "string" ? q.slice(0, 50) : "";
-  const { orders: allOrders, testData, error: loadError } = await loadOrders();
+  const { orders: allOrders, testData, error: loadError, truncatedTotal } = await loadOrders();
   const isRevised = (order: (typeof allOrders)[number]) => order.versions.length > 1;
   const orders = listOrders(allOrders, query).filter((order) => version === "all" || (version === "revised") === isRevised(order));
   const revisedCount = allOrders.filter(isRevised).length;
@@ -37,6 +38,7 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
       </div>
       <p className="muted">내가 접수한 메일로 등록된 주문이에요. 최근에 등록한 순서예요. 값이 바뀌면 이전 값은 지우지 않고 &ldquo;대체됨&rdquo;으로 남아요.{testData && " (시험 자료)"}</p>
       {loadError && <Notice text={loadError} />}
+      {ordersTruncationNotice(truncatedTotal, LIMIT) && <Notice text={ordersTruncationNotice(truncatedTotal, LIMIT)!} />}
       <PipelineBar
         label="주문 이력"
         stages={[

@@ -39,3 +39,8 @@ export function toOrder(row: DbOrderRow): Order {
 }
 
 export const toOrders = (rows: readonly DbOrderRow[]): Order[] => rows.map(toOrder);
+
+// 한 번에 읽는 건수(limit)보다 전체가 많으면 어디까지 보이는지 알려 준다(목록 화면과 내보내기 파일 맨 아래).
+export function ordersTruncationNotice(total: number | null, shown: number): string | null {
+  return total !== null && total > shown ? `최근 ${shown}건만 보여요(전체 ${total}건). 오래된 주문은 아직 이 화면에서 열 수 없어요.` : null;
+}

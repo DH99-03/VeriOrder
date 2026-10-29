@@ -8,10 +8,10 @@ import { getInboxItems } from "./mockInbox";
 import { getOrder, getOrders } from "./mockOrders";
 import { getHistory } from "./mockReview";
 
-export type OrdersLoad = { orders: Order[]; testData: boolean; error: string | null };
+export type OrdersLoad = { orders: Order[]; testData: boolean; error: string | null; truncatedTotal: number | null };
 export type OrderRequest = { requestId: string; exists: boolean; history: HistoryEntry[] };
 
-const LIMIT = 200;
+export const LIMIT = 200;
 const SELECT =
   "id,order_no,po_number,customers(name),order_versions(version,state,created_at,from_request_id,order_items(line_no,quantity,unit,unit_price,products(name)))";
 const LOAD_ERROR = "주문 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 보세요. 계속되면 관리자에게 알려 주세요.";
@@ -19,12 +19,21 @@ const LOAD_ERROR = "주문 목록을 불러오지 못했어요. 잠시 뒤 다�
 // 주문 읽기. 로그인한 사용자 권한(행 단위 권한)으로 읽으므로 내가 접수한 건의 주문만 돌아온다(코드에서 소유자를 따로 거르지 않는다).
 // 가짜 자료는 DB를 쓸 수 없을 때(시험 자료 모드)만 쓴다. 같은 요청 안에서 여러 곳이 불러도 한 번만 묻는다.
 export const loadOrders = cache(async (): Promise<OrdersLoad> => {
-  if ((await inboxMode()) === "mock") return { orders: getOrders(), testData: true, error: null };
+  if ((await inboxMode()) === "mock") return { orders: getOrders(), testData: true, error: null, truncatedTotal: null };
   const supabase = (await createSupabaseServer())!;
-  const { data, error } = await supabase.from("orders").select(SELECT).limit(LIMIT);
-  if (error) return { orders: [], testData: false, error: LOAD_ERROR };
-  return { orders: toOrders((data ?? []) as unknown as DbOrderRow[]), testData: false, error: null };
+  // 주문 번호는 발급 순서대로 늘어나는 번호(SO-000001)라 내림차순이 최근 주문이다. 정렬이 없으면 200건이 넘을 때 어떤 건이 올지 정해지지 않는다.
+  const { data, error, count } = await supabase.from("orders").select(SELECT, { count: "exact" }).order("order_no", { ascending: false }).limit(LIMIT);
+  if (error) return { orders: [], testData: false, error: LOAD_ERROR, truncatedTotal: null };
+  return { orders: toOrders((data ?? []) as unknown as DbOrderRow[]), testData: false, error: null, truncatedTotal: count !== null && count > LIMIT ? count : null };
 });
+
+// 건수만 필요한 곳(홈)용. 주문·버전·품목을 모두 읽지 않고 개수만 센다. 읽기 오류는 null이다.
+export async function countOrders(): Promise<{ count: number | null; testData: boolean }> {
+  if ((await inboxMode()) === "mock") return { count: getOrders().length, testData: true };
+  const supabase = (await createSupabaseServer())!;
+  const { count, error } = await supabase.from("orders").select("id", { count: "exact", head: true });
+  return { count: error ? null : (count ?? 0), testData: false };
+}
 
 // 주문 한 건. 없는 id, 남의 주문, 형식이 틀린 id는 모두 null이라 화면이 같은 404를 보인다.
 export async function loadOrder(id: string): Promise<{ order: Order; testData: boolean } | null> {
