@@ -11,7 +11,7 @@ import { countByStatus, OUTBOUND_LABEL, type OutboundStatus } from "@/web/domain
 import type { IconName } from "@/web/components/Icon";
 import { PipelineBar } from "@/web/features/inbox/PipelineBar";
 import { requireAccess } from "@/web/features/auth/guard";
-import { OutboxList } from "@/web/features/approvals/OutboxList";
+import { MailDetail, MailList, OutboxList } from "@/web/features/approvals/OutboxList";
 import { RelatedPanel } from "@/web/features/approvals/RelatedPanel";
 import { buildRows } from "@/web/features/inbox/rows";
 
@@ -33,7 +33,7 @@ const NOTICES: Record<string, { text: string; urgent: boolean }> = {
 export default async function Page({ searchParams }: PageProps<"/approvals">) {
   await requireAccess("/approvals");
   const live = (await inboxMode()) === "db"; // 실제 DB면 DB의 보낼 메일, 아니면 시험 자료
-  const { result, ref, f } = await searchParams;
+  const { result, ref, f, m } = await searchParams;
   const filter = f === "pending" || f === "approved" || f === "sent" || f === "rejected" ? f : "all";
   const refId = typeof ref === "string" ? ref : null;
   const loaded = live ? await loadOutbox() : null;
@@ -42,6 +42,8 @@ export default async function Page({ searchParams }: PageProps<"/approvals">) {
   const all = loaded ? loaded.mails : getOutbox();
   const mails = all.filter((m) => filter === "all" || m.status === filter).sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
   const customers = loaded ? loaded.customers : Object.fromEntries(getInboxItems().map((i) => [i.id, i.customerName]));
+  const selectedMail = mails.find((x) => x.id === m) ?? mails[0];
+  const keep = filter === "all" ? "" : `f=${filter}`;
   const pct = (n: number) => (all.length === 0 ? 0 : Math.round((n / all.length) * 100));
   const STAGES: [OutboundStatus, IconName][] = [["pending", "send"], ["approved", "check"], ["sent", "check"]];
   const notice = typeof result === "string" ? NOTICES[result] : undefined;
@@ -63,12 +65,19 @@ export default async function Page({ searchParams }: PageProps<"/approvals">) {
       />
       {notice && <Notice {...notice} />}
       <ComposeMail options={composeOptions((await loadInbox()).items)} />
-      <div className={refId && !live ? "split" : undefined}>
-        <div>
-          <OutboxList mails={mails} customers={customers} selectedRequestId={refId} linkToInbox={live} />
+      {refId && !live ? (
+        <div className="split">
+          <div>
+            <OutboxList mails={mails} customers={customers} selectedRequestId={refId} linkToInbox={live} />
+          </div>
+          <RelatedPanel requestId={refId} row={refRow} />
         </div>
-        {refId && !live && <RelatedPanel requestId={refId} row={refRow} />}
-      </div>
+      ) : (
+        <div className="mail-split">
+          <MailList mails={mails} customers={customers} selectedId={selectedMail?.id} base={keep} />
+          {selectedMail && <MailDetail key={selectedMail.id} mail={selectedMail} customer={customers[selectedMail.requestId] ?? null} linkToInbox={live} />}
+        </div>
+      )}
     </section>
   );
 }

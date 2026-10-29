@@ -82,6 +82,7 @@ a { color: var(--color-brand); }
 .st-requested, .st-approved { --face: var(--color-brand-weak); color: var(--color-brand); }
 .st-processing, .st-rejected { --face: var(--color-gray-weak); color: var(--color-text-sub); }
 .st-done { --face: var(--color-ok-weak); color: var(--color-ok); }
+.st-need { --face: var(--color-point-weak); color: var(--color-point-text); }
 .ai { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--muted); font-size: var(--fs-sm); }
 .ai::before { content: "●"; font-size: 0.55rem; }
 .ai-needs_review { color: var(--color-alert); font-weight: 500; }

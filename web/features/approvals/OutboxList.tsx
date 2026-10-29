@@ -137,3 +137,66 @@ export function OutboxList({ mails, customers, selectedRequestId, linkToInbox = 
     </>
   );
 }
+
+const CHIP_CLASS: Record<OutboundStatus, string> = { pending: "st-need", approved: "st-approved", sent: "st-done", rejected: "st-rejected" };
+
+function StatusChip({ status }: { status: OutboundStatus }) {
+  return (
+    <span className={`st ${CHIP_CLASS[status]}`}>
+      <Icon name={status === "pending" ? "alert" : BLOCK_ICON[status]} />
+      {OUTBOUND_LABEL[status]}
+    </span>
+  );
+}
+
+// 메일함형 목록: 한 줄 행을 누르면 오른쪽 상세에 그 메일이 열린다(?m=). 보내기 전 메일을 위에, 처리가 끝난 메일은 아래에 둔다.
+export function MailList({ mails, customers, selectedId, base }: { mails: OutboundMail[]; customers: Record<string, string | null>; selectedId?: string; base: string }) {
+  if (mails.length === 0) return <p className="empty">조건에 맞는 메일이 없습니다.</p>;
+  return (
+    <ul className="mail-list" aria-label="보낼 메일">
+      {mails.map((mail) => (
+        <li key={mail.id} className="mail-row" aria-current={mail.id === selectedId ? "true" : undefined}>
+          <Link href={`/approvals?${base}${base ? "&" : ""}m=${encodeURIComponent(mail.id)}`} scroll={false} className="mail-row-link">
+            <span className="mail-row-top">
+              <strong>{customers[mail.requestId] ?? "거래처 미식별"}</strong>
+              <span className="muted">{formatReceivedAt(mail.createdAt)}</span>
+            </span>
+            <span className="muted">{mail.subject}</span>
+            <StatusChip status={mail.status} />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// 오른쪽 상세: 보내기 전 메일은 받는 사람·제목·본문이 항상 펼쳐져 있어 읽고 나서만 보낼 수 있다. 처리가 끝난 메일은 본문을 읽기만 한다.
+export function MailDetail({ mail, customer, linkToInbox }: { mail: OutboundMail; customer: string | null; linkToInbox: boolean }) {
+  const pending = mail.status === "pending";
+  return (
+    <aside className="mail-detail" aria-label="메일 상세">
+      <header className="mail-detail-head">
+        <span className={`ic-avatar ic-avatar-${customer ? tone(customer) : "none"}`} aria-hidden="true">{customer ? customer.slice(0, 1) : "?"}</span>
+        <div>
+          <h2>{customer ?? "거래처 미식별"} <span className="ic-tag">접수 #{shortId(mail.requestId)}</span></h2>
+          <p className="muted small">{CREATED_BY_LABEL[mail.createdBy]} · 만든 시각 {formatReceivedAt(mail.createdAt)}</p>
+        </div>
+        <StatusChip status={mail.status} />
+      </header>
+      <section className="box-text mail-box" aria-label="거래처로 나갈 메일">
+        <h3 className="muted">거래처로 나갈 메일</h3>
+        <dl className="mail-meta">
+          <div><dt>받는 사람</dt><dd>{mail.toAddress}</dd></div>
+          {!pending && <div><dt>제목</dt><dd>{mail.subject}</dd></div>}
+        </dl>
+        {pending ? <Decision id={mail.id} subject={mail.subject} body={mail.body} /> : <pre className="mail-body">{mail.body}</pre>}
+      </section>
+      {mail.status === "rejected" && mail.rejectReason && <p className="muted">보내지 않는 사유: {mail.rejectReason}</p>}
+      <p>
+        <Link href={linkToInbox ? `/inbox/${encodeURIComponent(mail.requestId)}` : `/approvals?ref=${encodeURIComponent(mail.requestId)}`} scroll={linkToInbox}>
+          관련 접수 건 보기
+        </Link>
+      </p>
+    </aside>
+  );
+}
