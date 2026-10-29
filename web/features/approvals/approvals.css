@@ -101,7 +101,7 @@
 .mail-meta dt { min-width: 5rem; color: var(--muted); }
 .mail-meta dd { margin: 0; }
 @media (min-width: 768px) {
-  .mail-split { grid-template-columns: 38% minmax(0, 1fr); }
+  .mail-split { grid-template-columns: var(--split-list) minmax(0, 1fr); }
   .mail-list-col { min-width: 0; border-right: 1px solid var(--color-line); }
   .mail-detail { padding: 20px 24px; }
 }

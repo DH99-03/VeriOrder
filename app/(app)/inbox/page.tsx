@@ -49,7 +49,8 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
     return `/inbox${params.size ? `?${params}` : ""}`;
   };
   const first = (paged.page - 1) * PAGE_SIZE + 1;
-  const stageCount = (status: string) => pipelineStages(all).find((st) => st.status === status)?.count ?? 0;
+  const stages = pipelineStages(all);
+  const stageCount = (status: string) => stages.find((st) => st.status === status)?.count ?? 0;
   const tabsMain = [
     { label: `전체 ${all.length}`, href: "/inbox", current: filter === "all" },
     { label: `확인 필요 ${counts.needsReview}`, href: "/inbox?f=need", current: filter === "need", alert: true },
@@ -85,6 +86,8 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
         </p>
       )}
       {found.length === 0 ? (
+        <div className="inbox-empty">
+          <InboxTabs main={tabsMain} more={tabsMore} />
         <div className="empty">
           <Icon name="inbox" />
           <strong>{filter === "all" && !query ? "아직 접수된 주문이 없어요" : "조건에 맞는 접수 건이 없어요"}</strong>
@@ -93,6 +96,7 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
             <Link href="/settings/mail" className="button">Gmail 연결하기</Link>
             <Link href="#upload" className="button-quiet">.eml 올리기</Link>
           </div>
+        </div>
         </div>
       ) : (
         <>

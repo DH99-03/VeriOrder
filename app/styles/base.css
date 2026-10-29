@@ -41,7 +41,7 @@ a { color: var(--color-brand); }
 .nav-logout { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--touch-min); padding: 0 0.9rem; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
 .nav-logout:hover { background: var(--color-select); color: var(--color-brand); }
 .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.topbar { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; min-height: var(--header-h); padding: 0 16px 0 20px; background: rgba(255, 255, 255, 0.66); backdrop-filter: blur(18px); border-bottom: 1px solid transparent; border-image: var(--rim-line) 1; }
+.topbar { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; min-height: var(--header-h); padding: 0 max(var(--gutter), calc((100% - 76rem) / 2 + var(--gutter))); background: rgba(255, 255, 255, 0.66); backdrop-filter: blur(18px); border-bottom: 1px solid transparent; border-image: var(--rim-line) 1; }
 .topbar::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background:
     radial-gradient(circle 230px at 14% 40%, rgba(105, 135, 185, 0.6), transparent 100%),
     radial-gradient(circle 230px at 56% 80%, rgba(150, 170, 195, 0.55), transparent 100%),
@@ -60,7 +60,7 @@ a { color: var(--color-brand); }
 .icon-button::after, .button::after, .button-quiet::after { content: ""; position: absolute; inset: calc(var(--hit-pad) * -1) 0; }
 .avatar { --face: var(--color-avatar); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--color-brand); font-weight: 500; font-size: var(--fs-sm); }
 .user-chip { display: inline-flex; align-items: center; gap: 0.5rem; height: 40px; padding: 0 12px 0 6px; border-radius: var(--radius-chip); font-size: var(--fs-base); }
-.content { padding: 20px 16px 6rem; max-width: 76rem; width: 100%; }
+.content { padding: var(--gutter) var(--gutter) 6rem; max-width: 76rem; width: 100%; margin-inline: auto; }
 
 /* 페이지 머리: 제목 + 알약 탭 + 오른쪽 행동 */
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
