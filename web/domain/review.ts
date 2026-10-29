@@ -23,6 +23,7 @@ export type ReviewLine = Record<LineField, Field> & { check: LineCheck; unitSugg
 export type BeforeLine = Record<LineField, string | null>;
 
 export type Verdict =
+  | { kind: "unknown" } // 실제 DB를 읽을 때: 판정이 저장되어 있지 않다
   | { kind: "new" }
   | { kind: "duplicate"; orderNo: string }
   | { kind: "revision"; orderNo: string; before: BeforeLine[] };
