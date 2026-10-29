@@ -1,5 +1,6 @@
 import { Notice } from "@/web/components/Notice";
 import { loadAnalysis } from "@/web/data/marketSource";
+import { latestReceivedAt } from "@/web/domain/priceCardFromApi";
 import { requireAccess } from "@/web/features/auth/guard";
 import { PriceCards } from "@/web/features/analysis/PriceCards";
 
@@ -14,7 +15,9 @@ export default async function Page() {
         <h1>
           거래처별 단가 카드 <span className="chip">읽기 전용</span>
         </h1>
-        <p className="muted small">단가를 자동으로 바꾸지 않아요{testData && " · 시험 자료"}</p>
+        <p className="muted small">
+          단가를 자동으로 바꾸지 않아요{cards.length > 0 && ` · 시세 받은 시각 ${latestReceivedAt(cards) ?? "없음"}`}{testData && " · 시험 자료"}
+        </p>
       </div>
       <p className="muted small analysis-note">
         합의 단가가 시장 도매 기준가(참고)에서 얼마나 벗어났는지 권장 범위와 근거로 보여 줍니다. 읽기 전용이며 단가를 자동으로
