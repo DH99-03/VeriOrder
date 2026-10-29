@@ -208,7 +208,7 @@ LangGraph는 어댑터 층에 둔다. 그래야 업무 규칙(의도 종류, 답
 - 시연 가능한가: 예.
 
 ### 단계 J: 문서 상태 맞추기
-- PRD 14장 D17과 변경 이력(`prd.md`와 `01-prd.md` 같게), `docs/spec.md`에 FR 연결과 Q 반영, IA 7장 용어, `GLOSSARY.md`("의도", "단계 기록"), `decisions.md`, `02-plan.md` 결정 기록, `plan.md` 조각 13 상태, `api-flow.md`, `Intent.md` 지난 작업. 확인한 것과 못 한 것(배포·실제 모델)을 그대로 적는다.
+- PRD D17(`prd-decisions.md`)과 변경 이력(`prd-changelog.md`)(`prd.md`와 `01-prd.md` 같게), `docs/spec.md`에 FR 연결과 Q 반영, IA 7장 용어, `GLOSSARY.md`("의도", "단계 기록"), `decisions.md`, `02-plan.md` 결정 기록, `plan.md` 조각 13 상태, `api-flow.md`, `Intent.md` 지난 작업. 확인한 것과 못 한 것(배포·실제 모델)을 그대로 적는다.
 - **끝 확인:** 문서 간 어긋남 점검(조각 표 두 파일, PRD 두 파일).
 
 ### 결정 대기 (Spec 확인 필요가 걸린 단계)
