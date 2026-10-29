@@ -26,8 +26,10 @@ export function PipelineBar({
             <span className="pipeline-name">{s.label}</span>
             <Link href={s.href} className="pipeline-chip" aria-current={s.current} aria-label={`${s.label} ${s.count}건, 전체의 ${s.pct}%`}>
               <Icon name={s.icon} />
-              <strong>{s.count}</strong>
-              <span className="pipeline-unit">건</span>
+              <span className="pipeline-count">
+                <strong>{s.count}</strong>
+                <span className="pipeline-unit">건</span>
+              </span>
             </Link>
             <span className="pipeline-pct">{s.pct}%</span>
           </li>

@@ -11,7 +11,7 @@ export function ComposeMail({ options }: { options: { id: string; label: string 
       ) : (
         <form action={composeMail} className="mail-edit">
           <div className="field">
-            <label htmlFor="compose-request">접수 건 (받는 사람은 그 메일을 보낸 주소예요)</label>
+            <label htmlFor="compose-request">접수 건</label>
             <select id="compose-request" name="request_id" required defaultValue="">
               <option value="" disabled>접수 건을 골라 주세요</option>
               {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
