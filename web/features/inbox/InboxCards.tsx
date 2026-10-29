@@ -6,7 +6,8 @@ import { DelayedForm } from "../../components/DelayedForm";
 import { Icon } from "../../components/Icon";
 import { AI_STAGE_LABEL, REQUEST_STATUS_LABEL } from "../../domain/requestLabels";
 import { approveRequest } from "../review/actions";
-import { emptyDetailText, productPlaceholder, type ExpandView, type RowView } from "./rows";
+import { MailBodyPreview } from "./MailBodyPreview";
+import { productPlaceholder, type ExpandView, type RowView } from "./rows";
 import "./inbox.css";
 
 const UNITS = ["kg", "개", "박스"];
@@ -51,7 +52,7 @@ function Panel({ row }: { row: RowView }) {
   if (!e) {
     return (
       <div className="expand-panel">
-        <p className="muted">{emptyDetailText(row)}</p>
+        <MailBodyPreview body={row.body} read={row.read} hasProduct={row.product !== ""} />
       </div>
     );
   }
@@ -140,7 +141,7 @@ function Detail({ row }: { row: RowView }) {
           {row.need && <p className="muted small">확인 필요가 남아 있어요.</p>}
         </>
       ) : (
-        <p className="muted">{emptyDetailText(row)}</p>
+        <MailBodyPreview body={row.body} read={row.read} hasProduct={row.product !== ""} />
       )}
     </aside>
   );

@@ -12,6 +12,7 @@ export type DbInboxRow = {
     source: "upload" | "gmail";
     from_address: string;
     subject: string | null;
+    body_text?: string | null;
     mail_attachments: { filename: string }[] | null;
   } | null;
   extractions: { status: string; created_at: string; raw_json: unknown }[] | null;
@@ -61,6 +62,15 @@ function reasonOf(stage: AiStage, customerName: string | null, lines: readonly E
   return "확인 필요";
 }
 
+const BODY_PREVIEW_MAX = 1200;
+
+// 접수함 패널에 보이는 본문. 목록 한 번에 최대 200건을 읽으므로 앞부분만 쓰고, 빈 본문은 null로 둬서 빈 칸을 원문처럼 보이지 않는다.
+export function bodyPreview(text: string | null | undefined): string | null {
+  const cleaned = (text ?? "").replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (cleaned === "") return null;
+  return cleaned.length > BODY_PREVIEW_MAX ? `${cleaned.slice(0, BODY_PREVIEW_MAX)}…` : cleaned;
+}
+
 export function toInboxItem(row: DbInboxRow, senders: SenderMap): InboxItem | null {
   const mail = row.mail_messages;
   if (!mail) return null; // 메일 없이 요청만 보이는 일은 없어야 한다. 보이면 건너뛴다.
@@ -83,6 +93,7 @@ export function toInboxItem(row: DbInboxRow, senders: SenderMap): InboxItem | nu
     judgement: null, // shortcut: 신규·수정 판정은 저장되지 않는다. 화면은 null이면 "신규"로 보인다.
     reason: reasonOf(row.ai_stage, customerName, lines, read),
     read,
+    bodyText: bodyPreview(mail.body_text),
   };
 }
 
