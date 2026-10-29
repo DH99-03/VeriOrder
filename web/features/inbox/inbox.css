@@ -21,3 +21,31 @@
 .upload-row input[type="file"] { flex: 1 1 14rem; min-height: var(--touch-min); max-width: 100%; }
 .keys { color: var(--muted); font-size: var(--fs-sm); margin-top: 0.75rem; }
 .more { display: flex; justify-content: center; margin: 1rem 0; }
+
+/* 메일함형: 넓은 화면(900px 이상)에서 왼쪽 목록 | 오른쪽 상세. 그보다 좁으면 이전처럼 카드가 그 자리에서 펼쳐진다. */
+.inbox-detail, .ic-time { display: none; }
+@media (min-width: 900px) {
+  .inbox-split { display: grid; grid-template-columns: 38% minmax(0, 1fr); border: 1px solid transparent; border-radius: var(--radius-frame); overflow: hidden; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--rim) border-box; }
+  .inbox-split .ic-list { display: block; container-type: normal; max-height: calc(100vh - 12rem); overflow-y: auto; background: var(--surface); border: 0; border-right: 1px solid var(--color-line); border-radius: 0; }
+  .inbox-split .ic-list > .ic { display: block; padding: 13px 18px; border: 0; border-bottom: 1px solid var(--color-line); border-left: 3px solid transparent; border-radius: 0; background: var(--surface); box-shadow: none; animation: none; }
+  .inbox-split .ic-list > .ic:hover { background: var(--color-select); box-shadow: inset 3px 0 0 rgba(105, 135, 185, 0.7); }
+  .inbox-split .ic-list > .ic[aria-current="true"] { background: var(--color-select); border-left-color: var(--color-brand); box-shadow: var(--glow-bar); }
+  .inbox-split .ic-block, .inbox-split .ic-contact, .inbox-split .ic-fields, .inbox-split .ic-side, .inbox-split .ic-more, .inbox-split .ic-avatar, .inbox-split .ic-tag, .inbox-split .ic-subject, .inbox-split .ic-expand { display: none; }
+  .inbox-split .ic-main h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: var(--fs-base); }
+  .inbox-split .ic-time { display: inline; margin-left: auto; color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
+  .inbox-split .ic-phone-right { display: grid; justify-items: start; gap: 4px; margin-top: 2px; text-align: left; font-size: var(--fs-base); color: var(--muted); }
+  .inbox-split .ic-phone-right strong { font-weight: 400; }
+  .inbox-detail { display: block; padding: 20px 24px; align-self: start; position: sticky; top: 0; }
+  .detail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .detail-head .ic-avatar { display: grid; width: 34px; height: 34px; }
+  .detail-head h2 { margin: 0; font-size: var(--fs-title); font-weight: var(--fw-strong); }
+  .detail-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+  .detail-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .detail-boxes .box-text { background: var(--color-bg); }
+  .detail-boxes h3 { font-size: var(--fs-sm); font-weight: 400; }
+  .detail-result { display: grid; gap: 6px; margin: 6px 0 0; }
+  .detail-result div { display: flex; justify-content: space-between; gap: 8px; }
+  .detail-result dt { color: var(--muted); }
+  .detail-result dd { margin: 0; }
+}
+.st-need { --face: var(--color-point-weak); color: var(--color-point-text); }
