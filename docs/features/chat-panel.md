@@ -40,7 +40,7 @@
 ## 파일
 
 - `web/features/chat/chat.ts`: 응답 모양, 질문 검사(500자), 근거 링크 주소, 대화 기록(최근 40개), 오류 문구. 순수 함수. (기능 변경 없음)
-- `web/features/chat/actions.ts`: 서버 동작. 토큰은 쿠키 `sb-access-token`에서 서버가 읽어 `/api/chat`에 실어 보낸다(브라우저 코드에 내려가지 않는다). (변경 없음)
+- `web/features/chat/actions.ts`: 서버 동작. 토큰은 쿠키 `sb-access-token`에서 서버가 읽어 `/api/chat`에 실어 보낸다(브라우저 코드에 내려가지 않는다). **주소는 공용 `apiUrl`(`web/infra/apiOrigin.ts`)로만 만든다**(2026-10-29, 지현의 지적): 토큰이 가는 주소를 요청 Host 머리글로 만들면 머리글을 속여 토큰을 엉뚱한 곳으로 보낼 수 있다. `apiUrl`이 고정 주소(`CHAT_API_ORIGIN`, 배포는 `APP_BASE_URL`)를 먼저 쓰도록 바뀌는 것은 지현의 PR #150이고, 그 전까지 `apiUrl`의 마지막 대체(머리글)는 남아 있다. `web/features/chat/actionsUrl.test.ts`가 `actions.ts`가 머리글로 주소를 만들지 않는지 확인한다.
 - `web/features/chat/ChatDrawer.tsx`, `chat.css`: 로봇 버튼과 플로팅 대화창. 규칙은 `.chatbot-` 클래스 안에서만 적용되고 색은 이 파일에 둔다.
 - `public/chatbot/chatimg_r.png`: 원본 로봇 투명 PNG(1024×1536, 편집 없음).
 - `app/(app)/layout.tsx`(지현 파일): 상단 막대의 버튼 자리를 없애고 공용 레이아웃 맨 아래에 `ChatDrawer`를 한 번만 둔다(일반 역할에게만 보이는 정책은 그대로).
