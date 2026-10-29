@@ -15,3 +15,8 @@
 .list-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; background: var(--surface); border-bottom: 1px solid var(--color-line); }
 .list-head .list-tabs { flex: 1; border-bottom: 0; }
 .csv-button { margin: 8px 12px 0 0; min-height: 34px; padding: 0 0.7rem; }
+/* 화면 위쪽 한 줄 도구 줄(접수함·주문·보낼 메일함 공용): 얇은 도구 줄(안내·정렬·.eml)과 목록 윗줄 탭. 레퍼런스처럼 제목·단계 막대 없이 목록이 바로 보인다. */
+.inbox-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; }
+.inbox-note { flex: 1 1 8rem; margin: 0; }
+.inbox-toolbar .upload-wrap, .inbox-toolbar .sort-select { margin: 0; }
+.inbox-note { font-size: var(--fs-xs); }

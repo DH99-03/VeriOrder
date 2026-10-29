@@ -159,10 +159,12 @@ function StatusChip({ status }: { status: OutboundStatus }) {
 }
 
 // 메일함형 목록: 한 줄 행을 누르면 오른쪽 상세에 그 메일이 열린다(?m=). 보내기 전 메일을 위에, 처리가 끝난 메일은 아래에 둔다.
-export function MailList({ mails, customers, selectedId, base }: { mails: OutboundMail[]; customers: Record<string, string | null>; selectedId?: string; base: string }) {
+export function MailList({ mails, customers, selectedId, base, header }: { mails: OutboundMail[]; customers: Record<string, string | null>; selectedId?: string; base: string; header?: React.ReactNode }) {
   if (mails.length === 0) return <p className="empty">조건에 맞는 메일이 없습니다.</p>;
   return (
-    <ul className="mail-list" aria-label="보낼 메일">
+    <div className="mail-list-col">
+      {header}
+      <ul className="mail-list" aria-label="보낼 메일">
       {mails.map((mail) => (
         <li key={mail.id} className="mail-row" aria-current={mail.id === selectedId ? "true" : undefined}>
           <Link href={`/approvals?${base}${base ? "&" : ""}m=${encodeURIComponent(mail.id)}`} scroll={false} className="mail-row-link">
@@ -176,6 +178,7 @@ export function MailList({ mails, customers, selectedId, base }: { mails: Outbou
         </li>
       ))}
     </ul>
+    </div>
   );
 }
 

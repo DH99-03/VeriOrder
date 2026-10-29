@@ -8,8 +8,7 @@ import { composeOptions } from "@/web/domain/outboundCompose";
 import { ComposeMail } from "@/web/features/approvals/ComposeMail";
 import { getReview } from "@/web/data/mockReview";
 import { countByStatus, OUTBOUND_LABEL, type OutboundStatus } from "@/web/domain/outbound";
-import type { IconName } from "@/web/components/Icon";
-import { PipelineBar } from "@/web/features/inbox/PipelineBar";
+import { InboxTabs } from "@/web/features/inbox/InboxTabs";
 import { requireAccess } from "@/web/features/auth/guard";
 import { MailDetail, MailList, OutboxList } from "@/web/features/approvals/OutboxList";
 import { RelatedPanel } from "@/web/features/approvals/RelatedPanel";
@@ -47,28 +46,18 @@ export default async function Page({ searchParams }: PageProps<"/approvals">) {
   const customers = loaded ? loaded.customers : Object.fromEntries(getInboxItems().map((i) => [i.id, i.customerName]));
   const selectedMail = mails.find((x) => x.id === m) ?? mails[0];
   const keep = filter === "all" ? "" : `f=${filter}`;
-  const pct = (n: number) => (all.length === 0 ? 0 : Math.round((n / all.length) * 100));
-  const STAGES: [OutboundStatus, IconName][] = [["pending", "send"], ["approved", "check"], ["sent", "check"]];
   const notice = typeof result === "string" ? NOTICES[result] : undefined;
   return (
     <section>
-      <h1>보낼 메일함</h1>
-      <p className="muted">
+      <h1 className="sr">보낼 메일함</h1>
+      {loaded?.error && <Notice text={loaded.error} urgent />}
+      {notice && <Notice {...notice} />}
+      <div className="inbox-toolbar">
+      <p className="muted small inbox-note">
         AI·챗봇이 만든 초안은 여기서 읽고 보내기를 눌러야 나갑니다. 보내기 전에는 발송되지 않습니다. 보내기 전에 제목과 본문을 마지막으로 다듬을 수 있습니다. {live ? "(서버의 발송 스위치가 켜져 있을 때만 실제로 보냅니다)" : "(시험 자료, 실제 메일은 나가지 않습니다)"}
       </p>
-      {loaded?.error && <Notice text={loaded.error} urgent />}
-      <PipelineBar
-        label="발송 단계"
-        stages={STAGES.map(([status, icon]) => ({ label: OUTBOUND_LABEL[status], count: countByStatus(all, status), pct: pct(countByStatus(all, status)), icon, href: `/approvals?f=${status}`, current: filter === status }))}
-        summary={[
-          { label: `보내기 전 ${countByStatus(all, "pending")}건`, href: "/approvals?f=pending", current: filter === "pending", alert: true },
-          ...(countByStatus(all, "failed") > 0 ? [{ label: `보내기 실패 ${countByStatus(all, "failed")}건`, href: "/approvals?f=failed", current: filter === "failed", alert: true }] : []),
-          { label: `전체 ${all.length}건`, href: "/approvals", current: filter === "all" },
-        ]}
-        side={{ label: "보내지 않음", count: countByStatus(all, "rejected"), href: "/approvals?f=rejected", current: filter === "rejected" }}
-      />
-      {notice && <Notice {...notice} />}
-      <ComposeMail options={composeOptions((await loadInbox()).items)} />
+        <ComposeMail options={composeOptions((await loadInbox()).items)} />
+      </div>
       {refId && !live ? (
         <div className="split">
           <div>
@@ -78,7 +67,25 @@ export default async function Page({ searchParams }: PageProps<"/approvals">) {
         </div>
       ) : (
         <div className="mail-split">
-          <MailList mails={mails} customers={customers} selectedId={selectedMail?.id} base={keep} />
+          <MailList
+            mails={mails}
+            customers={customers}
+            selectedId={selectedMail?.id}
+            base={keep}
+            header={
+              <InboxTabs
+                main={[
+                  { label: `전체 ${all.length}`, href: "/approvals", current: filter === "all" },
+                  { label: `${OUTBOUND_LABEL.pending} ${countByStatus(all, "pending")}`, href: "/approvals?f=pending", current: filter === "pending", alert: true },
+                  { label: `${OUTBOUND_LABEL.sent} ${countByStatus(all, "sent")}`, href: "/approvals?f=sent", current: filter === "sent" },
+                ]}
+                more={[
+                  { label: `${OUTBOUND_LABEL.approved} ${countByStatus(all, "approved")}`, href: "/approvals?f=approved", current: filter === "approved" },
+                  { label: `${OUTBOUND_LABEL.rejected} ${countByStatus(all, "rejected")}`, href: "/approvals?f=rejected", current: filter === "rejected" },
+                ]}
+              />
+            }
+          />
           {selectedMail && <MailDetail key={selectedMail.id} mail={selectedMail} customer={customers[selectedMail.requestId] ?? null} linkToInbox={live} />}
         </div>
       )}
