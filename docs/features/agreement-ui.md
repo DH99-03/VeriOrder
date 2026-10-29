@@ -28,7 +28,7 @@
 - 확인 중 찾아 고친 오류: 창이 승인 폼 안에 있어 "폼 안의 폼" 하이드레이션 오류가 났고, 창 안에서 Enter·Ctrl+Enter가 승인으로 이어질 수 있었다(위 안전 장치).
 
 ## 미확인 · 남은 일
-- **실제 `POST /api/agreement_save` 호출은 하지 않았다.** 거래처·품목 id(uuid)와 근거 메일 id를 Supabase에서 읽는 어댑터가 없고, 로그인 토큰(쿠키 `sb-access-token`)을 실제로 받아 본 적이 없다. 연결할 때는 `agreementRequestBody()`(테스트됨)가 만든 본문을 Bearer 토큰으로 보내면 된다. `agreementActions.ts`와 `mockCatalog.ts`에 `shortcut:` 주석으로 표시했다.
+- **실제 `POST /api/agreement_save` 연결(2026-10-29, 한솔, 조각 29):** 실제 DB로 로그인하면 `saveAgreementAction`이 서버가 읽은 접수 건에서 거래처·메일·접수 건 id를 얻고(`loadReview`, 남의 접수 건이면 404), 품목은 `products`에서 이름·별칭으로 id를 찾고, 단위는 그 품목의 `product_units`에서만 고르게 해(`web/data/agreementSource.ts`) `/api/agreement_save`를 부른다. 시험 자료 모드는 가짜 저장소 그대로다. **실제 VeriOrder에서 눌러 본 것은 아직 없다**(미확인). 저장한 합의 목록(`SavedAgreements`)은 아직 가짜 저장소를 읽는다(지현 몫).
 - 같은 거래처의 다른 담당자가 합의를 못 보는 문제(Q-17)는 팀이 정해야 한다(`docs/decisions.md` 안건 등록을 한솔에게 요청).
 - 5초 승인 취소·키보드만으로 창 사용(Tab 순서), 스크린리더는 확인하지 못했다. 합의 적용일 기본값은 오늘 날짜로 미리 채워지며 확인 단계에서 담당자가 본다.
 - IA에는 S-03 안 "합의로 저장" 영역이 아직 없다(IA 수정 PR에서 같이 반영).

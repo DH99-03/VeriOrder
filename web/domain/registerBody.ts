@@ -2,7 +2,7 @@ import type { ReviewLine } from "./review.ts";
 
 // 확인 화면에서 확정한 값 → POST /api/request_register 본문(docs/features/api-flow.md 3-2).
 // 환산 수량과 원화 단가는 서버가 계산하므로 보내지 않는다. 숫자는 문자열, 날짜는 YYYY-MM-DD로 보낸다.
-export type CatalogProduct = { id: string; name: string; aliases: string[] };
+export type CatalogProduct = { id: string; name: string; aliases: string[]; units?: string[] };
 export type RegisterInput = {
   requestId: string;
   customerId: string;

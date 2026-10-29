@@ -37,7 +37,7 @@
 | 26 | 접수함 DB 연결(1/5) | 송지현 | `sjh/db-inbox` | 3 | F2 · S-02 | 접수함이 로그인한 본인의 접수 건을 DB에서 읽고(서버 키 없이 행 단위 권한), 업로드가 서버 함수 `/api/mail_upload`로 가며, 가짜 자료는 DB를 쓸 수 없을 때(`TEST_DATA_MODE=1`, Supabase 설정 없음, 개발용 로그인)만 남음. **PR #135 머지**(2026-10-29) |
 | 27 | 상세·승인·반려 DB 연결(2/5) | 송지현 | `sjh/db-review` | 3 | F6, F9 · S-03, S-04 | 상세·승인·반려가 DB와 `/api/request_decide`로 동작하고, 승인하면 이어서 `/api/request_register`까지 불러 주문 등록(완료)까지 가며, 남의 접수 건 주소를 직접 쳐도 내용이 보이지 않음(404) |
 | 28 | 주문 DB 연결(3/5) | 송지현 | `sjh/db-orders` | 3 | F22 · S-10 | 주문 목록·상세·내보내기를 본인 것만 DB에서 읽음(읽기만. 주문 등록은 27의 승인에 포함) |
-| 29 | 합의 저장 DB 연결(4/5) | 이한솔 | `lhs/db-agreements` | 3 | F23 · S-03 | 화면의 합의 저장이 `/api/agreement_save`로 가고, 저장한 값을 챗봇(13)이 근거 링크와 함께 조회함. 조각 27(2/5) 뒤에 한다 |
+| 29 | 합의 저장 DB 연결(4/5) | 이한솔 | `lhs/db-agreements` | 3 | F23 · S-03 | 화면의 합의 저장이 `/api/agreement_save`로 가고, 저장한 값을 챗봇(13)이 근거 링크와 함께 조회함. 조각 27(2/5) 뒤에 한다. **코드 구현됨**(2026-10-29, 시험 5개, 목록 표시는 지현 몫으로 뒤로 미룸). **실제 VeriOrder에서 눌러 저장하고 챗봇이 그 값으로 답하는 것은 미확인** |
 | 30 | 홈·관리자 DB 연결(5/5 중 홈·관리자) | 송지현 | `sjh/db-home-admin` | 3 | S-07, S-08, 홈 | 홈·관리자 숫자가 DB에서 읽힘. **시간이 모자라면 가짜 자료와 "시험 자료" 표시를 유지**하고 자르는 순서 맨 앞으로 둔다. 분석 화면은 조각 18 |
 | 31 | S-11 메일 연결 화면 | 송지현 | `sjh/mail-connect` | 3 | F14a · S-11 | `/settings/mail`에서 "Gmail 연결"이 `/api/gmail_connect_start`로 구글 동의에 보내고, 돌아온 `?gmail=` 결과와 연결 상태를 보여 줌. 계약은 `features/gmail-connect.md` 3장 |
 | 32 | 서버 권한 시험 정리와 운영 재확인 | 권동현 | `kdh/test-server-perm` | 4 | N6, FR-024 · SC-009 | 서버 키 경로의 남의 건 시험이 단위(`test_entrypoints_decide`, `test_entrypoints`)와 시험용 DB(`test_entrypoints_flow_live`)에 **이미 있음**을 `coverage.md`에 정리하고, 운영 배포 뒤 스모크 점검(35)과 두 계정 확인(`docs/qa/two-account-check.md`)으로 운영에서 다시 확인함. 시험용 DB(`order-mail-dev`)의 live 시험 재실행은 한솔이 하고 결과를 `04`에 기록한다. 빈 곳이 나오면 시험을 더한다 |
