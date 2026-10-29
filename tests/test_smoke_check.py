@@ -31,6 +31,18 @@ class EvaluateTest(unittest.TestCase):
     def test_로그인으로_보내지_않으면_실패(self):
         self.assertTrue(smoke.evaluate(INBOX, 200, {}, "접수함"))
 
+    def test_본문에_login_글자만_있고_이동이_아니면_실패(self):
+        # 로그아웃 링크나 번들 경로의 "/login"은 로그인 이동이 아니다. 실제 거래처 이름이 새는 경우도 가짜 글자 표시 없이 잡는다
+        self.assertTrue(smoke.evaluate(INBOX, 200, {}, "<a href='/login'>로그아웃</a> 한우리식당 5월 주문"))
+        self.assertTrue(smoke.evaluate(INBOX, 200, {}, "/login/gmail.js"))
+        self.assertEqual(smoke.evaluate(INBOX, 200, {}, "...NEXT_REDIRECT;replace;/login;307;..."), [])
+
+    def test_3xx여도_로그인이_아닌_곳으로_가면_실패(self):
+        self.assertTrue(smoke.evaluate(INBOX, 307, {"location": "/somewhere"}, ""))
+
+    def test_접수_상세_주소도_로그인_없이는_내용이_없어야_한다(self):
+        self.assertIn("/inbox/00000000-0000-0000-0000-000000000000", [c.path for c in smoke.CHECKS])
+
     def test_인증_없이_통과시키면_실패(self):
         self.assertEqual(smoke.evaluate(CHAT, 401, {}, ""), [])
         self.assertTrue(smoke.evaluate(CHAT, 200, {}, "{}"))

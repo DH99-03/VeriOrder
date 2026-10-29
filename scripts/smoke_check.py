@@ -29,7 +29,7 @@ class Check:
     api: bool = False
     has: tuple[str, ...] = ()
     lacks: tuple[str, ...] = ()
-    to_login: bool = False  # 본문이나 Location에 /login으로 보내는 흔적이 있어야 한다
+    to_login: bool = False  # 3xx로 /login에 보내거나, 본문에 Next.js의 이동 표시(NEXT_REDIRECT)로 /login이 있어야 한다
     location_has: str | None = None
 
 
@@ -50,7 +50,7 @@ CHECKS = (
     Check("Gmail 수신은 비밀 없이 거절", "/api/gmail_poll", (401,), api=True),
     Check("로그인 화면에 구글 로그인이 있고 개발용 로그인은 없다", "/login", (200,), has=("Google로 로그인",), lacks=DEV_LOGIN_TEXTS),
     Check("구글 로그인 돌아오는 주소는 코드 없이 로그인으로 돌려보낸다", "/auth/callback", REDIRECTS, location_has="/login?e=failed"),
-    *(_page(path) for path in ("/inbox", "/approvals", "/orders", "/admin", "/analysis", "/settings", "/home", "/more")),
+    *(_page(path) for path in ("/inbox", "/inbox/00000000-0000-0000-0000-000000000000", "/approvals", "/orders", "/admin", "/analysis", "/settings", "/home", "/more")),
     Check("주문 내보내기는 로그인 없이 거절", "/orders/export", (401, 403, *REDIRECTS), lacks=LEAK_MARKERS),
 )
 
@@ -70,6 +70,11 @@ def fetch(url: str, method: str, timeout: float) -> tuple[int, dict[str, str], s
     return response.status, {k.lower(): v for k, v in response.headers.items()}, response.read().decode("utf-8", "replace")
 
 
+def _redirects_to_login(status: int, location: str, body: str) -> bool:
+    # 본문에 "/login" 글자만 있는 것은 로그아웃 링크나 번들 경로일 수 있어 이동으로 보지 않는다. Next.js는 이동을 200 응답 안의 NEXT_REDIRECT 표시로 흘려 보내기도 한다
+    return (status in REDIRECTS and "/login" in location) or "NEXT_REDIRECT;replace;/login" in body
+
+
 def evaluate(check: Check, status: int, headers: dict[str, str], body: str) -> list[str]:
     problems = []
     if status not in check.statuses:
@@ -77,8 +82,8 @@ def evaluate(check: Check, status: int, headers: dict[str, str], body: str) -> l
     problems += [f"응답에 있어야 할 글자가 없음: {text}" for text in check.has if text not in body]
     problems += [f"응답에 있으면 안 되는 글자가 있음: {text}" for text in check.lacks if text in body]
     location = headers.get("location", "")
-    if check.to_login and "/login" not in body and "/login" not in location:
-        problems.append("로그인으로 보내는 흔적이 없음")
+    if check.to_login and not _redirects_to_login(status, location, body):
+        problems.append("로그인으로 보내지 않음(3xx 이동이나 NEXT_REDIRECT 표시가 없음)")
     if check.location_has and check.location_has not in location:
         problems.append(f"이동 주소에 {check.location_has}가 없음")
     return problems
