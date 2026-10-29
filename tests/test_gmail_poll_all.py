@@ -7,6 +7,7 @@ from vibecoding_project.adapters.gmail_source import GmailAuthError, GmailError,
 from vibecoding_project.adapters.memory_request_repository import MemoryRequestRepository
 from vibecoding_project.adapters.supabase_mail_connections import MailConnection, SupabaseMailConnections
 from vibecoding_project.adapters.supabase_rest import SupabaseError
+from vibecoding_project.domain.workflow import WorkflowResult
 
 MAIL_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "mail"
 NOW = datetime(2026, 10, 28, 9, 30, tzinfo=timezone.utc)
@@ -70,6 +71,26 @@ def poll_signed(trusted):
 
 def connection(token, owner, cid=None):
     return MailConnection(cid or f"c-{token}", owner, f"{owner}@x.test", token)
+
+
+class ProcessPassThroughTest(unittest.TestCase):
+    def test_연결된_메일함과_환경변수_메일함_모두_받은_메일을_넘겨받은_처리_단계로_보낸다(self):
+        calls = []
+
+        def process(raw, now, owner_id):
+            calls.append((owner_id, raw[:12]))
+            return WorkflowResult(None, False, "", None, None, (), (), None, None, ())  # 호출 여부만 보는 가짜 결과
+
+        FakeSource.queries = []
+        run_poll_all({**BASE, "GMAIL_REFRESH_TOKEN": "ENV", "GMAIL_OWNER_PROFILE_ID": "u-env", "GMAIL_CLIENT_ID": "i", "GMAIL_CLIENT_SECRET": "s"}.get,
+                     repo=MemoryRequestRepository(), connections=FakeConnections([connection("T1", "user-1")]), now=NOW, process=process,
+                     source_factory=lambda credentials: FakeSource(credentials, {"T1": ["flow_normal.eml"], "ENV": ["flow_missing.eml"]}))
+        self.assertEqual(sorted(owner for owner, _ in calls), ["u-env", "user-1"])
+
+    def test_처리_단계가_없으면_예전처럼_접수만_한다(self):
+        result, repo, _ = poll({"T1": ["order_normal.eml"]}, [connection("T1", "user-1")])
+        self.assertEqual(result.received, 1)
+        self.assertEqual(repo.find_by_message_id(message_id_of("order_normal.eml")).ai_stage.value, "classified")
 
 
 class RunPollAllTest(unittest.TestCase):

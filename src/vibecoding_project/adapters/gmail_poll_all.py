@@ -2,7 +2,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from vibecoding_project.adapters.gmail_job import PollResult, Setting, poll_inbox
+from vibecoding_project.adapters.gmail_job import PollResult, Process, Setting, poll_inbox
 from vibecoding_project.adapters.gmail_source import GmailCredentials, GmailError, GmailSource
 from vibecoding_project.adapters.supabase_catalog import load_trusted_senders_from_db
 from vibecoding_project.adapters.supabase_mail_connections import SupabaseMailConnections
@@ -32,10 +32,11 @@ class Mailbox:
 
 def run_poll_all(setting: Setting, *, repo: RequestRepository | None = None, connections: SupabaseMailConnections | None = None,
                  now: datetime | None = None, source_factory: SourceFactory = GmailSource,
-                 trusted_senders: frozenset[str] | None = None) -> PollResult:
+                 trusted_senders: frozenset[str] | None = None, process: Process | None = None) -> PollResult:
     """연결된 사용자별 메일함과 환경변수 메일함(시연용)을 모두 한 번씩 읽는다. 설정이 없으면 RuntimeError(원인에 값이 들어가지 않는다).
 
-    trusted_senders는 링크를 거를 때 믿는 보낸 사람(등록된 거래처 발신 주소)이다. 안 주고 DB를 쓰면 DB에서 읽는다."""
+    trusted_senders는 링크를 거를 때 믿는 보낸 사람(등록된 거래처 발신 주소)이다. 안 주고 DB를 쓰면 DB에서 읽는다.
+    process를 주면 접수한 메일을 업로드와 같은 흐름(AI 추출 포함)으로 끝까지 처리한다. 없으면 접수만 한다."""
     now = now or datetime.now(timezone.utc)
     if repo is None or connections is None:
         url, secret = setting("NEXT_PUBLIC_SUPABASE_URL"), setting("SUPABASE_SERVICE_ROLE_KEY")
@@ -48,7 +49,7 @@ def run_poll_all(setting: Setting, *, repo: RequestRepository | None = None, con
     mailboxes = [*_connected(setting, connections), *_environment(setting)]
     if not mailboxes:
         return PollResult("empty", now, message="연결된 메일함이 없습니다.")
-    results = [_poll_one(box, repo, connections, source_factory, now, trusted_senders or frozenset()) for box in mailboxes]
+    results = [_poll_one(box, repo, connections, source_factory, now, trusted_senders or frozenset(), process) for box in mailboxes]
     return _summarize(results, now)
 
 
@@ -77,12 +78,12 @@ def _environment(setting: Setting) -> list[Mailbox]:
 
 
 def _poll_one(box: Mailbox, repo: RequestRepository, connections: SupabaseMailConnections,
-              source_factory: SourceFactory, now: datetime, trusted_senders: frozenset[str]) -> PollResult:
+              source_factory: SourceFactory, now: datetime, trusted_senders: frozenset[str], process: Process | None = None) -> PollResult:
     if box.credentials is None:
         return PollResult("failed", now, message=box.problem or "메일함 설정이 없습니다.")
     try:
         result = poll_inbox(source_factory(box.credentials), repo, now=now, owner_id=box.owner_id, query=box.query,
-                            trusted_senders=trusted_senders)
+                            trusted_senders=trusted_senders, process=process)
     except SupabaseError as error:  # 메일함 하나의 DB 거부가 다른 메일함의 수신까지 멈추지 않게 한다. 코드와 사유만 남긴다
         return PollResult("failed", now, message=f"DB가 요청을 거부했습니다(상태 {error.http_status}, 코드 {error.code}, 사유 {error.reason}).")
     except Exception as error:  # 예기치 못한 오류도 그 메일함만 못 읽음으로 센다. 원인 문구에는 비밀이 섞일 수 있어 종류만 남긴다

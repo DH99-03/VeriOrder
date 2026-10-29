@@ -7,6 +7,9 @@ from vibecoding_project.adapters.gmail_job import poll_inbox, run_poll
 from vibecoding_project.adapters.gmail_source import GmailError, MessageRef
 from vibecoding_project.adapters.supabase_rest import SupabaseError
 from vibecoding_project.adapters.memory_request_repository import MemoryRequestRepository
+from tests.test_workflow import MISSING, NORMAL, OWNER, ScriptedModel, World
+from vibecoding_project.domain.request import AiStage
+from vibecoding_project.domain.workflow import handle_incoming_mail
 
 MAIL_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "mail"
 NOW = datetime(2026, 10, 28, 9, 30, tzinfo=timezone.utc)
@@ -85,6 +88,93 @@ class PollInboxTest(unittest.TestCase):
 
     def test_결과에는_받은_시각이_붙는다(self):
         self.assertEqual(poll(FakeSource([]), MemoryRequestRepository()).as_dict()["checked_at"], NOW.isoformat())
+
+
+class FlakyModel(ScriptedModel):
+    """첫 호출만 실패하고 그다음부터는 정상으로 답한다(모델이 잠깐 오류를 낸 경우)."""
+
+    def extract(self, sources):
+        self.calls += 1
+        if self.calls == 1:
+            raise RuntimeError("model down: sk-secret-1234")
+        return self.data
+
+
+def extracting(world, model):
+    """Gmail 수신에 붙이는 추출 단계. 업로드와 같은 함수(handle_incoming_mail)를 쓴다."""
+    return lambda raw, now, owner_id: handle_incoming_mail(world.context(model), raw, now=now, owner_id=owner_id)
+
+
+def poll_extract(source, world, model, **options):
+    numbers = count(1)
+    return poll_inbox(source, world.requests, now=NOW, new_id=lambda: f"req-{next(numbers)}", owner_id=OWNER,
+                      process=extracting(world, model), **options)
+
+
+class ExtractInPollTest(unittest.TestCase):
+    """접수함에는 메일이 뜨는데 품목·수량이 비어 있던 문제: Gmail로 받은 메일도 업로드처럼 추출까지 한다."""
+
+    def test_새_메일은_접수와_함께_추출까지_된다(self):
+        world, model = World(), ScriptedModel(NORMAL)
+        result = poll_extract(FakeSource(["flow_normal.eml"]), world, model)
+        request = world.requests.find_by_message_id(message_id_of("flow_normal.eml"))
+        self.assertEqual((result.status, result.received, result.failed), ("read", 1, 0))
+        self.assertEqual((request.ai_stage, model.calls), (AiStage.EXTRACTED, 1))
+        self.assertEqual(world.requests.extractions(request.request_id)[0].status, "ok")
+
+    def test_이미_추출된_메일은_다시_모델을_부르지_않는다(self):
+        world, model, source = World(), ScriptedModel(NORMAL), FakeSource(["flow_normal.eml"])
+        poll_extract(source, world, model)
+        again = poll_extract(source, world, model)
+        self.assertEqual((again.status, again.received, again.duplicates, model.calls), ("empty", 0, 1, 1))
+        self.assertEqual(len(source.raw_calls), 1)
+
+    def test_추출이_실패한_메일이_나머지를_막지_않고_사유엔_종류만_남는다(self):
+        world, model = World(), FlakyModel(NORMAL)
+        result = poll_extract(FakeSource(["flow_normal.eml", "flow_missing.eml"]), world, model)
+        stuck = world.requests.find_by_message_id(message_id_of("flow_normal.eml"))
+        done = world.requests.find_by_message_id(message_id_of("flow_missing.eml"))
+        self.assertEqual((result.failed, stuck.ai_stage), (1, AiStage.CLASSIFIED))  # 접수는 됐고 추출만 남았다
+        self.assertNotEqual(done.ai_stage, AiStage.CLASSIFIED)
+        text = " ".join(result.problems)
+        self.assertIn("RuntimeError", text)
+        self.assertNotIn("sk-secret", text)  # 원인 문구에 비밀이 섞일 수 있어 종류만 남긴다
+
+    def test_추출이_안_된_접수_건은_다음_호출에서_이어서_처리된다(self):
+        world, model, source = World(), FlakyModel(NORMAL), FakeSource(["flow_normal.eml"])
+        poll_extract(source, world, model)  # 첫 호출은 모델 오류로 접수만
+        request = world.requests.find_by_message_id(message_id_of("flow_normal.eml"))
+        self.assertEqual(request.ai_stage, AiStage.CLASSIFIED)
+        second = poll_extract(source, world, model)
+        self.assertEqual(world.requests.find_by_message_id(message_id_of("flow_normal.eml")).ai_stage, AiStage.EXTRACTED)
+        self.assertEqual((second.failed, model.calls), (0, 2))
+        self.assertEqual(len(world.requests.extractions(request.request_id)), 1)  # 실패한 시도는 추출 기록을 남기지 않았다
+
+    def test_한_번에_추출하는_메일_수에_한도가_있고_남은_메일은_다음_호출에서_처리된다(self):
+        world, model, source = World(), ScriptedModel(NORMAL), FakeSource(["flow_normal.eml", "flow_missing.eml"])
+        first = poll_extract(source, world, model, max_extract=1)
+        self.assertEqual((first.received, model.calls), (1, 1))
+        self.assertIn("대기", first.message)
+        second = poll_extract(source, world, model, max_extract=1)
+        self.assertEqual((second.received, model.calls), (1, 2))
+        for name in ("flow_normal.eml", "flow_missing.eml"):
+            self.assertIsNotNone(world.requests.find_by_message_id(message_id_of(name)))
+
+    def test_제외_대상_메일은_추출하지_않고_건너뛴다(self):
+        lines = ["From: promo@shop.example", "Subject: 특가", "Message-ID: <promo-1@shop.example>", "Precedence: bulk",
+                 "List-Unsubscribe: <mailto:u@shop.example>", "", "양파 할인 행사", ""]
+        raw = "\r\n".join(lines).encode()
+
+        class PromoSource:
+            def recent_refs(self, limit=25):
+                return [MessageRef("g-1", "promo-1@shop.example")]
+
+            def fetch_raw(self, gmail_id):
+                return raw
+
+        world, model = World(), ScriptedModel(NORMAL)
+        result = poll_extract(PromoSource(), world, model)
+        self.assertEqual((result.skipped, model.calls), (1, 0))
 
 
 class RunPollTest(unittest.TestCase):
