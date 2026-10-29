@@ -39,12 +39,17 @@ class CatalogTest(unittest.TestCase):
                          (("a@example.com",), (), ""))
         self.assertTrue(all("select=" in url for url in routes.urls))
 
-    def test_product_without_contract_price_is_reported_not_guessed(self):
-        bad = [{**PRODUCTS[0], "contract_price": None}]
-        client, _ = rest({"products": bad, "customers": CUSTOMERS})
-        with self.assertRaises(CatalogFormatError) as caught:
-            load_catalog_from_db(client)
-        self.assertIn("contract_price", str(caught.exception))
+    def test_product_without_contract_price_is_loaded_with_none_not_guessed(self):
+        # 2026-10-29 운영: 상품 98개를 기준 단가 없이 넣자 상품 목록 읽기가 통째로 실패해 추출이 멈췄다. 비어 있으면 None으로 읽는다
+        client, _ = rest({"products": [{**PRODUCTS[0], "contract_price": None}], "customers": CUSTOMERS})
+        self.assertIsNone(load_catalog_from_db(client).products[0].contract_price)
+
+    def test_zero_or_negative_contract_price_is_still_reported(self):
+        for bad_price in ("0", "-5"):
+            client, _ = rest({"products": [{**PRODUCTS[0], "contract_price": bad_price}], "customers": CUSTOMERS})
+            with self.assertRaises(CatalogFormatError) as caught:
+                load_catalog_from_db(client)
+            self.assertIn("contract_price", str(caught.exception))
 
     def test_base_unit_missing_from_units_is_reported(self):
         bad = [{**PRODUCTS[0], "product_units": [{"unit": "박스", "factor": "20"}]}]
