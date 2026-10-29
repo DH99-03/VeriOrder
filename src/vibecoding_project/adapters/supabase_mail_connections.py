@@ -28,6 +28,10 @@ class SupabaseMailConnections:
         return [MailConnection(row["connection_id"], row["profile_id"], row["account_email"], row["refresh_token"])
                 for row in (rows if isinstance(rows, list) else [])]
 
+    def for_profile(self, profile_id: str) -> MailConnection | None:
+        """그 사용자가 연결해 둔 Gmail(받기·보내기에 같은 열쇠를 쓴다). 만료된 연결은 목록에 없어 None이다."""
+        return next((c for c in self.pollable() if c.profile_id == profile_id), None)
+
     def mark(self, connection_id: str, *, status: str, checked_at: datetime) -> None:
         """status는 connected(읽음), expired(구글이 열쇠를 거부함). expired는 다음 수신에서 건너뛴다."""
         self._rest.rpc("mark_mail_connection", {

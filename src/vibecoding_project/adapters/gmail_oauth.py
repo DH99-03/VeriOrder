@@ -10,7 +10,7 @@ from vibecoding_project.adapters.gmail_source import API_URL, TOKEN_URL, GmailEr
 from vibecoding_project.adapters.http_json import HttpGet, get_json
 
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
-SCOPE = "https://www.googleapis.com/auth/gmail.readonly"  # 읽기만. 메일을 지우거나 보낼 수 없다
+SCOPE = "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send"  # 읽기(받기)와 보내기만. 메일을 지우거나 고칠 수 없다
 CALLBACK_PATH = "/api/gmail_connect_callback"
 STATE_TTL = timedelta(minutes=10)
 _STATE_LABEL = b"gmail-connect|"  # 같은 비밀을 다른 용도로 쓸 때 서명이 섞이지 않게 하는 이름표
@@ -91,7 +91,7 @@ def exchange_code(client: OAuthClient, code: str, *, post: PostForm = post_form)
 
 
 def account_email(access_token: str, *, get: HttpGet = get_json) -> str:
-    """연결한 Gmail 주소. gmail.readonly 권한만으로 읽을 수 있다."""
+    """연결한 Gmail 주소. gmail.readonly 권한으로 읽는다."""
     try:
         status, body = get(f"{API_URL}/profile", {"Authorization": f"Bearer {access_token}"})
     except OSError as error:

@@ -5,8 +5,8 @@ import { CREATED_BY_LABEL, OUTBOUND_LABEL, type OutboundMail, type OutboundStatu
 import { approveMail, rejectMail } from "./actions";
 import "./approvals.css";
 
-const BLOCK_ICON = { pending: "send", approved: "check", sent: "check", rejected: "x" } as const;
-const BLOCK_CLASS: Record<OutboundStatus, string> = { pending: "requested", approved: "approved", sent: "done", rejected: "rejected" };
+const BLOCK_ICON = { pending: "send", approved: "check", sent: "check", failed: "x", rejected: "x" } as const;
+const BLOCK_CLASS: Record<OutboundStatus, string> = { pending: "requested", approved: "approved", sent: "done", failed: "rejected", rejected: "rejected" };
 const TONES = 3;
 const tone = (name: string) => [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % TONES;
 const shortId = (id: string) => (id.startsWith("sample-") ? id.slice(7) : id.slice(0, 6));
@@ -56,7 +56,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 // 승인 대기 메일은 읽지 않고 발송하지 않도록 본문과 승인·반려 버튼을 항상 펼쳐 둔다. 처리가 끝난 메일은 눌러야 본문이 나온다.
 function MailCard({ mail, customer, selected, linkToInbox }: { mail: OutboundMail; customer: string | null; selected: boolean; linkToInbox: boolean }) {
   const pending = mail.status === "pending";
-  const note = mail.status === "rejected" ? (mail.rejectReason ?? "") : mail.status === "sent" ? "보냄 (시험 자료)" : pending ? "보내기 전 · 발송 안 됨" : "발송 준비";
+  const note = mail.status === "rejected" || mail.status === "failed" ? (mail.rejectReason ?? "") : mail.status === "sent" ? "보냄" : pending ? "보내기 전 · 발송 안 됨" : "발송 준비";
   return (
     <li className={pending ? "ic ic-need" : "ic"} aria-current={selected ? "true" : undefined}>
       <div className={`ic-block ic-block-${BLOCK_CLASS[mail.status]}`}>
@@ -83,7 +83,7 @@ function MailCard({ mail, customer, selected, linkToInbox }: { mail: OutboundMai
       <dl className="ic-fields">
         <Field label="작성">{CREATED_BY_LABEL[mail.createdBy]}</Field>
         <Field label="상태">{OUTBOUND_LABEL[mail.status]}</Field>
-        <Field label={mail.status === "rejected" ? "보내지 않는 사유" : "발송"}>{note}</Field>
+        <Field label={mail.status === "rejected" || mail.status === "failed" ? "사유" : "발송"}>{note}</Field>
       </dl>
 
       <div className="ic-side">
@@ -103,6 +103,15 @@ function MailCard({ mail, customer, selected, linkToInbox }: { mail: OutboundMai
       {pending && (
         <div className="ic-expand">
           <Decision id={mail.id} subject={mail.subject} body={mail.body} />
+        </div>
+      )}
+      {/* 보내기에 실패한 메일은 이유가 위 "사유"에 보이고, 고친 뒤 같은 버튼으로 다시 보낸다(제목·본문은 다시 쓰지 않는다) */}
+      {mail.status === "failed" && (
+        <div className="ic-expand">
+          <form action={approveMail} className="mail-actions">
+            <input type="hidden" name="id" value={mail.id} />
+            <button type="submit" className="button">다시 보내기</button>
+          </form>
         </div>
       )}
       {/* 처리가 끝난 메일의 본문은 카드 전체 폭에서 펼쳐 읽는다(좁은 가운데 칸에 가두지 않는다) */}
@@ -138,7 +147,7 @@ export function OutboxList({ mails, customers, selectedRequestId, linkToInbox = 
   );
 }
 
-const CHIP_CLASS: Record<OutboundStatus, string> = { pending: "st-need", approved: "st-approved", sent: "st-done", rejected: "st-rejected" };
+const CHIP_CLASS: Record<OutboundStatus, string> = { pending: "st-need", approved: "st-approved", sent: "st-done", failed: "st-rejected", rejected: "st-rejected" };
 
 function StatusChip({ status }: { status: OutboundStatus }) {
   return (

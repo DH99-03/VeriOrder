@@ -47,7 +47,7 @@ class AuthorizationUrlTest(unittest.TestCase):
         url = urlsplit(authorization_url(CLIENT, "STATE"))
         query = {k: v[0] for k, v in parse_qs(url.query).items()}
         self.assertEqual(url.netloc, "accounts.google.com")
-        self.assertEqual(query["scope"], "https://www.googleapis.com/auth/gmail.readonly")
+        self.assertEqual(query["scope"].split(), ["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send"])  # 받기와 보내기, 지우기·고치기는 요청하지 않는다
         self.assertEqual((query["access_type"], query["prompt"], query["state"]), ("offline", "consent", "STATE"))
         self.assertEqual(query["redirect_uri"], "https://app.example.test/api/gmail_connect_callback")
         self.assertNotIn("client-secret", url.query)

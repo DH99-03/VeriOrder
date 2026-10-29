@@ -2,8 +2,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
-from vibecoding_project.domain.outbound import OutboundError, OutboundKind, OutboundMail, approve, queue_draft, reject
+from vibecoding_project.adapters.gmail_source import GmailError
+from vibecoding_project.domain.outbound import (
+    MailSender, OutboundError, OutboundKind, OutboundMail, OutboundStatus, approve, queue_draft, reject, send_approved)
 from vibecoding_project.domain.outbound_repository import OutboundRepository
+from vibecoding_project.domain.request_repository import RequestRepository
 from vibecoding_project.domain.request_flow import ConcurrentChangeError
 from vibecoding_project.domain.roles import Actor, Role
 from vibecoding_project.entrypoints.auth import Caller, require_role
@@ -20,6 +23,10 @@ class OutboundDependencies:
     owns_mail: Callable[[Caller, str], bool]  # 본인 접수 건에 딸린 메일인지
     now: Callable[[], datetime]
     new_id: Callable[[], str]
+    # 실제 발송: 보내는 부품을 주면 "보내기"가 승인과 발송을 한 번에 한다. None이면(발송 스위치가 꺼짐) 지금처럼 상태만 "보내기 승인됨"으로 바꾼다.
+    # Gmail 연결이 없는 등 보낼 수 없으면 GmailError를 던지고, 그러면 메일은 아무것도 바뀌지 않는다.
+    sender_for: Callable[[Caller], MailSender | None] = lambda caller: None
+    requests: RequestRepository | None = None  # 질문 메일을 보내면 접수 건의 AI 단계가 "보완 질문 대기"가 된다
 
 
 def save_outbound(request: HttpRequest, deps: OutboundDependencies) -> HttpResponse:
@@ -58,14 +65,28 @@ def decide_outbound(request: HttpRequest, deps: OutboundDependencies) -> HttpRes
     actor = Actor(caller.user_id, caller.role)
     try:
         if action == "send":
-            mail = approve(deps.repo, outbound_id, actor, deps.now(), subject=subject, body=text)
+            mail = _send(deps, caller, actor, outbound_id, subject, text)
         else:
             mail = reject(deps.repo, outbound_id, actor, deps.now(), reason)
     except KeyError as error:
         raise HttpError(404, f"메일 {outbound_id}을(를) 찾을 수 없습니다. 원인: 없는 메일입니다. 해결: 목록을 새로 고쳐 주세요.") from error
+    except GmailError as error:  # 보낼 Gmail을 찾지 못함(연결 없음·설정 빠짐). 메일은 바뀌지 않았다
+        raise HttpError(412, f"메일을 보낼 수 없습니다. 원인: {error} 해결: 설정의 메일 연결에서 Gmail을 연결한 뒤 다시 눌러 주세요.") from error
     except (OutboundError, ConcurrentChangeError) as error:
         raise HttpError(409, str(error)) from error
     return HttpResponse(200, {"outbound": _dict(mail)})
+
+
+def _send(deps: OutboundDependencies, caller: Caller, actor: Actor, outbound_id: str, subject: str | None, text: str | None) -> OutboundMail:
+    """"보내기": 보낼 부품을 **먼저** 확인하고(없으면 승인도 하지 않는다), 보내기 전 메일은 승인한 뒤, 승인됐거나 실패한 메일은 보내기만 다시 한다."""
+    sender = deps.sender_for(caller)
+    mail = deps.repo.get(outbound_id)
+    if sender is None or mail.status is OutboundStatus.PENDING:
+        mail = approve(deps.repo, outbound_id, actor, deps.now(), subject=subject, body=text)
+    if sender is None:
+        return mail
+    assert deps.requests is not None, "발송을 켰으면 접수 건 저장소도 주어야 한다"
+    return send_approved(deps.repo, deps.requests, outbound_id, sender=sender, at=deps.now())
 
 
 def _caller(request: HttpRequest, deps: OutboundDependencies, action: str) -> Caller:
@@ -102,4 +123,5 @@ def _bad(cause: str, hint: str) -> HttpError:
 
 
 def _dict(mail: OutboundMail) -> dict:
-    return {"id": mail.outbound_id, "request_id": mail.request_id, "status": mail.status.value, "subject": mail.subject}
+    return {"id": mail.outbound_id, "request_id": mail.request_id, "status": mail.status.value, "subject": mail.subject,
+            "reason": mail.reason if mail.status is OutboundStatus.FAILED else ""}

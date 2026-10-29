@@ -23,10 +23,17 @@ test("만든 사람은 ai·chatbot만 알아보고 나머지는 담당자 작성
 test("사유는 보내지 않은 메일에서만 보내지 않은 사유로 읽는다", () => {
   assert.equal(toOutboundMail(row({ status: "rejected", failure_reason: "내용이 맞지 않아요" }))?.rejectReason, "내용이 맞지 않아요");
   assert.equal(toOutboundMail(row({ status: "approved", failure_reason: "서버 오류" }))?.rejectReason, null);
+  assert.equal(toOutboundMail(row({ status: "sent", failure_reason: "예전 사유" }))?.rejectReason, null);
 });
 
-test("알 수 없는 상태나 실패한 메일은 건너뛰고 목록은 만든 순서의 반대로(새것이 위) 쌓인다", () => {
-  assert.equal(toOutboundMail(row({ status: "failed" })), null);
+test("보내기에 실패한 메일은 실패 사유와 함께 읽는다", () => {
+  const failed = toOutboundMail(row({ status: "failed", failure_reason: "Gmail이 거부했습니다" }));
+  assert.equal(failed?.status, "failed");
+  assert.equal(failed?.rejectReason, "Gmail이 거부했습니다");
+});
+
+test("알 수 없는 상태는 건너뛰고 목록은 만든 순서의 반대로(새것이 위) 쌓인다", () => {
+  assert.equal(toOutboundMail(row({ status: "x" })), null);
   const list = toOutboundMails([row({ id: "a", created_at: "2026-10-29T01:00:00+00:00" }), row({ id: "b", created_at: "2026-10-29T03:00:00+00:00" }), row({ id: "c", status: "x" })]);
   assert.deepEqual(list.map((m) => m.id), ["b", "a"]);
 });
