@@ -136,7 +136,7 @@ export function SidebarHandle() {
         createPortal(
           <button type="button" className="sidebar-pin" aria-pressed={pinned} onClick={() => send("pin")}>
             <Icon name={pinned ? "check" : "pin"} />
-            {pinned ? "고정됨 · 누르면 해제" : "사이드바 고정"}
+            {pinned ? "고정 해제" : "사이드바 고정"}
           </button>,
           host,
         )}

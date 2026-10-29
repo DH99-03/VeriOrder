@@ -107,7 +107,7 @@
 @media (min-width: 768px) {
   .app-shell { --sidebar-width: 0px; }
   .app-shell[data-sidebar="open"] { --sidebar-width: 11rem; }
-  .sidebar { width: var(--sidebar-width); overflow: hidden; padding-left: 0; padding-right: 0; border-right: 0; border-bottom: 0; transition: width 0.2s ease-out, visibility 0s 0.2s; visibility: hidden; }
+  .sidebar { width: var(--sidebar-width); height: 100dvh; overflow-x: hidden; overflow-y: auto; padding-left: 0; padding-right: 0; border-right: 0; border-bottom: 0; transition: width 0.2s ease-out, visibility 0s 0.2s; visibility: hidden; }
   .sidebar > * { margin-left: 0.5rem; margin-right: 0.5rem; min-width: 9.5rem; }
   .app-shell[data-sidebar="open"] .sidebar, .app-shell[data-dragging] .sidebar { visibility: visible; border-right: 1px solid var(--color-line); transition: width 0.2s ease-out; }
   .app-shell[data-dragging] .sidebar { transition: none; }
@@ -120,7 +120,7 @@
   .sidebar-handle:hover .sidebar-grip, .sidebar-handle:focus-visible .sidebar-grip { border-color: var(--color-brand); box-shadow: var(--glow-hover); }
   .app-shell[data-sidebar="open"] .sidebar-handle { margin-left: -1rem; }
   /* 엿보기: 칸(--sidebar-width)은 0 그대로라 본문이 밀리지 않고, 사이드바만 본문 위에 겹쳐 뜬다 */
-  .app-shell[data-sidebar="peek"] .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 13; width: 11rem; visibility: visible; border-right: 1px solid var(--color-line); box-shadow: 8px 0 24px rgba(31, 78, 140, 0.14); transition: none; }
+  .app-shell[data-sidebar="peek"] .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 13; width: 11rem; height: auto; visibility: visible; border-right: 1px solid var(--color-line); box-shadow: 8px 0 24px rgba(31, 78, 140, 0.14); transition: none; }
   .app-shell[data-sidebar="peek"] .sidebar-handle { left: 11rem; margin-left: -1rem; }
   /* 고정 버튼: 사이드바 맨 위에 크게. 고정되면 주색으로 채워 상태가 한눈에 보인다 */
   .sidebar-pin { order: -1; display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: var(--touch-min); margin-bottom: 0.5rem; padding: 0 0.6rem; border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-base); font-weight: 500; white-space: nowrap; cursor: pointer; }
