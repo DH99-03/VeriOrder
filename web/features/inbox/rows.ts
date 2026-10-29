@@ -38,6 +38,8 @@ export type RowView = {
 };
 
 const JUDGEMENT_LABEL = { new: "신규", revision: "수정", duplicate: "중복" } as const;
+// DB 건은 판정과 단가 검증이 저장되지 않아 "확인할 것이 없다"고 말할 근거가 없다.
+const NO_STORED_BASIS = "저장된 판정 근거가 없어요. 원문과 정리 결과를 직접 비교해 주세요";
 
 function expandOf(detail: ReviewDetail | null, item: InboxItem): ExpandView | null {
   if (!detail) return null;
@@ -46,7 +48,7 @@ function expandOf(detail: ReviewDetail | null, item: InboxItem): ExpandView | nu
   const unitOnly = !!only && !!only.productName.value && !!only.quantity.value && !only.unit.value && blockers.length === 1;
   return {
     body: detail.chunks.filter((c) => c.kind !== "header").map((c) => c.text).join(" "),
-    why: item.reason ? `${item.reason}${only?.unitSuggestion ? ` · ${only.unitSuggestion.basis}` : ""}` : (item.judgement?.basis ?? "확인할 것이 없어요"),
+    why: item.reason ? `${item.reason}${only?.unitSuggestion ? ` · ${only.unitSuggestion.basis}` : ""}` : (item.judgement?.basis ?? (detail.verdict.kind === "unknown" ? NO_STORED_BASIS : "확인할 것이 없어요")),
     unknown: detail.unknowns.join(", "),
     simple: unitOnly && detail.verdict.kind === "new" && !riskMessage(detail),
     unitSuggestion: only?.unitSuggestion ?? null,
@@ -95,7 +97,7 @@ export function buildRows(
     format: item.format,
     expand: expandOf(detailOf(item.id), item),
     customerInfo: customerOf(item.customerName),
-    senderAddress: item.sender || null,
+    senderAddress: item.sender.includes("@") ? item.sender : null, // 시험 자료의 sender는 주소가 아니라 이름이다
     priceNote: priceNoteOf(detailOf(item.id)),
     body: item.bodyText ?? null,
   }));

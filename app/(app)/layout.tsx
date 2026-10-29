@@ -21,10 +21,10 @@ import { signOut } from "../login/actions";
 const ROLE_SHORT: Record<Role, string> = { general: "일반 계정", executive: "경영 계정", admin: "관리자 계정" };
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  const role = await getRole();
+  // 역할 읽기와 접수함 읽기는 서로 기다릴 필요가 없어 함께 시작한다(운영에서 각각 약 0.65초). 접수함은 RLS가 본인 건만 돌려준다.
+  const [role, { items: inboxItems, testData }] = await Promise.all([getRole(), loadInbox()]);
   if (!role) redirect("/login");
   await connection(); // 오늘 접수 숫자는 요청 때마다 계산한다
-  const { items: inboxItems, testData } = await loadInbox();
   const summary = summarize(inboxItems, new Date());
   // 승인 대기함(발송 메일)과 Gmail 상태는 아직 가짜 자료라 시험 자료일 때만 보인다. 실제 DB를 읽을 때 가짜 숫자·상태를 보이지 않는다.
   const badges: Record<string, number | undefined> = {

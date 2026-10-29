@@ -9,7 +9,7 @@ export function MailBodyPreview({ body, read, hasProduct }: { body: string | nul
   return (
     <div className="mail-body">
       <p className="muted small">{notice}</p>
-      {body ? <pre className="mail-body-text">{body}</pre> : <p className="muted">메일 본문이 비어 있어요.</p>}
+      {body ? <pre className="mail-body-text">{body}</pre> : <p className="muted">보여 줄 본문이 없어요.</p>}
     </div>
   );
 }
