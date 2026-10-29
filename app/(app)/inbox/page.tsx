@@ -35,6 +35,7 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
   const now = new Date();
 
   const { items: all, testData, error: loadError, truncatedTotal } = await loadInbox();
+  const truncatedNote = truncationNotice(truncatedTotal, LIMIT);
   const counts = summarize(all, now);
   const found = sortInboxBy(filterInbox(all, filter, query, now), sort);
   const paged = pageOf(found, Number(text(sp.p)), PAGE_SIZE);
@@ -73,7 +74,7 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
       )}
       {result === "rejected" && <Notice text="반려했어요. 사유는 처리 기록에 남았어요." />}
       {loadError && <Notice text={loadError} />}
-      {truncationNotice(truncatedTotal, LIMIT) && <Notice text={truncationNotice(truncatedTotal, LIMIT)!} />}
+      {truncatedNote && <Notice text={truncatedNote} />}
       {testData && <GmailStatus checkedAt={formatReceivedAt(now.toISOString())} />}
       <UploadForm result={result} />
       {query && (
