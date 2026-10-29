@@ -93,7 +93,7 @@ export function ChatDrawer() {
             <p className="chatbot-msg chatbot-bot">
               안녕하세요. 저장된 합의 값(단가·수량·납기)과 근거 메일로만 답해요. 조회와 메일 초안만 하고, 등록·발송·수정은 하지 못해요. 대화는 저장되지 않아요.
             </p>
-            {entries.map((entry) => <Exchange key={entry.id} entry={entry} />)}
+            {entries.map((entry) => <Exchange key={entry.id} entry={entry} onNavigate={() => setOpen(false)} />)}
             {pending && <p className="chatbot-msg chatbot-bot chatbot-wait" role="status">찾는 중이에요…</p>}
           </div>
         </div>
@@ -115,7 +115,8 @@ export function ChatDrawer() {
   );
 }
 
-function Exchange({ entry }: { entry: Entry }) {
+// onNavigate: 근거 링크를 누르면 창을 닫아 목적지가 바로 보이게 한다(같은 화면으로 가는 링크라도 눌렀다는 반응이 보인다). 대화는 창을 닫아도 유지된다.
+function Exchange({ entry, onNavigate }: { entry: Entry; onNavigate: () => void }) {
   const { reply, error } = entry;
   return (
     <>
@@ -130,7 +131,7 @@ function Exchange({ entry }: { entry: Entry }) {
               {reply.sources.map((source, index) => {
                 const href = sourceHref(source);
                 // 한 메일에 단가·수량 합의가 함께 있으면 같은 메일이 근거로 여러 번 나오므로 순번을 키에 넣는다
-                return <li key={`${index}-${source.kind}-${source.id}`}>{href ? <Link href={href}>{source.label}</Link> : source.label}</li>;
+                return <li key={`${index}-${source.kind}-${source.id}`}>{href ? <Link href={href} onClick={onNavigate}>{source.label}</Link> : source.label}</li>;
               })}
             </ul>
           )}
