@@ -1,4 +1,5 @@
 from dataclasses import dataclass, replace
+import unicodedata
 from datetime import datetime
 from decimal import Decimal
 from typing import Protocol
@@ -103,8 +104,9 @@ def _read_values(history: list[StoredReading]) -> list[StoredReading]:
 
 
 def _unit_key(unit: str) -> str:
-    # 수집(KAMIS)은 시세 단위를 "원/kg"로 저장하고 연결 표(product_market_map)는 "kg"로 적는다. 가격을 뜻하는 "원/"을 빼고 단위만 견준다.
-    return unit.removeprefix("원/")
+    # 수집(KAMIS)은 시세 단위를 "원/kg"로 저장하고 연결 표(product_market_map)는 사람이 "kg"로 적는다. 가격을 뜻하는 "원/"을 빼고,
+    # 사람이 입력하는 쪽의 대소문자·공백·호환 문자(㎏)가 달라도 같은 단위로 본다.
+    return unicodedata.normalize("NFKC", unit).strip().casefold().removeprefix("원/").strip()
 
 
 def _mismatch(link: MarketLink | None, history: list[StoredReading]) -> bool:

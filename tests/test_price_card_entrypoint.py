@@ -145,6 +145,12 @@ class CardTest(unittest.TestCase):
         self.assertEqual((body["baseline"]["value"], body["assessment"]["verdict"]), ("2400.00", "normal"))
         self.assertFalse(any("단위 불일치" in u for u in body["unknown"]))
 
+    def test_대소문자_공백_호환_문자_차이는_같은_단위로_본다(self):
+        for unit in ("KG", " kg ", "원/ KG", "㎏"):
+            with self.subTest(unit=unit):
+                body = get(FakeSource(history=readings(["2400", "2400", "2400"], unit=unit))).body
+                self.assertFalse(any("단위 불일치" in u for u in body["unknown"]))
+
     def test_원_접두어를_빼도_다른_단위는_여전히_불일치다(self):
         body = get(FakeSource(history=readings(["2400", "2400", "2400"], unit="원/포대"))).body
         self.assertIsNone(body["assessment"])
