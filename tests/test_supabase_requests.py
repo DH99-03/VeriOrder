@@ -100,6 +100,14 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(found, request(S.COMPLETED, order_number="SO-000001"))
         self.assertIn("message_id", router.calls[0][1])
 
+    def test_unprocessed_asks_for_this_owners_classified_applied_requests_oldest_first_with_a_limit(self):
+        store, router = repo(("/requests", (200, [request_row()])), storage={"GET": (200, RAW)})
+        found = store.unprocessed(OWNER, 3)
+        self.assertEqual([r.request_id for r in found], [RID])
+        url = router.calls[0][1]
+        for part in (f"owner_id=eq.{OWNER}", "ai_stage=eq.classified", "status=eq.requested", "order=created_at.asc", "limit=3"):
+            self.assertIn(part, url)
+
     def test_a_request_whose_raw_file_is_gone_is_still_found_with_empty_raw(self):
         # 2026-10-29 운영: 원문 파일이 사라진 접수 건 때문에 Gmail 수신이 매번 500으로 멈췄다
         gone = (404, b'{"statusCode":"404","error":"not_found","message":"Object not found"}')
