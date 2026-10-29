@@ -39,6 +39,11 @@ class RequestRepository(Protocol):
 
     def find_by_message_id(self, message_id: str) -> IntakeRequest | None: ...
 
+    def unprocessed(self, owner_id: str, limit: int) -> tuple[IntakeRequest, ...]:
+        """접수만 되고 AI가 아직 읽지 않은(분류됨) 신청 상태 요청. 오래된 것부터 최대 limit건.
+        메일함 목록과 상관없이 DB만 보고 찾는다(라벨이 떼였거나 검색 기간을 넘긴 메일도 이어서 처리하려는 것)."""
+        ...
+
     def add(self, request: IntakeRequest, *, at: datetime) -> None:
         """요청과 첫 요청 기록(from이 없음, 사유 '접수')을 함께 저장한다.
         같은 Message-ID가 이미 있으면 DuplicateMessageError."""

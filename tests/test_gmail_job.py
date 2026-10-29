@@ -150,6 +150,32 @@ class ExtractInPollTest(unittest.TestCase):
         self.assertEqual((second.failed, model.calls), (0, 2))
         self.assertEqual(len(world.requests.extractions(request.request_id)), 1)  # 실패한 시도는 추출 기록을 남기지 않았다
 
+    def test_Gmail_목록에_없는_접수_건도_DB에서_찾아_이어서_처리한다(self):
+        world, model = World(), FlakyModel(NORMAL)
+        poll_extract(FakeSource(["flow_normal.eml"]), world, model)  # 모델 오류로 접수만 됨
+        request = world.requests.find_by_message_id(message_id_of("flow_normal.eml"))
+        self.assertEqual(request.ai_stage, AiStage.CLASSIFIED)
+        later = poll_extract(FakeSource([]), world, model)  # 라벨이 떼였거나 검색 기간을 넘겨 목록에는 더 이상 나오지 않는다
+        self.assertEqual(world.requests.find_by_message_id(message_id_of("flow_normal.eml")).ai_stage, AiStage.EXTRACTED)
+        self.assertEqual((later.failed, model.calls), (0, 2))
+        self.assertIn("이어서 처리", later.message)
+
+    def test_다른_담당자의_접수_건은_이어서_처리하지_않는다(self):
+        world, model = World(), FlakyModel(NORMAL)
+        poll_extract(FakeSource(["flow_normal.eml"]), world, model)  # OWNER의 접수 건이 추출 없이 남음
+        numbers = count(100)
+        poll_inbox(FakeSource([]), world.requests, now=NOW, new_id=lambda: f"req-{next(numbers)}", owner_id="u-someone-else",
+                   process=extracting(world, model))
+        self.assertEqual(model.calls, 1)
+        self.assertEqual(world.requests.find_by_message_id(message_id_of("flow_normal.eml")).ai_stage, AiStage.CLASSIFIED)
+
+    def test_이어서_처리도_한_번에_추출하는_메일_수_한도를_지킨다(self):
+        world = World()
+        poll_extract(FakeSource(["flow_normal.eml", "flow_missing.eml"]), world, FlakyModel(NORMAL), max_extract=1)  # 한 통은 오류, 한 통은 대기
+        model = ScriptedModel(NORMAL)
+        poll_extract(FakeSource([]), world, model, max_extract=1)
+        self.assertEqual(model.calls, 1)  # 남은 접수 건이 둘이어도 한 번에 한 건만
+
     def test_한_번에_추출하는_메일_수에_한도가_있고_남은_메일은_다음_호출에서_처리된다(self):
         world, model, source = World(), ScriptedModel(NORMAL), FakeSource(["flow_normal.eml", "flow_missing.eml"])
         first = poll_extract(source, world, model, max_extract=1)

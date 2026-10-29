@@ -28,6 +28,11 @@ class SupabaseRequestRepository:
     def find_by_message_id(self, message_id: str) -> IntakeRequest | None:
         return self._find(**{"mail_messages.message_id": f"eq.{message_id}"})
 
+    def unprocessed(self, owner_id: str, limit: int) -> tuple[IntakeRequest, ...]:
+        rows = self._rest.select("requests", select=_SELECT, owner_id=f"eq.{owner_id}", ai_stage="eq.classified", status="eq.requested",
+                                 order="created_at.asc", limit=str(limit))
+        return tuple(self._request(row) for row in rows)
+
     def get(self, request_id: str) -> IntakeRequest:
         found = self._find(id=f"eq.{request_id}")
         if found is None:

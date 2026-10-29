@@ -78,6 +78,7 @@ def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, n
     skip_reasons: set[str] = set()
     problems: list[str] = []
     extracted = deferred = 0
+    attempted: set[str] = set()  # 이번 수신에서 이미 추출을 시도한 메일(실패해도 같은 수신에서 또 부르지 않는다)
     for ref in refs:
         try:
             existing = repo.find_by_message_id(ref.message_id)
@@ -93,6 +94,7 @@ def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, n
                                      owner_id=owner_id, trusted_senders=trusted_senders)
             else:
                 extracted += 1
+                attempted.add(ref.message_id)
                 result = process(raw, now, owner_id)
         except MailRejected as rejected:
             skipped += 1
@@ -116,8 +118,34 @@ def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, n
                 problems.append(f"메일 추출 중 오류가 났습니다({type(error).__name__}). 접수는 되었고 다음 수신에서 다시 시도합니다.")
             continue
         received, duplicates = received + (not result.duplicate), duplicates + result.duplicate
+    retried = 0
+    if process is not None and extracted < max_extract:
+        # 위 목록에서 처리되지 못한 채 남은 건(라벨이 떼였거나 검색 기간 2일을 넘긴 메일, 목록 밖이 된 메일)을 DB에서 직접 찾아 이어서 처리한다.
+        # 목록을 거치지 않으므로 원인이 목록 쪽에 있어도 풀린다. 처리 중 오류는 위와 같이 그 건만 미루고 종류만 남긴다.
+        budget = max_extract - extracted
+        for waiting in repo.unprocessed(owner_id, max_extract + len(attempted)):
+            if retried >= budget:
+                break
+            if waiting.message_id in attempted:
+                continue
+            if not waiting.raw_eml:
+                failed += 1
+                if len(problems) < MAX_PROBLEMS:
+                    problems.append("접수된 메일의 원문 파일이 없어 다시 처리하지 못했습니다.")
+                continue
+            retried += 1
+            try:
+                process(waiting.raw_eml, now, owner_id)
+            except MailRejected as rejected:
+                skipped += 1
+                skip_reasons.update(rejected.reasons)
+            except Exception as error:  # 한 건의 오류가 나머지를 막지 않는다. 원인 문구에는 비밀이 섞일 수 있어 종류만 남긴다
+                failed += 1
+                if len(problems) < MAX_PROBLEMS:
+                    problems.append(f"접수된 메일 추출 중 오류가 났습니다({type(error).__name__}). 다음 수신에서 다시 시도합니다.")
     note = f" 제외 {skipped}통({', '.join(sorted(skip_reasons))})." if skipped else ""
     note += f" 추출 대기 {deferred}통은 다음 수신에서 처리합니다." if deferred else ""
+    note += f" 접수만 되어 있던 {retried}통을 이어서 처리했습니다." if retried else ""
     if received:
         return PollResult("read", now, received, duplicates, failed, f"새 메일 {received}통을 접수했습니다.{note}", tuple(problems), skipped=skipped)
     return PollResult("empty", now, 0, duplicates, failed, f"새 메일이 없습니다.{note}", tuple(problems), skipped=skipped)
