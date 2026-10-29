@@ -42,6 +42,8 @@ async function approveFromDb(id: string, formData: FormData): Promise<never> {
   const customer = detail.customerName !== null ? customers.find((c) => c.id === customerId) : customers.find((c) => c.name === text(formData, "customer"));
   if (!customer || approvalBlockers(detail, edits, customer.name).length > 0) failure(id, "blocked");
 
+  const catalog = await loadCatalog();
+  if (!catalog) failure(id, "failed"); // 상품 목록을 못 읽은 것을 "품목을 못 찾았어요"로 오해하게 하지 않는다
   const built = buildRegisterBody(
     {
       requestId: id,
@@ -50,7 +52,7 @@ async function approveFromDb(id: string, formData: FormData): Promise<never> {
       header: { poNumber: detail.header.poNumber.value, shipTo: detail.header.shipTo.value, desiredDate: detail.header.desiredDate.value },
       lines: applyEdits(detail, edits),
     },
-    await loadCatalog(),
+    catalog,
   );
   if (!built.ok) failure(id, "invalid-lines");
 
@@ -61,7 +63,8 @@ async function approveFromDb(id: string, formData: FormData): Promise<never> {
   }
   const registered = await postJson("/api/request_register", built.body);
   const result = decideResultFor(registered.status, "approved");
-  if (result !== "approved") failure(id, result);
+  // 승인은 이미 됐으므로 등록 단계의 404를 접수함으로 조용히 보내지 않고 이 화면에서 이유를 보인다.
+  if (result !== "approved") failure(id, result === "gone" ? "failed" : result);
   const orderNo = (registered.body as { order?: { order_number?: unknown } } | null)?.order?.order_number;
   const query = new URLSearchParams({ result: "approved", order: typeof orderNo === "string" ? orderNo : "" });
   redirect(`${await nextNeedPath(id)}?${query}`);
