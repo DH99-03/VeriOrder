@@ -35,6 +35,6 @@ class DraftComposer(Protocol):
 
 class DraftService(Protocol):
     def create(self, request_id: str, topic: DraftTopic) -> DraftResult:
-        """초안을 만들어 승인 대기함에 올린다(발송하지 않는다). 본인 접수 건이 아니면 KeyError."""
+        """초안을 만들어 돌려준다(저장도 발송도 하지 않는다). 본인 접수 건이 아니면 KeyError."""
         ...
 

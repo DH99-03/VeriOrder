@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ask } from "./actions";
-import { addTurns, checkQuestion, MAX_QUESTION, sourceHref, type ChatReply, type ChatTurn } from "./chat.ts";
+import { addTurns, checkQuestion, MAX_QUESTION, requestIdFromPath, sourceHref, type ChatReply, type ChatTurn } from "./chat.ts";
+import { saveDraft } from "./draftActions";
 import "./chat.css";
 
-type Entry = { id: number; question: string; reply?: ChatReply; error?: string };
+// draft: 챗봇이 만든 초안을 어떻게 했는지(저장 중·저장함·저장 안 함·저장 실패 안내)
+type DraftState = { step: "saving" | "saved" | "discarded" | "failed"; message?: string };
+type Entry = { id: number; question: string; reply?: ChatReply; error?: string; draft?: DraftState };
 
 const ROBOT_SRC = "/chatbot/chatimg_r.png";
 const TITLE = "주문 이메일 AI 도우미";
@@ -21,6 +25,7 @@ export function ChatDrawer() {
   const [input, setInput] = useState("");
   const [problem, setProblem] = useState("");
   const [pending, startTransition] = useTransition();
+  const requestId = requestIdFromPath(usePathname());
   const nextId = useRef(1);
   const inputRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -56,10 +61,19 @@ export function ChatDrawer() {
     setInput("");
     setEntries((list) => [...list, { id, question: checked.question }]);
     startTransition(async () => {
-      const result = await ask(checked.question, history);
+      const result = await ask(checked.question, history, requestId);
       setEntries((list) => list.map((e) => (e.id === id ? (result.ok ? { ...e, reply: result.reply } : { ...e, error: result.message }) : e)));
       if (result.ok) setHistory((turns) => addTurns(turns, checked.question, result.reply));
     });
+  }
+
+  const setDraft = (id: number, draft: DraftState) => setEntries((list) => list.map((e) => (e.id === id ? { ...e, draft } : e)));
+
+  function save(entry: Entry) {
+    const draft = entry.reply?.draft;
+    if (!draft || entry.draft?.step === "saving" || entry.draft?.step === "saved") return;
+    setDraft(entry.id, { step: "saving" });
+    void saveDraft(draft.request_id, draft.subject, draft.body).then((result) => setDraft(entry.id, result.ok ? { step: "saved" } : { step: "failed", message: result.message }));
   }
 
   // 한글 조합 중 Enter(글자 확정)는 보내기가 아니다
@@ -93,7 +107,7 @@ export function ChatDrawer() {
             <p className="chatbot-msg chatbot-bot">
               안녕하세요. 저장된 합의 값(단가·수량·납기)과 근거 메일로만 답해요. 조회와 메일 초안만 하고, 등록·발송·수정은 하지 못해요. 대화는 저장되지 않아요.
             </p>
-            {entries.map((entry) => <Exchange key={entry.id} entry={entry} onNavigate={() => setOpen(false)} />)}
+            {entries.map((entry) => <Exchange key={entry.id} entry={entry} onNavigate={() => setOpen(false)} onSave={() => save(entry)} onDiscard={() => setDraft(entry.id, { step: "discarded" })} />)}
             {pending && <p className="chatbot-msg chatbot-bot chatbot-wait" role="status">찾는 중이에요…</p>}
           </div>
         </div>
@@ -116,7 +130,7 @@ export function ChatDrawer() {
 }
 
 // onNavigate: 근거 링크를 누르면 창을 닫아 목적지가 바로 보이게 한다(같은 화면으로 가는 링크라도 눌렀다는 반응이 보인다). 대화는 창을 닫아도 유지된다.
-function Exchange({ entry, onNavigate }: { entry: Entry; onNavigate: () => void }) {
+function Exchange({ entry, onNavigate, onSave, onDiscard }: { entry: Entry; onNavigate: () => void; onSave: () => void; onDiscard: () => void }) {
   const { reply, error } = entry;
   return (
     <>
@@ -125,7 +139,7 @@ function Exchange({ entry, onNavigate }: { entry: Entry; onNavigate: () => void 
       {reply && (
         <div className="chatbot-msg chatbot-bot">
           <p>{reply.clarification ?? reply.answer}</p>
-          {reply.refused && <p className="chatbot-note">이 요청은 챗봇이 하지 않아요. 확인 화면과 승인 대기함에서 직접 해 주세요.</p>}
+          {reply.refused && <p className="chatbot-note">이 요청은 챗봇이 하지 않아요. 확인 화면과 보낼 메일함에서 직접 해 주세요.</p>}
           {reply.sources.length > 0 && (
             <ul className="chatbot-sources" aria-label="근거">
               {reply.sources.map((source, index) => {
@@ -135,9 +149,30 @@ function Exchange({ entry, onNavigate }: { entry: Entry; onNavigate: () => void 
               })}
             </ul>
           )}
+          {reply.draft && <DraftCard draft={reply.draft} state={entry.draft} onNavigate={onNavigate} onSave={onSave} onDiscard={onDiscard} />}
           {reply.test_data && <span className="chatbot-badge">시험 자료</span>}
         </div>
       )}
     </>
+  );
+}
+
+// 챗봇이 만든 질문 메일 초안. 저장하기 전에는 아무것도 올라가지 않고, 저장해도 보낼 메일함에서 보내기를 눌러야 발송 절차가 이어진다.
+function DraftCard({ draft, state, onNavigate, onSave, onDiscard }: { draft: NonNullable<ChatReply["draft"]>; state?: DraftState; onNavigate: () => void; onSave: () => void; onDiscard: () => void }) {
+  const done = state?.step === "saved" || state?.step === "discarded";
+  return (
+    <div className="chatbot-draft">
+      <strong>{draft.subject}</strong>
+      <pre className="chatbot-draft-body">{draft.body}</pre>
+      {state?.step === "saved" && <p role="status">보낼 메일함에 올렸어요. 다듬고 보내는 것은 <Link href="/approvals" onClick={onNavigate}>보낼 메일함</Link>에서 정해요.</p>}
+      {state?.step === "discarded" && <p role="status">저장하지 않았어요. 다시 써 달라고 요청할 수 있어요.</p>}
+      {state?.step === "failed" && <p role="alert" className="chatbot-draft-error">{state.message}</p>}
+      {!done && (
+        <div className="chatbot-draft-actions">
+          <button type="button" onClick={onSave} disabled={state?.step === "saving"}>{state?.step === "saving" ? "저장하는 중…" : "보낼 메일함에 저장"}</button>
+          <button type="button" className="chatbot-draft-quiet" onClick={onDiscard} disabled={state?.step === "saving"}>저장 안 함</button>
+        </div>
+      )}
+    </div>
   );
 }

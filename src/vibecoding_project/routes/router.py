@@ -9,7 +9,7 @@ from vibecoding_project.entrypoints.http import write_json
 # collect_market만 크론이 직접 부르는 별도 함수로 둔다. 새 기능을 더해도 함수 수는 늘지 않는다.
 ROUTES = frozenset({
     "agreement_save", "chat", "gmail_connect_callback", "gmail_connect_start", "gmail_poll",
-    "health", "mail_upload", "price_card", "request_decide", "request_register",
+    "health", "mail_upload", "outbound_decide", "outbound_save", "price_card", "request_decide", "request_register",
 })
 
 

@@ -5,7 +5,6 @@ import { needsAttention, sortInbox } from "../../domain/inbox";
 import { applyEdits, approvalBlockers, editsFromForm, KNOWN_CUSTOMERS } from "../../domain/review";
 import { buildRegisterBody, decideResultFor } from "../../domain/registerBody";
 import { inboxMode, loadInbox } from "../../data/inboxSource";
-import { addDraft, approveDraft } from "../../data/mockPanels";
 import { approve, getReview, reject } from "../../data/mockReview";
 import { loadCatalog, loadReview } from "../../data/reviewSource";
 import { postJson } from "../../infra/serverApi";
@@ -104,19 +103,4 @@ export async function rejectRequest(formData: FormData) {
   if ((await inboxMode()) === "db") return rejectFromDb(id, reason);
   const result = reason ? reject(id, reason) : "reason";
   redirect(result === "rejected" ? `${await nextNeedPath(id)}?result=rejected` : `${here(id)}?result=${result}`);
-}
-
-// 질문 메일 초안은 승인 대기함에 올라간다. "발송 승인"을 누르면 그 자리에서 승인하고, "나중에 승인"이면 대기함에 남는다(B-18).
-export async function submitQuestionMail(formData: FormData) {
-  await requireAccess("/inbox");
-  const id = text(formData, "id") ?? "";
-  // shortcut: 승인 대기함(발송 메일)은 아직 가짜 저장소라 실제 접수 건에는 쓰지 않는다. 승인 대기함을 DB로 바꿀 때 연결한다.
-  if ((await inboxMode()) === "db") redirect(`${here(id)}?result=mail-unavailable`);
-  const intent = text(formData, "intent");
-  const subject = (text(formData, "subject") ?? "").trim();
-  const body = (text(formData, "body") ?? "").trim();
-  if (!getReview(id) || !subject || !body) redirect(`${here(id)}?result=draft-invalid`);
-  const draftId = addDraft(id, subject, body);
-  if (intent === "approve") approveDraft(draftId);
-  redirect(`${here(id)}?result=${intent === "approve" ? "mail-sent" : "mail-saved"}`);
 }

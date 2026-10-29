@@ -41,7 +41,7 @@ class AnswerTest(unittest.TestCase):
         response = post(d, {"question": ASK_PRICE})
         self.assertEqual(response.status, 200, response.body)
         body = response.body
-        self.assertEqual(set(body), {"answer", "intent", "refused", "sources", "clarification", "test_data"})
+        self.assertEqual(set(body), {"answer", "intent", "refused", "sources", "clarification", "test_data", "draft"})
         self.assertIn("1,400원", body["answer"])
         self.assertEqual((body["intent"], body["refused"], body["test_data"], body["clarification"]), ("current_value", False, False, None))
         self.assertEqual(body["sources"], [{"kind": "mail", "id": "m-now", "request_id": "r-1", "label": "합의 근거 메일"}])
@@ -161,12 +161,13 @@ class DraftRequestTest(unittest.TestCase):
 
         return ChatDependencies(authenticate, lambda caller: ChatGraph(classifier, MemoryAgreementReader([]), CATALOG, drafts=drafts)), drafts, ASK
 
-    def test_the_request_id_reaches_the_draft_service_and_the_answer_lists_the_queued_draft(self):
+    def test_the_request_id_reaches_the_draft_service_and_the_response_carries_the_draft_text(self):
         d, drafts, ask = self.draft_deps()
         response = post(d, {"question": ask, "request_id": "r-1"})
         self.assertEqual(response.status, 200, response.body)
         self.assertEqual(response.body["intent"], "draft_request")
-        self.assertEqual([(s["kind"], s["request_id"]) for s in response.body["sources"]], [("outbound", "r-1")])
+        self.assertEqual(response.body["sources"], [])
+        self.assertEqual(response.body["draft"], {"request_id": "r-1", "subject": "[가상식당] 단가 확인 요청드립니다", "body": "단가를 확인해 주세요.", "problems": []})
         self.assertEqual([call[0] for call in drafts.calls], ["r-1"])
 
     def test_without_a_request_id_it_asks_back_and_a_non_text_request_id_is_a_400(self):

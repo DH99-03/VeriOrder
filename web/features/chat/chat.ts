@@ -1,6 +1,8 @@
 // 챗봇 패널의 순수 규칙. 응답 모양과 한도는 docs/features/api-flow.md 5장(POST /api/chat)을 따른다.
 export type ChatIntent = "current_value" | "evidence" | "status" | "action_request" | "draft_request" | "out_of_scope" | "unclear";
 export type ChatSource = { kind: "mail" | "order" | "outbound"; id: string; request_id: string | null; label: string };
+// 챗봇이 만든 질문 메일 초안. 저장하지 않은 글이고, 담당자가 "저장"을 눌러야 보낼 메일함에 올라간다.
+export type ChatDraft = { request_id: string; subject: string; body: string; problems: string[] };
 export type ChatReply = {
   answer: string;
   intent: ChatIntent;
@@ -8,6 +10,7 @@ export type ChatReply = {
   sources: ChatSource[];
   clarification: string | null;
   test_data: boolean;
+  draft: ChatDraft | null;
 };
 export type ChatTurn = { role: "user" | "assistant"; text: string };
 
@@ -24,7 +27,7 @@ export function checkQuestion(text: string): { ok: true; question: string } | { 
   return { ok: true, question };
 }
 
-// 메일 근거는 접수 건 확인 화면(S-03), 초안은 승인 대기함(S-05), 주문은 주문 상세(S-10)로 간다.
+// 메일 근거는 접수 건 확인 화면(S-03), 초안은 보낼 메일함(S-05), 주문은 주문 상세(S-10)로 간다.
 export function sourceHref(source: ChatSource): string | null {
   if (source.kind === "mail") return source.request_id ? `/inbox/${encodeURIComponent(source.request_id)}` : null;
   if (source.kind === "outbound") return "/approvals";
@@ -43,13 +46,26 @@ const isSource = (value: unknown): value is ChatSource => {
     && (s.request_id === null || typeof s.request_id === "string") && typeof s.label === "string";
 };
 
+const isDraft = (value: unknown): value is ChatDraft => {
+  const d = value as Record<string, unknown> | null;
+  return !!d && typeof d === "object" && typeof d.request_id === "string" && typeof d.subject === "string" && typeof d.body === "string"
+    && Array.isArray(d.problems) && d.problems.every((p) => typeof p === "string");
+};
+
+// 접수 건 확인 화면(/inbox/<id>)에서 열었을 때만 그 접수 건 id를 알 수 있다. 초안은 접수 건에 딸려 올라가기 때문이다.
+export function requestIdFromPath(pathname: string | null): string | null {
+  const m = (pathname ?? "").match(/^\/inbox\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i);
+  return m ? m[1] : null;
+}
+
 export function parseReply(json: unknown): ChatReply | null {
   const r = json as Record<string, unknown> | null;
   if (!r || typeof r !== "object") return null;
+  const draft = r.draft ?? null; // draft가 없는 옛 응답은 초안 없음으로 읽는다
   const valid = typeof r.answer === "string" && INTENTS.includes(r.intent as string) && typeof r.refused === "boolean"
     && Array.isArray(r.sources) && r.sources.every(isSource)
     && (r.clarification === null || typeof r.clarification === "string") && typeof r.test_data === "boolean";
-  return valid ? (r as unknown as ChatReply) : null;
+  return valid && (draft === null || isDraft(draft)) ? ({ ...r, draft } as unknown as ChatReply) : null;
 }
 
 // 사용자에게 보이는 오류: 무슨 일인지, 왜인지, 어떻게 하면 되는지.

@@ -43,6 +43,8 @@ def chat(request: HttpRequest, deps: ChatDependencies) -> HttpResponse:
         "answer": answer.text, "intent": answer.intent.value, "refused": answer.refused,
         "sources": [{"kind": s.kind, "id": s.id, "request_id": s.request_id, "label": s.label} for s in answer.sources],
         "clarification": answer.clarification, "test_data": deps.test_data,
+        "draft": None if answer.draft is None else {"request_id": answer.draft.request_id, "subject": answer.draft.subject,
+                                                     "body": answer.draft.body, "problems": list(answer.draft.problems)},
     })
 
 

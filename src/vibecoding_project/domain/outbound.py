@@ -92,9 +92,16 @@ def queue_draft(
     return mail
 
 
-def approve(repo: OutboundRepository, outbound_id: str, actor: Actor, at: datetime) -> OutboundMail:
+def approve(
+    repo: OutboundRepository, outbound_id: str, actor: Actor, at: datetime, *, subject: str | None = None, body: str | None = None
+) -> OutboundMail:
+    """보내기를 승인한다. subject·body를 주면 담당자가 마지막으로 다듬은 글이 그대로 남는다(비어 있으면 거부)."""
     mail = _pending_for_general(repo, outbound_id, actor, "승인")
-    approved = replace(mail, status=OutboundStatus.APPROVED, decided_by=actor.user_id, decided_at=at)
+    for name, value in (("제목", subject), ("본문", body)):
+        if value is not None and not value.strip():
+            raise _error(f"메일 {outbound_id}", f"{name}이(가) 비어 있습니다", f"{name}을(를) 적어 주세요")
+    approved = replace(mail, status=OutboundStatus.APPROVED, decided_by=actor.user_id, decided_at=at,
+                       subject=mail.subject if subject is None else subject, body=mail.body if body is None else body)
     repo.save(mail, approved)
     return approved
 

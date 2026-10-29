@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { approveOutbound, countByStatus, questionBody, rejectOutbound, sendApproved, type OutboundMail } from "./outbound.ts";
+import { approveOutbound, countByStatus, outboundResultFor, rejectOutbound, sendApproved, type OutboundMail } from "./outbound.ts";
 
 const now = new Date("2026-10-28T05:00:00.000Z");
 const draft: OutboundMail = {
@@ -42,14 +42,14 @@ test("반려는 사유가 있어야 하고 반려된 메일은 보낼 수 없다
   assert.equal(sendApproved(rejected, now).error, "승인되지 않은 메일은 보낼 수 없습니다");
 });
 
-test("질문 메일은 품목별로 묶어 쓴다", () => {
-  const body = questionBody("가상식당", ["양파 · 단위", "대파 · 수량", "대파 · 단위"]);
-  assert.match(body, /양파의 단위, 대파의 수량·단위를 알려/);
-  assert.match(questionBody("가상식당", ["양파 · 수량"]), /양파의 수량을 알려/);
-  assert.doesNotMatch(body, /\(를\)| · /);
-  assert.match(questionBody("가상식당", []), /내용을 확인해 주시면/);
-});
-
 test("상태별 개수를 센다", () => {
   assert.equal(countByStatus([draft, { ...draft, id: "o2", status: "sent" }], "pending"), 1);
+});
+
+test("서버 응답 코드마다 보낼 메일함 안내 코드가 정해져 있다", () => {
+  assert.equal(outboundResultFor(200, "approved"), "approved");
+  assert.equal(outboundResultFor(200, "rejected"), "rejected");
+  assert.equal(outboundResultFor(200, "saved"), "saved");
+  const expected: Record<number, string> = { 409: "closed", 404: "gone", 401: "login", 403: "forbidden", 400: "invalid", 500: "failed", 0: "failed" };
+  for (const [status, code] of Object.entries(expected)) assert.equal(outboundResultFor(Number(status), "approved"), code, status);
 });

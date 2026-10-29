@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addTurns, checkQuestion, errorMessage, MAX_HISTORY, parseReply, sourceHref, type ChatReply } from "./chat.ts";
+import { addTurns, checkQuestion, errorMessage, MAX_HISTORY, parseReply, requestIdFromPath, sourceHref, type ChatReply } from "./chat.ts";
 
 const reply = (over: Partial<ChatReply> = {}): ChatReply => ({
-  answer: "가상식당 양파 현재 합의 단가: 1,400원", intent: "current_value", refused: false, sources: [], clarification: null, test_data: false, ...over,
+  answer: "가상식당 양파 현재 합의 단가: 1,400원", intent: "current_value", refused: false, sources: [], clarification: null, test_data: false, draft: null, ...over,
 });
 
 test("빈 질문과 공백만 있는 질문은 보내지 않고 이유를 말한다", () => {
@@ -63,4 +63,21 @@ test("오류 문구는 원인과 해결 힌트를 갖는다", () => {
   assert.match(errorMessage(403), /일반/);
   assert.match(errorMessage(503), /잠시 뒤/);
   assert.match(errorMessage(500), /다시/);
+});
+
+test("초안이 실린 응답은 초안(접수 건·제목·본문·검토 의견)까지 읽고, draft가 없는 옛 응답은 null로 읽는다", () => {
+  const draft = { request_id: "r1", subject: "수량 확인", body: "수량을 알려 주세요.", problems: ["숫자 '1,400'는 쓸 수 없습니다"] };
+  assert.deepEqual(parseReply(JSON.parse(JSON.stringify(reply({ intent: "draft_request", draft })))), reply({ intent: "draft_request", draft }));
+  const { draft: _omitted, ...old } = reply();
+  assert.equal(parseReply(old)?.draft, null);
+  for (const bad of [{ ...draft, subject: 1 }, { ...draft, problems: "x" }, { ...draft, request_id: null }, "text"]) {
+    assert.equal(parseReply({ ...reply(), draft: bad }), null);
+  }
+});
+
+test("접수 건 확인 화면 주소에서만 접수 건 id를 꺼낸다", () => {
+  const id = "11111111-2222-4333-8444-555555555555";
+  assert.equal(requestIdFromPath(`/inbox/${id}`), id);
+  assert.equal(requestIdFromPath(`/inbox/${id}/`), id);
+  for (const path of ["/inbox", "/inbox/sample-2", "/orders/" + id, `/inbox/${id}/extra`, null, ""]) assert.equal(requestIdFromPath(path), null, String(path));
 });

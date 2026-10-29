@@ -72,3 +72,11 @@ body:has(.bottom-bar) .chatbot-root:not(.open) { bottom: 5.5rem; }
   .chatbot-root.open { bottom: max(12px, env(safe-area-inset-bottom)); }
   .chatbot-panel { width: calc(100vw - 24px); max-width: none; height: calc(100vh - 24px); height: calc(100dvh - 24px - env(safe-area-inset-bottom)); max-height: none; }
 }
+
+.chatbot-draft { margin-top: 8px; padding: 8px 10px; border: 1px solid #2b4263; border-radius: 10px; background: #0f1d33; font-size: 13px; }
+.chatbot-draft-body { margin: 6px 0; white-space: pre-wrap; font: inherit; color: #dbe6f5; }
+.chatbot-draft-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.chatbot-draft-actions button { padding: 6px 10px; border-radius: 8px; border: 1px solid #f0a93b; background: #16233b; color: #fff; font-size: 12px; cursor: pointer; }
+.chatbot-draft-actions button:disabled { opacity: 0.6; cursor: default; }
+.chatbot-draft-actions .chatbot-draft-quiet { border-color: #2b4263; color: #b8c7dd; }
+.chatbot-draft-error { color: #ffb4b4; }

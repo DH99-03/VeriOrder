@@ -35,7 +35,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <ul>
           <li>AI가 읽은 값마다 원문 근거가 붙어요</li>
           <li>사람이 확인하고 승인해야 주문이 등록돼요</li>
-          <li>승인 전에는 아무 메일도 나가지 않아요</li>
+          <li>보내기 전에는 아무 메일도 나가지 않아요</li>
         </ul>
       </section>
       <section className="login">

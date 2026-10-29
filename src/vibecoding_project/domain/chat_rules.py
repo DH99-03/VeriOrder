@@ -152,8 +152,8 @@ def answer_clarify(message: str) -> ChatAnswer:
 
 # 챗봇이 답하지 않는 정보(승인 대기, 접수, 주문 목록 등)를 묻는 말 → 그것을 볼 수 있는 화면(docs/IA.md). 위에서부터 먼저 맞는 것을 쓴다.
 _SCREENS = (
-    (("승인 대기", "승인대기", "발송 대기", "보낼 메일", "나갈 메일"), "승인 대기함"),
-    (("접수함", "접수 건", "접수된", "새 메일", "업로드"), "접수함"),
+    (("발송 대기", "보낼 메일", "나갈 메일", "메일 초안"), "보낼 메일함"),
+    (("승인 대기", "승인대기", "접수함", "접수 건", "접수된", "새 메일", "업로드"), "접수함"),
     (("주문 목록", "주문번호", "등록된 주문", "주문 상세", "주문 내역"), "주문 화면"),
     (("시세", "환율", "편차", "권장 범위", "분석"), "분석 화면"),
     (("허용 오차", "회사 설정", "상품 단위", "별칭"), "회사 설정 화면"),
@@ -240,12 +240,12 @@ def resolve_draft(
     return DraftResolution("ready", DraftTopic(customer_match.customer.name, product_name, classification.kind, question))
 
 
-def answer_draft(result: DraftResult, request_id: str) -> ChatAnswer:
-    """초안은 승인 대기함에만 올라간다. 검토에서 끝내 고치지 못한 점은 초안이 아니라 이 답에 적는다(초안이 거래처에 나갈 수 있어서)."""
-    text = f"질문 메일 초안을 승인 대기함에 올렸습니다(제목: {result.subject}). 발송은 일반 사용자가 승인한 뒤에만 됩니다."
+def answer_draft(result: DraftResult) -> ChatAnswer:
+    """초안은 저장하지 않고 답에 실어 보여 준다. 검토에서 끝내 고치지 못한 점은 초안이 아니라 이 답에 적는다(초안이 거래처에 나갈 수 있어서)."""
+    text = f"질문 메일 초안을 만들었습니다(제목: {result.subject}). 아래에서 저장하면 보낼 메일함에 올라가고, 보낼지는 보낼 메일함에서 정합니다."
     if result.problems:
         text += "\n검토에서 확인이 필요한 점: " + "; ".join(result.problems)
-    return ChatAnswer(text, ChatIntent.DRAFT_REQUEST, sources=(Source("outbound", result.outbound_id, request_id, "승인 대기 초안"),))
+    return ChatAnswer(text, ChatIntent.DRAFT_REQUEST, draft=result)
 
 
 def answer_draft_needs_request() -> ChatAnswer:

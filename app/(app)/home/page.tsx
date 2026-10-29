@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: PageProps<"/home">) {
 
   const tiles: { href: string; label: string; icon: IconName; count: number | null; tone: number }[] = [
     { href: "/inbox", label: "접수함", icon: "inbox", count: counts.needsReview, tone: 0 },
-    { href: "/approvals", label: "승인 대기함", icon: "send", count: testData ? countByStatus(getOutbox(), "pending") : null, tone: 1 }, // 승인 대기함은 아직 가짜 저장소라 실제 DB에서는 숫자를 보이지 않는다
+    { href: "/approvals", label: "보낼 메일함", icon: "send", count: testData ? countByStatus(getOutbox(), "pending") : null, tone: 1 }, // 승인 대기함은 아직 가짜 저장소라 실제 DB에서는 숫자를 보이지 않는다
     { href: "/orders", label: "주문", icon: "box", count: null, tone: 2 },
     { href: "/analysis", label: "분석", icon: "chart", count: null, tone: 3 },
   ];

@@ -11,20 +11,29 @@ const TONES = 3;
 const tone = (name: string) => [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % TONES;
 const shortId = (id: string) => (id.startsWith("sample-") ? id.slice(7) : id.slice(0, 6));
 
-function Decision({ id }: { id: string }) {
+// 보내기 전 메일은 제목·본문을 마지막으로 다듬을 수 있다. 보내기를 누르면 고친 글이 그대로 남는다.
+function Decision({ id, subject, body }: { id: string; subject: string; body: string }) {
   return (
     <div className="decision-row">
-      <form action={approveMail}>
+      <form action={approveMail} className="mail-edit">
         <input type="hidden" name="id" value={id} />
-        <button type="submit" className="button">발송 승인</button>
+        <div className="field">
+          <label htmlFor={`subject-${id}`}>제목</label>
+          <input id={`subject-${id}`} name="subject" defaultValue={subject} required maxLength={200} />
+        </div>
+        <div className="field">
+          <label htmlFor={`body-${id}`}>본문</label>
+          <textarea id={`body-${id}`} name="body" rows={6} defaultValue={body} required maxLength={5000} />
+        </div>
+        <button type="submit" className="button">보내기</button>
       </form>
       <details className="reject-mini">
-        <summary className="button-quiet">반려</summary>
+        <summary className="button-quiet">보내지 않기</summary>
         <form action={rejectMail} className="field">
           <input type="hidden" name="id" value={id} />
-          <label htmlFor={`reason-${id}`}>반려 사유 (필수)</label>
+          <label htmlFor={`reason-${id}`}>보내지 않는 사유 (필수)</label>
           <textarea id={`reason-${id}`} name="reason" rows={2} required />
-          <button type="submit" className="button-quiet">반려하기</button>
+          <button type="submit" className="button-quiet">보내지 않기</button>
         </form>
       </details>
     </div>
@@ -42,9 +51,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 // 메일 한 장: 접수함 카드와 같은 모양(왼쪽 상태 블록, 가운데 거래처·받는 사람, 오른쪽 값 칸).
 // 승인 대기 메일은 읽지 않고 발송하지 않도록 본문과 승인·반려 버튼을 항상 펼쳐 둔다. 처리가 끝난 메일은 눌러야 본문이 나온다.
-function MailCard({ mail, customer, selected }: { mail: OutboundMail; customer: string | null; selected: boolean }) {
+function MailCard({ mail, customer, selected, linkToInbox }: { mail: OutboundMail; customer: string | null; selected: boolean; linkToInbox: boolean }) {
   const pending = mail.status === "pending";
-  const note = mail.status === "rejected" ? (mail.rejectReason ?? "") : mail.status === "sent" ? "발송됨 (시험 자료)" : pending ? "승인 전 · 발송 안 됨" : "발송 준비";
+  const note = mail.status === "rejected" ? (mail.rejectReason ?? "") : mail.status === "sent" ? "보냄 (시험 자료)" : pending ? "보내기 전 · 발송 안 됨" : "발송 준비";
   return (
     <li className={pending ? "ic ic-need" : "ic"} aria-current={selected ? "true" : undefined}>
       <div className={`ic-block ic-block-${BLOCK_CLASS[mail.status]}`}>
@@ -79,11 +88,11 @@ function MailCard({ mail, customer, selected }: { mail: OutboundMail; customer: 
       <dl className="ic-fields">
         <Field label="작성">{CREATED_BY_LABEL[mail.createdBy]}</Field>
         <Field label="상태">{OUTBOUND_LABEL[mail.status]}</Field>
-        <Field label={mail.status === "rejected" ? "반려 사유" : "발송"}>{note}</Field>
+        <Field label={mail.status === "rejected" ? "보내지 않는 사유" : "발송"}>{note}</Field>
       </dl>
 
       <div className="ic-side">
-        <Link href={`/approvals?ref=${encodeURIComponent(mail.requestId)}`} scroll={false} className="ic-open">
+        <Link href={linkToInbox ? `/inbox/${encodeURIComponent(mail.requestId)}` : `/approvals?ref=${encodeURIComponent(mail.requestId)}`} scroll={linkToInbox} className="ic-open">
           관련 접수 건 보기 <Icon name="arrow" />
         </Link>
       </div>
@@ -98,8 +107,7 @@ function MailCard({ mail, customer, selected }: { mail: OutboundMail; customer: 
 
       {pending && (
         <div className="ic-expand">
-          <pre className="mail-body">{mail.body}</pre>
-          <Decision id={mail.id} />
+          <Decision id={mail.id} subject={mail.subject} body={mail.body} />
         </div>
       )}
     </li>
@@ -107,14 +115,15 @@ function MailCard({ mail, customer, selected }: { mail: OutboundMail; customer: 
 }
 
 // 승인 대기 메일을 위에, 처리가 끝난 메일은 아래에 나눠 보인다.
-export function OutboxList({ mails, customers, selectedRequestId }: { mails: OutboundMail[]; customers: Record<string, string | null>; selectedRequestId?: string | null }) {
+// linkToInbox: 실제 DB에서는 옆 창 대신 접수 건 확인 화면으로 바로 간다.
+export function OutboxList({ mails, customers, selectedRequestId, linkToInbox = false }: { mails: OutboundMail[]; customers: Record<string, string | null>; selectedRequestId?: string | null; linkToInbox?: boolean }) {
   if (mails.length === 0) return <p className="empty">조건에 맞는 메일이 없습니다.</p>;
   const pending = mails.filter((m) => m.status === "pending");
   const done = mails.filter((m) => m.status !== "pending");
-  const card = (m: OutboundMail) => <MailCard key={m.id} mail={m} customer={customers[m.requestId] ?? null} selected={m.requestId === selectedRequestId} />;
+  const card = (m: OutboundMail) => <MailCard key={m.id} mail={m} customer={customers[m.requestId] ?? null} selected={m.requestId === selectedRequestId} linkToInbox={linkToInbox} />;
   return (
     <>
-      {pending.length > 0 && <ul className="ic-list" aria-label="발송 대기 메일">{pending.map(card)}</ul>}
+      {pending.length > 0 && <ul className="ic-list" aria-label="보내기 전 메일">{pending.map(card)}</ul>}
       {done.length > 0 && (
         <>
           <h2 className="list-title">처리 끝난 메일</h2>

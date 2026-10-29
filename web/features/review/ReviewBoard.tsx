@@ -6,7 +6,6 @@ import { DelayedForm } from "../../components/DelayedForm";
 import {
   approvalBlockers,
   evidenceKey,
-  issuesOf,
   KNOWN_CUSTOMERS,
   remainingIssues,
   riskMessage,
@@ -19,7 +18,6 @@ import { desiredDateNote } from "../../domain/registerBody";
 import { approveRequest, rejectRequest } from "./actions";
 import { AgreementDialog } from "./AgreementDialog";
 import { Compare } from "./Compare";
-import { QuestionMail } from "./QuestionMail";
 import { ValuesTable } from "./ValuesTable";
 import "./review.css";
 
@@ -177,7 +175,6 @@ export function ReviewBoard({ detail, canDecide, retry = false, previousText, pr
       {canDecide ? (
         <div className="bottom-bar">
           <span className="muted grow" role="status">{blockers.length > 0 ? `${retry ? "등록 전" : "승인 전"}에 확인할 곳 ${blockers.length}곳` : retry ? "다시 등록할 수 있어요" : "승인할 수 있어요"}</span>
-          {!retry && <QuestionMail id={detail.itemId} customer={chosen ?? "거래처"} missing={issuesOf(detail).map((i) => i.label)} />}
           {!retry && (
           <details ref={rejectRef} className="more-menu">
             <summary className="button-quiet" aria-label="더보기 (반려)">⋯</summary>

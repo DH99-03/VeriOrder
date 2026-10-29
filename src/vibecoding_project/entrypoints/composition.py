@@ -15,6 +15,7 @@ from vibecoding_project.entrypoints.auth import Caller, authenticate
 from vibecoding_project.entrypoints.chat import ChatDependencies
 from vibecoding_project.entrypoints.http import HttpError, Setting
 from vibecoding_project.entrypoints.decide import DecideDependencies
+from vibecoding_project.entrypoints.outbound import OutboundDependencies
 from vibecoding_project.entrypoints.register import RegisterDependencies
 from vibecoding_project.entrypoints.upload import UploadDependencies, direct_handle
 
@@ -106,7 +107,7 @@ def chat_dependencies(setting: Setting) -> ChatDependencies:
         from vibecoding_project.adapters.supabase_chat_draft_service import SupabaseChatDraftService
 
         as_user = SupabaseRw(url, anon, user_jwt=caller.token)  # 사용자 토큰으로 읽는다(본인 것만 보임)
-        drafts = SupabaseChatDraftService(as_user, SupabaseOutboundRepository(service), build_claude_draft_composer(values["LLM_API_KEY"], values["LLM_MODEL"]))
+        drafts = SupabaseChatDraftService(as_user, build_claude_draft_composer(values["LLM_API_KEY"], values["LLM_MODEL"]))
         return ChatGraph(build_claude_classifier(values["LLM_API_KEY"], values["LLM_MODEL"]), SupabaseAgreementReader(as_user),
                          load_catalog_from_db(service), drafts=drafts)
 
@@ -120,3 +121,19 @@ def agreement_dependencies(setting: Setting) -> AgreementDependencies:
     return AgreementDependencies(
         authenticate=_login_check(values, service),
         as_caller=lambda caller: SupabaseRw(url, anon, user_jwt=caller.token))
+
+
+def outbound_dependencies(setting: Setting) -> OutboundDependencies:
+    values = _required(setting, _DB_NAMES)
+    url, anon = values["NEXT_PUBLIC_SUPABASE_URL"], values["NEXT_PUBLIC_SUPABASE_ANON_KEY"]
+    service = SupabaseRw(url, values["SUPABASE_SERVICE_ROLE_KEY"])  # 쓰기와 로그인 확인에만 쓴다. 쓰기 전에 아래 두 확인을 사용자 토큰으로 먼저 한다
+
+    def sender_address_of(caller: Caller, request_id: str) -> str | None:
+        rows = SupabaseRw(url, anon, user_jwt=caller.token).select("requests", select="id,mail_messages(from_address)", id=f"eq.{request_id}")
+        return rows[0]["mail_messages"]["from_address"] if rows and rows[0].get("mail_messages") else None
+
+    def owns_mail(caller: Caller, outbound_id: str) -> bool:
+        return bool(SupabaseRw(url, anon, user_jwt=caller.token).select("outbound_mails", select="id", id=f"eq.{outbound_id}"))
+
+    return OutboundDependencies(_login_check(values, service), SupabaseOutboundRepository(service), sender_address_of, owns_mail,
+                                lambda: datetime.now(timezone.utc), lambda: str(uuid4()))
