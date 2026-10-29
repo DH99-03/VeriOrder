@@ -6,6 +6,7 @@ from vibecoding_project.adapters.gmail_poll_all import LABELED_QUERY, run_poll_a
 from vibecoding_project.adapters.gmail_source import GmailAuthError, GmailError, MessageRef
 from vibecoding_project.adapters.memory_request_repository import MemoryRequestRepository
 from vibecoding_project.adapters.supabase_mail_connections import MailConnection, SupabaseMailConnections
+from vibecoding_project.adapters.supabase_rest import SupabaseError
 
 MAIL_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "mail"
 NOW = datetime(2026, 10, 28, 9, 30, tzinfo=timezone.utc)
@@ -96,6 +97,25 @@ class RunPollAllTest(unittest.TestCase):
         self.assertEqual((result.status, result.received), ("read", 1))
         self.assertEqual(connections.marks, [("c-T1", "expired"), ("c-T2", "connected")])
         self.assertIn("읽지 못한 메일함 1개", result.message)
+
+    def test_한_메일함의_DB_거부가_다른_메일함_수신을_멈추지_않는다(self):
+        # 2026-10-29 운영: 연결을 만든 뒤 수신이 매번 500으로 끝나 시연용 메일함까지 멈췄다
+        result, repo, connections = poll({"T1": SupabaseError(500, "XX000", "invalid_input: 형식"), "T2": ["order_normal.eml"]},
+                                         [connection("T1", "user-1"), connection("T2", "user-2")])
+        self.assertEqual((result.status, result.received), ("read", 1))
+        self.assertIsNotNone(repo.find_by_message_id(message_id_of("order_normal.eml")))
+        self.assertEqual(connections.marks, [("c-T2", "connected")])
+        text = " ".join(result.problems)
+        self.assertIn("상태 500", text)
+        self.assertIn("코드 XX000", text)
+        self.assertIn("invalid_input", text)
+
+    def test_예기치_못한_오류는_종류만_남기고_원인_문구의_비밀은_싣지_않는다(self):
+        result, _, _ = poll({"T1": ValueError("Bearer sk-secret-123")}, [connection("T1", "user-1")])
+        self.assertEqual(result.status, "failed")
+        text = " ".join(result.problems)
+        self.assertIn("ValueError", text)
+        self.assertNotIn("sk-secret", text)
 
     def test_일시_오류는_만료로_표시하지_않는다(self):
         result, _, connections = poll({"T1": GmailError("잠시 뒤 다시")}, [connection("T1", "user-1")])

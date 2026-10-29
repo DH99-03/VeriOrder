@@ -7,6 +7,7 @@ from vibecoding_project.adapters.gmail_source import GmailCredentials, GmailErro
 from vibecoding_project.adapters.supabase_catalog import load_trusted_senders_from_db
 from vibecoding_project.adapters.supabase_mail_connections import SupabaseMailConnections
 from vibecoding_project.adapters.supabase_request_repository import SupabaseRequestRepository
+from vibecoding_project.adapters.supabase_rest import SupabaseError
 from vibecoding_project.adapters.supabase_rw import SupabaseRw
 from vibecoding_project.domain.request_repository import RequestRepository
 
@@ -79,8 +80,13 @@ def _poll_one(box: Mailbox, repo: RequestRepository, connections: SupabaseMailCo
               source_factory: SourceFactory, now: datetime, trusted_senders: frozenset[str]) -> PollResult:
     if box.credentials is None:
         return PollResult("failed", now, message=box.problem or "메일함 설정이 없습니다.")
-    result = poll_inbox(source_factory(box.credentials), repo, now=now, owner_id=box.owner_id, query=box.query,
-                        trusted_senders=trusted_senders)
+    try:
+        result = poll_inbox(source_factory(box.credentials), repo, now=now, owner_id=box.owner_id, query=box.query,
+                            trusted_senders=trusted_senders)
+    except SupabaseError as error:  # 메일함 하나의 DB 거부가 다른 메일함의 수신까지 멈추지 않게 한다. 코드와 사유만 남긴다
+        return PollResult("failed", now, message=f"DB가 요청을 거부했습니다(상태 {error.http_status}, 코드 {error.code}, 사유 {error.reason}).")
+    except Exception as error:  # 예기치 못한 오류도 그 메일함만 못 읽음으로 센다. 원인 문구에는 비밀이 섞일 수 있어 종류만 남긴다
+        return PollResult("failed", now, message=f"예기치 못한 오류가 났습니다({type(error).__name__}).")
     if box.connection_id:
         connections.mark(box.connection_id, status="expired" if result.expired else "connected", checked_at=now)
     return result
