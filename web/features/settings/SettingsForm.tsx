@@ -4,6 +4,8 @@ import { saveCompanySettings } from "./actions";
 export function SettingsForm({ settings }: { settings: CompanySettings }) {
   return (
     <form action={saveCompanySettings} className="panel">
+      <h2>단가 기준</h2>
+      <p className="muted small">단가가 크게 다르면 한 번 더 확인해요.</p>
       <div className="field">
         <label htmlFor="tolerancePct">단가 허용 오차 (%)</label>
         <input id="tolerancePct" name="tolerancePct" type="number" min={0} max={100} step="any" required defaultValue={settings.tolerancePct} aria-describedby="tolerance-help" />
@@ -26,7 +28,10 @@ export function SettingsForm({ settings }: { settings: CompanySettings }) {
           ))}
         </select>
       </div>
-      <button type="submit" className="button">설정 저장</button>
+      <div className="save-row">
+        <button type="submit" className="button">설정 저장</button>
+        <span className="muted small">이 섹션만 저장돼요</span>
+      </div>
     </form>
   );
 }

@@ -130,3 +130,13 @@
   nav.seg[aria-label="설정"] a { min-height: var(--touch-min); border-radius: 0; border-bottom: 1px solid var(--color-line); }
   nav.seg[aria-label="설정"] a[aria-current="true"] { background: var(--color-select-menu); color: var(--color-brand); box-shadow: inset 3px 0 0 var(--color-brand); }
 }
+
+/* 설정 폼(레퍼런스): 항목마다 왼쪽에 이름과 한 줄 설명, 오른쪽에 입력칸 */
+section:has(> nav.seg[aria-label="설정"]) form.panel { padding: 8px 20px 16px; }
+section:has(> nav.seg[aria-label="설정"]) form.panel > h2 { margin: 8px 0 0; font-size: var(--fs-lg); font-weight: var(--fw-strong); }
+section:has(> nav.seg[aria-label="설정"]) form.panel > p { margin: 0 0 4px; }
+section:has(> nav.seg[aria-label="설정"]) form.panel .field { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; grid-template-areas: "label input" "hint input"; column-gap: 16px; align-items: center; margin: 0; padding: 14px 0; border-bottom: 1px solid var(--color-line-soft); }
+section:has(> nav.seg[aria-label="설정"]) form.panel .field label { grid-area: label; }
+section:has(> nav.seg[aria-label="설정"]) form.panel .field input, section:has(> nav.seg[aria-label="설정"]) form.panel .field select { grid-area: input; width: 11rem; text-align: right; }
+section:has(> nav.seg[aria-label="설정"]) form.panel .field small { grid-area: hint; }
+.save-row { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
