@@ -5,7 +5,7 @@ import { Notice } from "@/web/components/Notice";
 import { Toast } from "@/web/components/Toast";
 import { getCustomerInfo } from "@/web/data/mockCustomers";
 import { LIMIT, loadInbox } from "@/web/data/inboxSource";
-import { truncationNotice } from "@/web/domain/inboxFromDb";
+import { reviewLookup, truncationNotice } from "@/web/domain/inboxFromDb";
 import { loadOrders } from "@/web/data/ordersSource";
 import { getReview } from "@/web/data/mockReview";
 import { filterInbox, formatReceivedAt, isInboxFilter, isSortOption, pageOf, sortInboxBy, summarize } from "@/web/domain/inbox";
@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
   const counts = summarize(all, now);
   const found = sortInboxBy(filterInbox(all, filter, query, now), sort);
   const paged = pageOf(found, Number(text(sp.p)), PAGE_SIZE);
-  const rows = buildRows(paged.items, getReview, getCustomerInfo);
+  const rows = buildRows(paged.items, testData ? getReview : reviewLookup(paged.items), getCustomerInfo);
   const result = text(sp.result);
   const orderNo = text(sp.order);
   const order = orderNo ? (await loadOrders()).orders.find((o) => o.orderNo === orderNo) : undefined;

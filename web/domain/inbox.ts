@@ -20,6 +20,7 @@ export type InboxItem = {
   reason: string | null; // "확인 필요"인 이유(예: 단위 누락)
   read?: boolean; // AI가 이미 읽었는가(성공한 추출 기록이 있음). 읽은 품목이 0개여도 읽은 것이다. 없으면 line이 있는지로 본다
   bodyText?: string | null; // 메일 본문 앞부분(DB 건만). 추출 전이라 값이 비어 있어도 원문은 보여 주려는 것이다
+  extraction?: unknown; // 가장 최근에 성공한 추출 결과 JSON(DB 건만, 없으면 null). 상세의 정리 결과와 근거를 만든다
 };
 
 export type ParsedMail = { messageId: string; sender: string; subject: string; format: MailFormat };

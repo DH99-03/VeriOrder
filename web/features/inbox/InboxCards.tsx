@@ -122,8 +122,8 @@ function Detail({ row }: { row: RowView }) {
             <section className="box-text">
               <h3 className="muted">정리 결과</h3>
               <dl className="detail-result">
-                <div><dt>품목</dt><dd>{row.product ?? "추출 전"}</dd></div>
-                <div><dt>수량</dt><dd>{row.quantity ?? "-"}</dd></div>
+                <div><dt>품목</dt><dd>{row.product || productPlaceholder(row)}</dd></div>
+                <div><dt>수량</dt><dd>{row.quantity || "-"}</dd></div>
                 <div><dt>단위</dt><dd>{row.unit ?? <span className="empty-cell">단위 비어 있음</span>}</dd></div>
               </dl>
             </section>
