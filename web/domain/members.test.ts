@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { changeRole, countBy, type Member } from "./members.ts";
+import { changeRole, countBy, wouldRemoveLastAdmin, type Member } from "./members.ts";
 
 const m = (id: string, role: Member["role"]): Member => ({ id, name: id, email: `${id}@sample.example`, role, joinedAt: "2026-10-28T00:00:00.000Z" });
 
@@ -26,4 +26,11 @@ test("없는 회원은 바꾸지 않는다", () => {
 
 test("집계는 항목별로 센다", () => {
   assert.deepEqual(countBy(["x", "y", "x"], (v) => v), { x: 2, y: 1 });
+});
+
+test("마지막 관리자를 낮추는 경우만 막는다(관리자 수는 따로 센 값을 받는다)", () => {
+  assert.equal(wouldRemoveLastAdmin("admin", "general", 1), true);
+  assert.equal(wouldRemoveLastAdmin("admin", "general", 2), false);
+  assert.equal(wouldRemoveLastAdmin("admin", "admin", 1), false);
+  assert.equal(wouldRemoveLastAdmin("general", "executive", 1), false);
 });

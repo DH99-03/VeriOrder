@@ -42,10 +42,13 @@ export function Stats({ byStatus, total, mail, today, mismatch = false, testData
   );
 }
 
-export function MemberList({ members }: { members: Member[] }) {
+export function MemberList({ members, masked = false }: { members: Member[]; masked?: boolean }) {
   return (
     <section aria-labelledby="members-title">
       <h2 id="members-title">회원과 역할</h2>
+      <p className="muted">
+        {masked && "이메일과 이름은 일부만 보여요. "}본인 계정의 역할을 관리자가 아닌 것으로 바꾸면 이 화면을 더 열 수 없어요(관리자가 한 명뿐이면 바꿀 수 없어요).
+      </p>
       {members.length === 0 && <p className="muted">아직 회원이 없어요.</p>}
       <ul className="members">
         {members.map((member) => (

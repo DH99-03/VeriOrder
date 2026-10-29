@@ -14,6 +14,7 @@ export const metadata = { title: "관리자" };
 const NOTICES: Record<string, { text: string; urgent: boolean }> = {
   changed: { text: "역할을 바꿨습니다.", urgent: false },
   error: { text: "역할을 바꾸지 못했습니다. 마지막 관리자는 다른 역할로 바꿀 수 없습니다.", urgent: true },
+  missing: { text: "회원을 찾을 수 없어요. 새로고침한 뒤 다시 시도해 주세요.", urgent: true },
   invalid: { text: "요청 값이 올바르지 않습니다.", urgent: true },
   failed: { text: "역할을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요. 계속되면 관리자(서비스 개발자)에게 알려 주세요.", urgent: true },
 };
@@ -34,7 +35,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         {notice && <Notice {...notice} />}
         {failed.length > 0 && <Notice text={`읽지 못한 부분이 있어요: ${failed.join(", ")}. 새로고침해도 같으면 관리자(서비스 개발자)에게 알려 주세요.`} urgent />}
         {summary && <Stats byStatus={summary.byStatus} total={summary.total} today={summary.today} mismatch={summary.mismatch} testData={false} />}
-        {!failed.includes("회원 목록") && <MemberList members={members} />}
+        {!failed.includes("회원 목록") && <MemberList members={members} masked />}
         {!failed.includes("요청 기록") && <HistoryLog events={events} />}
         {events.length === EVENT_LIMIT && <p className="muted">요청 기록은 최근 {EVENT_LIMIT}건까지만 보여요.</p>}
       </section>

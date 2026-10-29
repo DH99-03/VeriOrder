@@ -1,6 +1,6 @@
 import type { Role } from "../domain/access";
 import { toAdminEvents, toMembers, toSummary, type AdminEvent, type DbAdminEvent, type DbProfileRow, type DbSummaryRow, type Summary } from "../domain/adminFromDb";
-import { changeRole, type Member } from "../domain/members";
+import { wouldRemoveLastAdmin, type Member } from "../domain/members";
 import { createSupabaseServer } from "../infra/supabase";
 
 export const EVENT_LIMIT = 100;
@@ -29,15 +29,20 @@ export async function loadAdmin(): Promise<AdminLoad> {
   };
 }
 
-export type RoleResult = "changed" | "error" | "failed";
+export type RoleResult = "changed" | "error" | "missing" | "failed";
 
-// 역할 변경. DB에는 "마지막 관리자는 낮출 수 없다"는 규칙이 없어서 같은 규칙(domain/members의 changeRole)을 바꾸기 전에 코드에서 지킨다.
-// 바꾸는 권한은 DB(profiles_admin_update)가 다시 확인하고, 바뀐 줄이 없으면 실패로 본다.
+// 역할 변경. DB에는 "마지막 관리자는 낮출 수 없다"는 규칙이 없어서 같은 규칙(domain/members의 wouldRemoveLastAdmin)을 바꾸기 전에 코드에서 지킨다.
+// 관리자 수는 회원 목록(200명까지)에서 세지 않고 따로 센다. 바꾸는 권한은 DB(profiles_admin_update)가 다시 확인하고, 바뀐 줄이 없으면 실패로 본다.
 export async function changeRoleInDb(id: string, role: Role): Promise<RoleResult> {
   const supabase = (await createSupabaseServer())!;
-  const { data, error } = await supabase.from("profiles").select("id,email,name,role,created_at").limit(200);
-  if (error) return "failed";
-  if (changeRole(toMembers((data ?? []) as DbProfileRow[]), id, role).error) return "error";
+  const target = await supabase.from("profiles").select("id,role").eq("id", id).maybeSingle();
+  if (target.error) return "failed";
+  if (!target.data) return "missing";
+  if (target.data.role === "admin" && role !== "admin") {
+    const admins = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "admin");
+    if (admins.error || admins.count === null) return "failed";
+    if (wouldRemoveLastAdmin("admin", role, admins.count)) return "error";
+  }
   const updated = await supabase.from("profiles").update({ role }).eq("id", id).select("id");
   return updated.error || updated.data?.length !== 1 ? "failed" : "changed";
 }

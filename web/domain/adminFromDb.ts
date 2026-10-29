@@ -18,13 +18,24 @@ export function toSummary(row: DbSummaryRow | null): Summary | null {
   return { total: row.total, byStatus, today: row.today, mismatch: sum !== row.total };
 }
 
+// 화면·스크린샷에 실제 이메일·이름이 그대로 나오지 않게 가린다(CLAUDE.md 5장). 사람은 가린 이메일, 가입일, 역할로 구분한다.
+export function maskEmail(email: string): string {
+  const [local, domain] = email.split("@");
+  return domain ? `${Array.from(local)[0] ?? ""}***@${domain}` : `${Array.from(email)[0] ?? ""}***`;
+}
+
+export function maskName(name: string): string {
+  const [first = "", ...rest] = Array.from(name.trim());
+  return `${first}${"*".repeat(Math.max(1, Math.min(rest.length, 2)))}`;
+}
+
 export type DbProfileRow = { id: string; email: string; name: string | null; role: string; created_at: string };
 
-// 알 수 없는 역할의 행은 화면에서 잘못 바꾸지 않도록 건너뛴다. 이름이 없으면 이메일을 이름 자리에 쓴다.
+// 알 수 없는 역할의 행은 화면에서 잘못 바꾸지 않도록 건너뛴다. 이름이 없으면 가린 이메일을 이름 자리에 쓴다.
 export function toMembers(rows: readonly DbProfileRow[]): Member[] {
   return rows.flatMap((r) => {
     const role = parseRole(r.role);
-    return role ? [{ id: r.id, name: r.name?.trim() || r.email, email: r.email, role, joinedAt: r.created_at }] : [];
+    return role ? [{ id: r.id, name: r.name?.trim() ? maskName(r.name) : maskEmail(r.email), email: maskEmail(r.email), role, joinedAt: r.created_at }] : [];
   });
 }
 
