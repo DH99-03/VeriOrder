@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { splitSentences } from "./sentences.ts";
 import { fieldOf, toHistory, toReviewDetail } from "./reviewFromDb.ts";
-import { buildRegisterBody, decideResultFor, isoDate, matchProduct, numberText, type CatalogProduct } from "./registerBody.ts";
+import { buildRegisterBody, decideResultFor, desiredDateNote, isoDate, matchProduct, numberText, type CatalogProduct } from "./registerBody.ts";
 
 const f = (value: string | null, location?: string, kind = "body", ambiguous = false) => ({ value, source: location ? { kind, location } : null, ambiguous });
 const raw = {
@@ -117,4 +117,11 @@ test("처리 기록: 오래된 순으로, 행위자는 한국어로, 사유가 �
   assert.deepEqual(h.map((e) => e.to), ["requested", "approved", "rejected"]);
   assert.deepEqual(h.map((e) => e.actor), ["시스템", "일반(담당자)", "일반(담당자)"]);
   assert.deepEqual(h.map((e) => e.note), ["메일 접수", "상태 변경", "단가 확인 필요"]);
+});
+
+test("납기에 연도가 없으면 비워서 등록한다는 안내가 나오고, 정확한 날짜나 빈 값은 안내가 없다", () => {
+  assert.match(desiredDateNote("5월 14일")!, /연도가 없어.*비워서 등록/);
+  assert.equal(desiredDateNote("2026-05-14"), null);
+  assert.equal(desiredDateNote(null), null);
+  assert.equal(desiredDateNote("  "), null);
 });

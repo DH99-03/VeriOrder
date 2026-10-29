@@ -33,10 +33,11 @@ export async function loadCustomers() {
 }
 
 // 승인할 때 품목을 상품 목록과 맞추기 위한 이름·별칭 목록.
-export async function loadCatalog(): Promise<CatalogProduct[]> {
+export async function loadCatalog(): Promise<CatalogProduct[] | null> {
   const supabase = await createSupabaseServer();
-  if (!supabase) return [];
-  const { data } = await supabase.from("products").select("id,name,product_aliases(alias)");
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("products").select("id,name,product_aliases(alias)");
+  if (error) return null; // 읽기 오류는 빈 목록이 아니라 실패로 알린다
   return ((data ?? []) as unknown as { id: string; name: string; product_aliases: { alias: string }[] | null }[]).map((p) => ({
     id: p.id,
     name: p.name,

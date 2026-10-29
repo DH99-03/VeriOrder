@@ -15,6 +15,7 @@ import {
   type EvidenceKind,
   type ReviewDetail,
 } from "../../domain/review";
+import { desiredDateNote } from "../../domain/registerBody";
 import { approveRequest, rejectRequest } from "./actions";
 import { AgreementDialog } from "./AgreementDialog";
 import { Compare } from "./Compare";
@@ -24,12 +25,12 @@ import "./review.css";
 
 const KIND_LABEL: Record<EvidenceKind, string> = { header: "메일 머리글", body: "메일 본문", xlsx: "엑셀", pdf: "PDF" };
 
-type Props = { detail: ReviewDetail; canDecide: boolean; previousText: string; progress: { index: number; total: number } | null; customers?: readonly string[] };
+type Props = { detail: ReviewDetail; canDecide: boolean; retry?: boolean; previousText: string; progress: { index: number; total: number } | null; customers?: readonly string[] };
 type Picked = { evidence: Evidence | null; label: string };
 
 const isTyping = (el: EventTarget | null) => el instanceof HTMLElement && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
 
-export function ReviewBoard({ detail, canDecide, previousText, progress, customers = KNOWN_CUSTOMERS }: Props) {
+export function ReviewBoard({ detail, canDecide, retry = false, previousText, progress, customers = KNOWN_CUSTOMERS }: Props) {
   const [edits, setEdits] = useState<Edits>({});
   const [customer, setCustomer] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -130,6 +131,7 @@ export function ReviewBoard({ detail, canDecide, previousText, progress, custome
               <h2 id="values-title">
                 추출값 {remaining > 0 ? <span className="pill pill-alert">누락·불확실 {remaining}곳</span> : <span className="pill">누락·불확실 없음</span>}
               </h2>
+              {canDecide && desiredDateNote(detail.header.desiredDate.value) && <p className="muted small" role="status">{desiredDateNote(detail.header.desiredDate.value)}</p>}
               <p className="muted">거래처: {chosen ?? "식별하지 못함"}{canDecide && " · 값을 누르면 근거가 아래에 펼쳐져요"}</p>
               <ValuesTable detail={detail} edits={edits} canDecide={canDecide} onEdit={(k, v) => setEdits((p) => ({ ...p, [k]: v }))} onPick={(evidence, label) => setPicked({ evidence, label })} />
               {picked && (
@@ -173,8 +175,9 @@ export function ReviewBoard({ detail, canDecide, previousText, progress, custome
 
       {canDecide ? (
         <div className="bottom-bar">
-          <span className="muted grow" role="status">{blockers.length > 0 ? `승인 전에 확인할 곳 ${blockers.length}곳` : "승인할 수 있어요"}</span>
-          <QuestionMail id={detail.itemId} customer={chosen ?? "거래처"} missing={issuesOf(detail).map((i) => i.label)} />
+          <span className="muted grow" role="status">{blockers.length > 0 ? `${retry ? "등록 전" : "승인 전"}에 확인할 곳 ${blockers.length}곳` : retry ? "다시 등록할 수 있어요" : "승인할 수 있어요"}</span>
+          {!retry && <QuestionMail id={detail.itemId} customer={chosen ?? "거래처"} missing={issuesOf(detail).map((i) => i.label)} />}
+          {!retry && (
           <details ref={rejectRef} className="more-menu">
             <summary className="button-quiet" aria-label="더보기 (반려)">⋯</summary>
             <form action={rejectRequest} className="more-panel">
@@ -186,8 +189,9 @@ export function ReviewBoard({ detail, canDecide, previousText, progress, custome
               <button type="submit" className="button-quiet">반려 <kbd>R</kbd></button>
             </form>
           </details>
+          )}
           <button id="approve-button" type="submit" form="approve-form" className="button">
-            승인 후 다음 <kbd>Ctrl+Enter</kbd>
+            {retry ? "등록 다시 시도" : "승인 후 다음"} <kbd>Ctrl+Enter</kbd>
           </button>
         </div>
       ) : (
