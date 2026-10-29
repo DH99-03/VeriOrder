@@ -17,14 +17,14 @@ MAX_QUESTION_CHARS = 500  # 가정: 한 질문의 상한. 평가로 조정한다
 MAX_HISTORY_TURNS = 6  # 가정: 함께 보내는 최근 대화 쌍의 수(spec Q-18)
 
 REFUSAL_TEXT = "챗봇은 조회와 초안 작성만 합니다. 주문 등록·메일 발송·수정·합의 저장은 주문 화면에서 직접 확인하고 승인해 주세요."
-NOT_FOUND_TEXT = "확인할 수 없음: 저장된 합의에서 찾지 못했습니다. 근거 없이 값을 만들지 않습니다."
-OUT_OF_SCOPE_TEXT = "업무와 관련 없는 질문에는 답할 수 없습니다. 거래처와 합의한 단가·수량·납기를 물어봐 주세요."
+NOT_FOUND_TEXT = "확인할 수 없음: 승인한 주문과 저장한 합의에서 찾지 못했습니다. 근거 없이 값을 만들지 않습니다."
+OUT_OF_SCOPE_TEXT = "업무와 관련 없는 질문에는 답할 수 없습니다. 승인한 주문이나 합의한 단가·수량·납기를 물어봐 주세요."
 GENERIC_CLARIFY_TEXT = "어떤 합의를 확인할까요? 거래처와 품목, 단가·수량·납기 중 무엇인지 알려 주세요."
 UNSUPPORTED_TEXT = {
     ChatIntent.STATUS: "협의 상태 질문은 아직 지원하지 않습니다.",
     ChatIntent.DRAFT_REQUEST: "질문 메일 초안 요청은 아직 지원하지 않습니다.",
 }
-SCREEN_HINT_TEXT = "챗봇은 거래처와 합의한 단가·수량·납기만 조회합니다. 이 내용은 {screen}에서 확인해 주세요."
+SCREEN_HINT_TEXT = "챗봇은 승인한 주문과 저장한 합의의 단가·수량·납기만 조회합니다. 이 내용은 {screen}에서 확인해 주세요."
 DRAFT_NEEDS_REQUEST_TEXT = "초안을 올릴 접수 건을 알 수 없습니다. 접수 건 화면에서 챗봇을 열어 다시 요청해 주세요."
 DRAFT_REQUEST_NOT_FOUND_TEXT = "접수 건을 찾을 수 없습니다. 본인이 접수한 건에서만 초안을 만들 수 있습니다."
 UNAVAILABLE_TEXT = "지금은 질문을 이해하지 못했습니다. 잠시 뒤 다시 시도해 주세요. 저장된 값은 바뀌지 않았습니다."
@@ -126,17 +126,17 @@ def format_value(fact: AgreementFact) -> str:
 
 
 def answer_current(resolution: Resolution, fact: AgreementFact) -> ChatAnswer:
-    return ChatAnswer(_head(resolution, "현재 합의") + format_value(fact), ChatIntent.CURRENT_VALUE,
-                      sources=(_mail_source(fact, "합의 근거 메일"),))
+    return ChatAnswer(_head(resolution, f"현재 {_what(fact)}") + format_value(fact), ChatIntent.CURRENT_VALUE,
+                      sources=(_mail_source(fact, _label(fact)),))
 
 
 def answer_evidence(resolution: Resolution, current: AgreementFact, previous: Sequence[AgreementFact]) -> ChatAnswer:
-    lines = [_head(resolution, "현재 합의") + format_value(current)]
-    sources = [_mail_source(current, "현재 합의 근거 메일")]
+    lines = [_head(resolution, f"현재 {_what(current)}") + format_value(current)]
+    sources = [_mail_source(current, _label(current, "현재 "))]
     if previous:
         for old in previous:
-            lines.append(f"이전 합의(대체됨): {format_value(old)}")
-            sources.append(_mail_source(old, "이전 합의 근거 메일"))
+            lines.append(f"이전 {_what(old)}(대체됨): {format_value(old)}")
+            sources.append(_mail_source(old, _label(old, "이전 ")))
     else:
         lines.append("이전 합의가 없습니다.")
     return ChatAnswer("\n".join(lines), ChatIntent.EVIDENCE, sources=tuple(sources))
@@ -193,6 +193,15 @@ def _head(resolution: Resolution, what: str) -> str:
     parts = [resolution.customer.name if resolution.customer else "", resolution.product.name if resolution.product else ""]
     kind = resolution.kind.label if resolution.kind else ""
     return " ".join(part for part in parts if part) + f" {what} {kind}: "
+
+
+def _what(fact: AgreementFact) -> str:
+    return "승인한 주문" if fact.origin == "order" else "합의"
+
+
+def _label(fact: AgreementFact, prefix: str = "") -> str:
+    # 합의는 예전 문구를 그대로 쓰고("합의 근거 메일"), 승인한 주문은 출처가 보이게 "승인한 주문의 근거 메일"로 한다
+    return f"{prefix}{_what(fact)}의 근거 메일" if fact.origin == "order" else f"{prefix}합의 근거 메일"
 
 
 def _mail_source(fact: AgreementFact, label: str) -> Source:
