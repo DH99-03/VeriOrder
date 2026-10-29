@@ -59,12 +59,24 @@
 .upload[open] > summary .icon { transform: rotate(180deg); }
 /* 도구 줄에서는 버튼이 오른쪽 끝이라 팝오버를 오른쪽에 맞춰 연다(왼쪽에 맞추면 창 밖으로 넘친다) */
 .inbox-toolbar .upload-pop { left: auto; right: 0; }
-/* 정렬: 브라우저 기본 모양 대신 옆 버튼과 같은 높이·테두리·모서리를 쓴다 */
+/* 도구 줄의 정렬과 .eml 올리기는 머리 줄(검색창·계정 칩)과 같은 말을 쓴다: 알약 모양, 그라데이션 테두리(--rim), 올리면 빛(--glow-hover).
+   보이는 높이는 검색창과 같은 36px, 폰(터치)에서는 44px로 키운다. */
 .sort-select { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--fs-sm); }
 .sort-select-box { position: relative; display: inline-flex; }
-.sort-select select { appearance: none; min-height: var(--touch-min); padding: 0 2.2rem 0 0.9rem; border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-base); cursor: pointer; }
-.sort-select select:hover { border-color: var(--color-brand); }
-.sort-select-box .icon { position: absolute; top: 50%; right: 0.75rem; width: 1rem; height: 1rem; color: var(--muted); transform: translateY(-50%); pointer-events: none; }
+.sort-select select, .inbox-toolbar .upload > summary {
+  height: 36px; min-height: 36px; border: 1px solid transparent; border-radius: var(--radius-chip);
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--rim) border-box;
+  color: var(--text); font: inherit; font-size: var(--fs-base); font-weight: 500; cursor: pointer;
+  transition: box-shadow 0.15s var(--ease-out), background 0.15s var(--ease-out);
+}
+.sort-select select { appearance: none; padding: 0 2.3rem 0 1rem; }
+.inbox-toolbar .upload > summary { gap: 6px; padding: 0 0.85rem 0 1rem; }
+.sort-select select:hover, .inbox-toolbar .upload > summary:hover { border-color: transparent; box-shadow: var(--glow-hover); }
+.inbox-toolbar .upload[open] > summary { background: linear-gradient(var(--color-select), var(--color-select)) padding-box, var(--rim) border-box; color: var(--color-brand); box-shadow: var(--glow-hover); }
+.inbox-toolbar .upload[open] > summary .icon { color: var(--color-brand); }
+.sort-select-box .icon { position: absolute; top: 50%; right: 0.85rem; width: 1rem; height: 1rem; color: var(--muted); transform: translateY(-50%); pointer-events: none; }
+@media (max-width: 767px) { .sort-select select, .inbox-toolbar .upload > summary { height: var(--touch-min); min-height: var(--touch-min); } }
+@media (forced-colors: active) { .sort-select select, .inbox-toolbar .upload > summary { border-color: ButtonText; background: ButtonFace; } }
 .upload-pop { position: absolute; top: calc(100% + 8px); left: 0; z-index: 12; width: 270px; max-width: calc(100vw - 2rem); padding: 14px; display: grid; gap: 8px; border: 1px solid transparent; border-radius: var(--radius-card); background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--rim) border-box; animation: pop-in 0.2s var(--ease-out); }
 @media (forced-colors: active) { .upload-pop { border-color: CanvasText; background: Canvas; } }
 .upload-pop-head { display: flex; align-items: center; justify-content: space-between; }
