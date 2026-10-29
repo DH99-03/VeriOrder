@@ -20,7 +20,7 @@ const NOTICES: Record<string, { text: string; urgent: boolean }> = {
   blocked: { text: "비어 있는 필수 값이 있어 승인하지 못했어요. 값을 채우고 다시 눌러 주세요.", urgent: true },
   reason: { text: "반려 사유를 입력해야 반려할 수 있어요.", urgent: true },
   closed: { text: "이미 처리된 건이라 다시 열 수 없어요. 고칠 내용은 새로 신청하세요.", urgent: true },
-  "invalid-lines": { text: "값이 올바르지 않아 등록하지 못했어요. 품목이 상품 목록에 있는지, 수량·단가가 숫자인지 확인해 주세요.", urgent: true },
+  "invalid-lines": { text: "값이 올바르지 않아 등록하지 못했어요. 품목이 상품 목록에 있는지, 수량·단가가 숫자인지, 단가 단위(예: 원/kg)가 수량 단위와 같은지 확인해 주세요.", urgent: true },
   invalid: { text: "서버가 값을 받아들이지 못했어요. 수량·단위·품목을 확인한 뒤 '등록 다시 시도'를 눌러 주세요. 승인까지 된 건은 상태가 \"승인\"에 남아 있어요.", urgent: true },
   login: { text: "로그인 정보를 확인하지 못했어요. 다시 로그인한 뒤 눌러 주세요.", urgent: true },
   forbidden: { text: "승인·반려는 영업지원팀(일반) 계정만 할 수 있어요. 계정 역할을 확인해 주세요.", urgent: true },

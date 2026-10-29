@@ -51,6 +51,14 @@ def _request_sender(rw: SupabaseRw, request_id: str) -> str | None:
     return rows[0]["mail_messages"]["from_address"] if rows and rows[0].get("mail_messages") else None
 
 
+def _latest_request_from(rw: SupabaseRw, addresses: tuple[str, ...]) -> str | None:
+    """그 주소들에서 온 가장 최근 접수 건 id. rw가 사용자 토큰이면 본인 접수 건만 보인다."""
+    quoted = ",".join('"' + address.replace('"', "") + '"' for address in addresses)
+    rows = rw.select("requests", **{"select": "id,created_at,mail_messages!inner(from_address)",
+                                    "mail_messages.from_address": f"in.({quoted})", "order": "created_at.desc", "limit": "1"})
+    return rows[0]["id"] if rows else None
+
+
 def build_workflow_context(rest: SupabaseRw, model: OrderTextModel, model_name: str) -> WorkflowContext:
     """저장소·카탈로그·회사 설정을 DB에서 읽어 업무 흐름이 쓸 묶음을 만든다. 요청마다 새로 읽는다(설정 변경이 바로 반영)."""
     return WorkflowContext(
@@ -119,7 +127,8 @@ def chat_dependencies(setting: Setting) -> ChatDependencies:
         as_user = SupabaseRw(url, anon, user_jwt=caller.token)  # 사용자 토큰으로 읽는다(본인 것만 보임)
         drafts = SupabaseChatDraftService(as_user, build_claude_draft_composer(values["LLM_API_KEY"], values["LLM_MODEL"]))
         return ChatGraph(build_claude_classifier(values["LLM_API_KEY"], values["LLM_MODEL"]), NewestFirstReader([SupabaseAgreementReader(as_user), SupabaseOrderReader(as_user)]),
-                         load_catalog_from_db(service), drafts=drafts, sender_of=lambda request_id: _request_sender(as_user, request_id))
+                         load_catalog_from_db(service), drafts=drafts, sender_of=lambda request_id: _request_sender(as_user, request_id),
+                         latest_request_of=lambda addresses: _latest_request_from(as_user, addresses))
 
     return ChatDependencies(_login_check(values, service), graph_for, test_data=setting("TEST_DATA_MODE") == "1")
 

@@ -33,6 +33,21 @@ export function numberText(value: string | null): string | null {
   return /^\d+(\.\d+)?$/.test(text) ? text : null;
 }
 
+// 단가는 "3,200원/kg", "50만원"처럼 단위·만이 붙어 온다. 붙은 단위가 그 줄의 수량 단위와 같을 때만 읽는다
+// (kg당 단가를 박스 수량에 그대로 쓰면 금액이 틀린다). 만은 10,000을 곱한다. 읽지 못하면 null.
+export function priceText(value: string | null, unit: string | null): string | null {
+  const [amount, per = null, ...rest] = (value ?? "").replace(/\s/g, "").split("/");
+  if (rest.length > 0 || (per !== null && keyOf(per) !== keyOf(unit ?? ""))) return null;
+  const man = /^(.*\d)만(원)?$/.exec(amount);
+  const number = numberText(man ? man[1] : amount);
+  if (number === null || !man) return number;
+  const [whole, fraction = ""] = number.split(".");
+  return (whole + fraction.padEnd(4, "0").slice(0, 4)).replace(/^0+(?=\d)/, "") + (fraction.length > 4 ? "." + fraction.slice(4) : "");
+}
+
+// 단가 뒤 "/단위"를 돌려준다(없으면 null). 단위가 맞지 않을 때 안내 문구에 쓴다.
+const priceUnit = (value: string) => value.replace(/\s/g, "").split("/")[1] ?? null;
+
 // 납기는 정확한 날짜 모양일 때만 보낸다(2026-05-14, 2026.5.14, 2026년 5월 14일). "5월 14일"처럼 연도가 없으면 보내지 않는다.
 export function isoDate(value: string | null): string | null {
   const m = (value ?? "").match(/^\s*(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?\s*$/);
@@ -54,7 +69,10 @@ export function buildRegisterBody(input: RegisterInput, catalog: readonly Catalo
     if (quantity === null) return { ok: false, message: `${where}의 수량 "${line.quantity.value ?? ""}"을(를) 숫자로 읽을 수 없어요. 숫자만 입력해 주세요.` };
     const rawPrice = line.unitPrice.value;
     const hasPrice = rawPrice !== null && rawPrice.trim() !== "";
-    const price = hasPrice ? numberText(rawPrice) : null;
+    const price = hasPrice ? priceText(rawPrice, line.unit.value) : null;
+    const per = hasPrice ? priceUnit(rawPrice) : null;
+    if (hasPrice && price === null && per !== null && keyOf(per) !== keyOf(line.unit.value ?? ""))
+      return { ok: false, message: `${where}의 단가는 ${per}당인데 수량 단위는 "${line.unit.value ?? ""}"이에요. 단가를 ${line.unit.value ?? "수량 단위"}당 숫자로 고쳐 주세요.` };
     if (hasPrice && price === null) return { ok: false, message: `${where}의 단가 "${rawPrice}"을(를) 숫자로 읽을 수 없어요. 숫자만 입력하거나 비워 주세요.` };
     lines.push({ product_id: product.id, quantity, unit: line.unit.value, unit_price: price, price_currency: price === null ? null : input.currency });
   }

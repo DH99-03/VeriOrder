@@ -55,12 +55,14 @@ class ChatGraph:
         *,
         drafts: DraftService | None = None,
         sender_of: Callable[[str], str | None] | None = None,
+        latest_request_of: Callable[[tuple[str, ...]], str | None] | None = None,
         clock: Callable[[], float] = time.perf_counter,
         now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
     ) -> None:
-        """sender_of: 접수 건 id → 그 메일의 보낸 주소(사용자 권한으로 읽음). 질문에 거래처가 없을 때 그 주소를 거래처로 쓴다."""
+        """sender_of: 접수 건 id → 그 메일의 보낸 주소(사용자 권한으로 읽음). 질문에 거래처가 없을 때 그 주소를 거래처로 쓴다.
+        latest_request_of: 거래처 발신 주소들 → 그 주소에서 온 가장 최근 접수 건 id. 접수 건 화면 밖에서 초안을 요청할 때 쓴다."""
         self._app = _build(_with_request_sender(classifier, sender_of), reader, catalog, learned_aliases or {},
-                           clock, now, drafts)
+                           clock, now, drafts, latest_request_of)
 
     def ask(self, question: str, history: Sequence[ChatTurn] = (), request_id: str | None = None) -> ChatResult:
         """입력 점검에 걸리면 모델을 부르기 전에 ChatInputError. 그 밖에는 항상 답을 돌려준다."""
@@ -83,7 +85,7 @@ def _with_request_sender(classifier, sender_of):
     return classify
 
 
-def _build(classify_for_request, reader, catalog, aliases, clock, now, drafts):
+def _build(classify_for_request, reader, catalog, aliases, clock, now, drafts, latest_request_of=None):
     def step(name: str, fn, summarize):
         return traced(name, fn, summarize, clock=clock, now=now)
 
@@ -126,14 +128,14 @@ def _build(classify_for_request, reader, catalog, aliases, clock, now, drafts):
         return {"answer": answer_current(resolution, current)}
 
     def draft(state: ChatState) -> dict:
-        request_id = state.get("request_id")
-        if not request_id:
-            return {"answer": answer_draft_needs_request()}
         resolution = resolve_draft(state["classification"], catalog, aliases, state["question"])
         if resolution.status == "clarify":
             return {"answer": answer_clarify(resolution.message)}
         if resolution.status == "not_found":
             return {"answer": answer_not_found(ChatIntent.DRAFT_REQUEST)}
+        request_id = state.get("request_id") or _latest_request(resolution.topic.customer_name)
+        if not request_id:
+            return {"answer": answer_draft_needs_request()}
         try:
             result = drafts.create(request_id, resolution.topic)
         except KeyError:
@@ -141,6 +143,13 @@ def _build(classify_for_request, reader, catalog, aliases, clock, now, drafts):
         except ClassifierUnavailableError:
             return {"model_unavailable": True, "answer": answer_unavailable()}
         return {"answer": answer_draft(result)}
+
+    def _latest_request(customer_name: str) -> str | None:
+        # 승인 뒤 다른 화면에서 "승인됐다고 메일 써줘"처럼 요청해도, 그 거래처에서 받은 가장 최근 메일을 초안의 접수 건으로 쓴다
+        customer = next((c for c in catalog.customers if c.name == customer_name), None)
+        if latest_request_of is None or customer is None or not customer.sender_addresses:
+            return None
+        return latest_request_of(customer.sender_addresses)
 
     def after_classify(state: ChatState) -> str:
         if "answer" in state:  # 모델을 쓸 수 없어 이미 답이 정해졌다
