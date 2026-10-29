@@ -15,7 +15,7 @@ const shortId = (id: string) => (id.startsWith("sample-") ? id.slice(7) : id.sli
 function Decision({ id, subject, body }: { id: string; subject: string; body: string }) {
   return (
     <div className="decision-row">
-      <form action={approveMail} className="mail-edit">
+      <form id={`send-${id}`} action={approveMail} className="mail-edit">
         <input type="hidden" name="id" value={id} />
         <div className="field">
           <label htmlFor={`subject-${id}`}>제목</label>
@@ -23,19 +23,22 @@ function Decision({ id, subject, body }: { id: string; subject: string; body: st
         </div>
         <div className="field">
           <label htmlFor={`body-${id}`}>본문</label>
-          <textarea id={`body-${id}`} name="body" rows={6} defaultValue={body} required maxLength={5000} />
+          <textarea id={`body-${id}`} name="body" rows={8} defaultValue={body} required maxLength={5000} />
         </div>
-        <button type="submit" className="button">보내기</button>
       </form>
-      <details className="reject-mini">
-        <summary className="button-quiet">보내지 않기</summary>
-        <form action={rejectMail} className="field">
-          <input type="hidden" name="id" value={id} />
-          <label htmlFor={`reason-${id}`}>보내지 않는 사유 (필수)</label>
-          <textarea id={`reason-${id}`} name="reason" rows={2} required />
-          <button type="submit" className="button-quiet">보내지 않기</button>
-        </form>
-      </details>
+      {/* 두 버튼은 한 줄에 둔다. 보내기는 위 양식(form 속성)을 보내고, 보내지 않기는 눌러야 사유 칸이 아래로 펼쳐진다 */}
+      <div className="mail-actions">
+        <button type="submit" form={`send-${id}`} className="button">보내기</button>
+        <details className="reject-mini">
+          <summary className="button-quiet">보내지 않기</summary>
+          <form action={rejectMail} className="field reject-form">
+            <input type="hidden" name="id" value={id} />
+            <label htmlFor={`reason-${id}`}>보내지 않는 사유 (필수)</label>
+            <textarea id={`reason-${id}`} name="reason" rows={2} required />
+            <button type="submit" className="button-quiet">보내지 않기 확정</button>
+          </form>
+        </details>
+      </div>
     </div>
   );
 }
@@ -75,14 +78,6 @@ function MailCard({ mail, customer, selected, linkToInbox }: { mail: OutboundMai
           <li><Icon name="mail" />{mail.toAddress}</li>
           <li><Icon name="file" />만든 시각 {formatReceivedAt(mail.createdAt)}</li>
         </ul>
-        {!pending && (
-          <details className="mail-fold">
-            <summary className="ic-more">
-              메일 본문 보기 <Icon name="chevron" />
-            </summary>
-            <pre className="mail-body">{mail.body}</pre>
-          </details>
-        )}
       </div>
 
       <dl className="ic-fields">
@@ -109,6 +104,15 @@ function MailCard({ mail, customer, selected, linkToInbox }: { mail: OutboundMai
         <div className="ic-expand">
           <Decision id={mail.id} subject={mail.subject} body={mail.body} />
         </div>
+      )}
+      {/* 처리가 끝난 메일의 본문은 카드 전체 폭에서 펼쳐 읽는다(좁은 가운데 칸에 가두지 않는다) */}
+      {!pending && (
+        <details className="mail-fold ic-expand">
+          <summary className="button-quiet">
+            메일 본문 보기 <Icon name="chevron" />
+          </summary>
+          <pre className="mail-body">{mail.body}</pre>
+        </details>
       )}
     </li>
   );
