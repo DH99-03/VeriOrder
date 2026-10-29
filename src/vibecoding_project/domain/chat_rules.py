@@ -253,7 +253,7 @@ def resolve_draft(
 
 def answer_draft(result: DraftResult) -> ChatAnswer:
     """초안은 저장하지 않고 답에 실어 보여 준다. 검토에서 끝내 고치지 못한 점은 초안이 아니라 이 답에 적는다(초안이 거래처에 나갈 수 있어서)."""
-    text = f"질문 메일 초안을 만들었습니다(제목: {result.subject}). 아래에서 저장하면 보낼 메일함에 올라가고, 보낼지는 보낼 메일함에서 정합니다."
+    text = f"메일 초안을 만들었습니다(제목: {result.subject}). 아래에서 저장하면 보낼 메일함에 올라가고, 보낼지는 보낼 메일함에서 정합니다."
     if result.problems:
         text += "\n검토에서 확인이 필요한 점: " + "; ".join(result.problems)
     return ChatAnswer(text, ChatIntent.DRAFT_REQUEST, draft=result)
