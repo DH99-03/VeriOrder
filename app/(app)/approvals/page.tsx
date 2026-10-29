@@ -78,6 +78,10 @@ export default async function Page({ searchParams }: PageProps<"/approvals">) {
                   { label: `전체 ${all.length}`, href: "/approvals", current: filter === "all" },
                   { label: `${OUTBOUND_LABEL.pending} ${countByStatus(all, "pending")}`, href: "/approvals?f=pending", current: filter === "pending", alert: true },
                   { label: `${OUTBOUND_LABEL.sent} ${countByStatus(all, "sent")}`, href: "/approvals?f=sent", current: filter === "sent" },
+                  // 보내기에 실패한 메일은 "다시 보내기"를 눌러야 하므로 1건이라도 있으면 앞줄에 경고로 보인다
+                  ...(countByStatus(all, "failed") > 0 || filter === "failed"
+                    ? [{ label: `${OUTBOUND_LABEL.failed} ${countByStatus(all, "failed")}`, href: "/approvals?f=failed", current: filter === "failed", alert: true }]
+                    : []),
                 ]}
                 more={[
                   { label: `${OUTBOUND_LABEL.approved} ${countByStatus(all, "approved")}`, href: "/approvals?f=approved", current: filter === "approved" },
