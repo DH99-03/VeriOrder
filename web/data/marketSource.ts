@@ -1,0 +1,87 @@
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { priceCard } from "../domain/priceCard";
+import { cardFromApi, commonSettings, distinctPairs, errorCard, type CardView, type PairRow } from "../domain/priceCardFromApi";
+import { ACCESS_TOKEN_COOKIE } from "../infra/accessTokenCookie";
+import { apiUrl } from "../infra/apiOrigin";
+import { createSupabaseServer } from "../infra/supabase";
+import { inboxMode } from "./inboxSource";
+import { getMarketCards, type MarketCard } from "./mockMarket";
+import { getSettings } from "./mockPanels";
+
+export type AnalysisLoad = { cards: CardView[]; testData: boolean; error: string | null; tolerancePct: number | null; baselineDays: number | null };
+
+const MAX_PAIRS = 12; // 쌍마다 서버 함수를 한 번 부른다. 시연 규모(몇 쌍)를 넘기지 않게 막는다
+const ROW_LIMIT = 200;
+const MOCK_UNKNOWNS = ["등급·산지·규격 차이", "수량 할인·계약 조건", "단위 불일치(원/망 등)"];
+const LOAD_FAILED = "단가 카드를 불러오지 못했어요. 잠시 뒤 다시 열어 보세요. 계속되면 관리자에게 알려 주세요.";
+const LOGIN_NEEDED = "로그인 정보를 확인하지 못했어요. 다시 로그인한 뒤 열어 주세요.";
+
+// 시험 자료(가짜)를 같은 카드 모양으로 바꾼다. 계산은 화면 쪽 priceCard가 한다.
+function cardFromMock(card: MarketCard, baselineDays: number, tolerancePct: number): CardView {
+  const result = priceCard(card.agreedPrice, card.series, baselineDays, tolerancePct);
+  const last = [...card.series].reverse().find((r) => r.fetchedAt);
+  const view = {
+    key: `${card.customer}:${card.product}`,
+    customer: card.customer,
+    product: card.product,
+    unit: card.unit,
+    agreed: card.agreedPrice,
+    source: card.source,
+    receivedAt: last?.fetchedAt ?? null,
+    unknown: MOCK_UNKNOWNS,
+    tolerancePct,
+    baselineDays,
+  };
+  if (result.kind === "empty") {
+    return { ...view, tone: "empty", basisDays: baselineDays, result: { kind: "none", message: "시세 자료가 없습니다. 비교하지 않았습니다 (0원이 아닙니다)." } };
+  }
+  const { baseline, deviationPct, low, high, within } = result;
+  const stale = result.kind === "stale" ? { lastDate: result.lastDate, lastValue: result.lastValue } : null;
+  return {
+    ...view,
+    tone: within ? "ok" : "warn",
+    basisDays: result.kind === "ok" ? result.basedOnDays : baselineDays,
+    result: { kind: "compare", within, deviationPct, baseline, low, high, stale },
+  };
+}
+
+async function fetchCard(pair: PairRow, token: string): Promise<CardView> {
+  const query = new URLSearchParams({ customer_id: pair.customer_id, product_id: pair.product_id });
+  try {
+    const response = await fetch(await apiUrl(`/api/price_card?${query}`), {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!response.ok) return errorCard(pair, response.status);
+    return cardFromApi(await response.json().catch(() => null)) ?? errorCard(pair, 500);
+  } catch {
+    return errorCard(pair, 500);
+  }
+}
+
+// 분석 화면의 카드. 실제 DB를 쓸 수 있으면 로그인한 사용자의 권한으로 주문이 있는 거래처·품목 쌍을 읽고(경영은 전체, 일반은 본인 주문),
+// 쌍마다 서버 함수가 계산한 카드를 받는다. 가짜 자료는 접수함과 같은 조건(inboxMode)에서만 쓴다.
+export const loadAnalysis = cache(async (): Promise<AnalysisLoad> => {
+  if ((await inboxMode()) === "mock") {
+    const settings = getSettings();
+    const cards = getMarketCards().map((card) => cardFromMock(card, settings.baselineDays, settings.tolerancePct));
+    return { cards, testData: true, error: null, tolerancePct: settings.tolerancePct, baselineDays: settings.baselineDays };
+  }
+  const empty = { cards: [], testData: false, tolerancePct: null, baselineDays: null };
+  const token = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
+  if (!token) return { ...empty, error: LOGIN_NEEDED };
+
+  const supabase = (await createSupabaseServer())!;
+  const { data, error } = await supabase
+    .from("price_card_view")
+    .select("customer_id,customer_name,product_id,product_name,ordered_at")
+    .order("ordered_at", { ascending: false })
+    .limit(ROW_LIMIT);
+  if (error) return { ...empty, error: LOAD_FAILED };
+
+  const pairs = distinctPairs((data ?? []) as unknown as PairRow[], MAX_PAIRS);
+  const cards = await Promise.all(pairs.map((pair) => fetchCard(pair, token)));
+  return { cards, testData: false, error: null, ...commonSettings(cards) };
+});

@@ -139,6 +139,23 @@ class CardTest(unittest.TestCase):
         self.assertIsNone(body["assessment"])
         self.assertTrue(any("단위 불일치" in u for u in body["unknown"]))
 
+    def test_수집이_저장하는_원_접두어_단위도_연결의_단위와_같게_본다(self):
+        # 실제 DB: 시세 줄은 "원/kg", 연결 표는 "kg". 예전에는 이 둘이 달라 모든 카드가 "단위 불일치"였다(2026-10-29, 실제 데이터로 확인)
+        body = get(FakeSource(history=readings(["2400", "2400", "2400"], unit="원/kg"))).body
+        self.assertEqual((body["baseline"]["value"], body["assessment"]["verdict"]), ("2400.00", "normal"))
+        self.assertFalse(any("단위 불일치" in u for u in body["unknown"]))
+
+    def test_대소문자_공백_호환_문자_차이는_같은_단위로_본다(self):
+        for unit in ("KG", " kg ", "원/ KG", "㎏"):
+            with self.subTest(unit=unit):
+                body = get(FakeSource(history=readings(["2400", "2400", "2400"], unit=unit))).body
+                self.assertFalse(any("단위 불일치" in u for u in body["unknown"]))
+
+    def test_원_접두어를_빼도_다른_단위는_여전히_불일치다(self):
+        body = get(FakeSource(history=readings(["2400", "2400", "2400"], unit="원/포대"))).body
+        self.assertIsNone(body["assessment"])
+        self.assertTrue(any("단위 불일치" in u for u in body["unknown"]))
+
     def test_허용_오차가_없으면_기준가만_보이고_판정하지_않는다(self):
         body = get(FakeSource(settings=CardSettings(None, 3, None))).body
         self.assertIsNotNone(body["baseline"])
