@@ -7,6 +7,7 @@ import type { HistoryEvent } from "../../data/mockReview";
 export function VerdictBanner({ verdict, basis, low }: { verdict: ReviewDetail["verdict"]; basis?: string; low?: boolean }) {
   const why = basis ? ` (근거: ${basis})` : "";
   if (low) return <p className="verdict">판정 확신 낮음{why}. 담당자가 확인해 주세요.</p>;
+  if (verdict.kind === "unknown") return <p className="verdict">신규·수정 판정은 저장되어 있지 않아요. 원문과 추출값을 직접 확인해 주세요.</p>;
   if (verdict.kind === "new") return <p className="verdict">판정: 새 주문이에요{why}.</p>;
   if (verdict.kind === "duplicate") return <p className="verdict">판정: 중복이에요{why}. 주문 {verdict.orderNo}과 같은 내용이라 새 주문을 만들지 않아요.</p>;
   return <p className="verdict">판정: 수정 메일이에요{why}. 주문 {verdict.orderNo}에 이어져요. 승인해야 새 버전이 만들어져요.</p>;

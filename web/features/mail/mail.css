@@ -1,0 +1,7 @@
+/* 메일 연결(S-11): 연결 목록과 안내 */
+.mail-note h2 { font-size: 1.05rem; margin-bottom: 0.5rem; }
+.mail-note ul { margin-left: 1.25rem; display: grid; gap: 0.4rem; }
+.mail-list { list-style: none; display: grid; gap: var(--gap); margin: var(--gap) 0; }
+.mail-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem 1rem; }
+.mail-row .actions { margin: 0; }
+.chip-warn { border-color: var(--color-alert); background: var(--color-alert-bg); color: var(--color-alert); font-weight: 500; }
