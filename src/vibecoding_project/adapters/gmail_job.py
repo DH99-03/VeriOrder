@@ -12,11 +12,16 @@ from vibecoding_project.adapters.supabase_rw import SupabaseRw
 from vibecoding_project.domain.intake import receive_mail
 from vibecoding_project.domain.mail import ParsedMail
 from vibecoding_project.domain.mail_triage import MailRejected
-from vibecoding_project.domain.request import IntakeRequest
+from vibecoding_project.domain.request import AiStage, IntakeRequest
 from vibecoding_project.domain.request_repository import RequestRepository
+from vibecoding_project.domain.workflow import WorkflowResult
 
 Setting = Callable[[str], str | None]
 MAX_PROBLEMS = 5  # 응답이 길어지지 않게, 읽지 못한 메일의 이유는 앞의 몇 개만 남긴다
+MAX_EXTRACT = 5  # 한 번의 수신(5분마다)에서 AI로 추출하는 메일 수. 모델 호출이 느려 함수 제한 시간을 넘지 않게 하고, 남은 메일은 다음 수신에서 이어서 한다
+
+# 접수한 메일을 업로드와 같은 흐름(추출·매칭·검증·판정·질문 초안)으로 처리한다: (원문, 시각, 담당자 id) → 처리 결과
+Process = Callable[[bytes, datetime, str], WorkflowResult]
 
 
 @dataclass(frozen=True)
@@ -53,11 +58,14 @@ class GmailTaggedRepository:
 
 def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, new_id: Callable[[], str] = lambda: str(uuid4()),
                parse: Callable[[bytes], ParsedMail] = parse_eml, limit: int = 25, owner_id: str, query: str | None = None,
-               trusted_senders: frozenset[str] = frozenset()) -> PollResult:
+               trusted_senders: frozenset[str] = frozenset(), process: Process | None = None, max_extract: int = MAX_EXTRACT) -> PollResult:
     """받은편지함의 최근 메일 중 아직 접수하지 않은 것을 접수한다. 새 메일 감지 기준을 따로 저장하지 않는다.
 
     같은 Message-ID는 다시 접수하지 않으므로(receive_mail) 중간에 끊겼다가 다시 불러도 같은 결과로 수렴한다.
     메일 한 통을 읽지 못해도 나머지는 계속한다. Gmail 자체를 읽지 못하면 아무것도 접수하지 않고 '못 읽음'이다.
+
+    process를 주면 접수한 메일을 업로드와 같은 흐름으로 끝까지 처리한다(AI 추출 포함). 추출이 실패한 메일은 접수만 된 채 남고
+    다음 수신에서 이어서 처리한다(handle_incoming_mail이 '접수만 된' 요청을 이어서 처리한다). process가 없으면 접수만 한다.
     """
     try:
         refs = source.recent_refs(limit) if query is None else source.recent_refs(limit, query)
@@ -69,13 +77,23 @@ def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, n
     received = duplicates = failed = skipped = 0
     skip_reasons: set[str] = set()
     problems: list[str] = []
+    extracted = deferred = 0
     for ref in refs:
         try:
-            if repo.find_by_message_id(ref.message_id) is not None:
+            existing = repo.find_by_message_id(ref.message_id)
+            if existing is not None and (process is None or existing.ai_stage is not AiStage.CLASSIFIED):
                 duplicates += 1
                 continue
-            result = receive_mail(source.fetch_raw(ref.gmail_id), tagged, now=now, new_id=new_id, parse=parse,  # type: ignore[arg-type]
-                                 owner_id=owner_id, trusted_senders=trusted_senders)
+            if process is not None and extracted >= max_extract:  # 한도를 넘으면 접수도 미루고 다음 수신에서 한다(메일은 2일 동안 다시 읽힌다)
+                deferred += 1
+                continue
+            raw = source.fetch_raw(ref.gmail_id) if existing is None else existing.raw_eml
+            if process is None:
+                result = receive_mail(raw, tagged, now=now, new_id=new_id, parse=parse,  # type: ignore[arg-type]
+                                     owner_id=owner_id, trusted_senders=trusted_senders)
+            else:
+                extracted += 1
+                result = process(raw, now, owner_id)
         except MailRejected as rejected:
             skipped += 1
             skip_reasons.update(rejected.reasons)
@@ -90,8 +108,16 @@ def poll_inbox(source: GmailSource, repo: RequestRepository, *, now: datetime, n
             if len(problems) < MAX_PROBLEMS:
                 problems.append(f"DB가 요청을 거부했습니다(상태 {error.http_status}, 코드 {error.code}, 사유 {error.reason}).")
             continue
+        except Exception as error:  # 추출(모델 호출 등)에서 난 예기치 못한 오류도 그 메일만 미룬다. 원인 문구에는 비밀이 섞일 수 있어 종류만 남긴다
+            if process is None:
+                raise
+            failed += 1
+            if len(problems) < MAX_PROBLEMS:
+                problems.append(f"메일 추출 중 오류가 났습니다({type(error).__name__}). 접수는 되었고 다음 수신에서 다시 시도합니다.")
+            continue
         received, duplicates = received + (not result.duplicate), duplicates + result.duplicate
     note = f" 제외 {skipped}통({', '.join(sorted(skip_reasons))})." if skipped else ""
+    note += f" 추출 대기 {deferred}통은 다음 수신에서 처리합니다." if deferred else ""
     if received:
         return PollResult("read", now, received, duplicates, failed, f"새 메일 {received}통을 접수했습니다.{note}", tuple(problems), skipped=skipped)
     return PollResult("empty", now, 0, duplicates, failed, f"새 메일이 없습니다.{note}", tuple(problems), skipped=skipped)

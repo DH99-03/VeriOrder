@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -9,7 +10,7 @@ from vibecoding_project.adapters.supabase_outbound_repository import SupabaseOut
 from vibecoding_project.adapters.supabase_request_repository import SupabaseRequestRepository
 from vibecoding_project.adapters.supabase_rw import SupabaseRw
 from vibecoding_project.domain.order_extraction import OrderTextModel
-from vibecoding_project.domain.workflow import WorkflowContext
+from vibecoding_project.domain.workflow import WorkflowContext, handle_incoming_mail
 from vibecoding_project.entrypoints.agreement import AgreementDependencies
 from vibecoding_project.entrypoints.auth import Caller, authenticate
 from vibecoding_project.entrypoints.chat import ChatDependencies
@@ -155,3 +156,26 @@ def outbound_dependencies(setting: Setting) -> OutboundDependencies:
 
     return OutboundDependencies(_login_check(values, service), SupabaseOutboundRepository(service), sender_address_of, owns_mail,
                                 lambda: datetime.now(timezone.utc), lambda: str(uuid4()), sender_for, SupabaseRequestRepository(service))
+
+
+def gmail_process(setting: Setting):
+    """Gmail 수신이 접수한 메일을 업로드와 같은 흐름(추출·매칭·검증·판정·질문 초안)으로 처리하는 단계. 모델 설정이 없으면 None(접수만 한다).
+
+    회사 설정과 카탈로그는 처음 쓸 때 한 번만 읽고 한 번의 수신 안에서 재사용한다. 접수 출처는 gmail로 남긴다."""
+    url, secret, key, model_name = (setting(n) for n in ("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "LLM_API_KEY", "LLM_MODEL"))
+    if not (url and secret and key and model_name):
+        return None
+    rest, cache = SupabaseRw(url, secret), {}
+
+    def process(raw: bytes, now: datetime, owner_id: str):
+        if "ctx" not in cache:
+            import anthropic  # 새 메일이 있을 때만 불러 메일이 없는 수신이 느려지지 않게 한다
+
+            from vibecoding_project.adapters.anthropic_order_model import AnthropicOrderModel
+            from vibecoding_project.adapters.gmail_job import GmailTaggedRepository
+
+            ctx = build_workflow_context(rest, AnthropicOrderModel(anthropic.Anthropic(api_key=key), model_name), model_name)
+            cache["ctx"] = replace(ctx, requests=GmailTaggedRepository(ctx.requests))
+        return handle_incoming_mail(cache["ctx"], raw, now=now, owner_id=owner_id)
+
+    return process
