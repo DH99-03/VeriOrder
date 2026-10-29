@@ -1,4 +1,5 @@
 import type { CardResult, CardView } from "../../domain/priceCardFromApi";
+import { TrendSpark } from "./TrendSpark";
 import "./analysis.css";
 
 const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
@@ -57,6 +58,7 @@ export function PriceCards({ cards }: { cards: CardView[] }) {
               <li key={c.key} className={`price-card price-card-${c.tone}`}>
                 <h3>{c.product}</h3>
                 <Result result={c.result} agreed={c.agreed} />
+                {c.result.kind === "compare" && <TrendSpark points={c.trend} tolerancePct={c.tolerancePct} />}
                 {c.unknown.length > 0 && (
                   <details className="why">
                     <summary aria-label="근거와 알 수 없는 것 보기" title="근거와 알 수 없는 것">

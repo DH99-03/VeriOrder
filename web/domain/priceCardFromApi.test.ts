@@ -106,3 +106,18 @@ test("회사 설정은 값이 있는 첫 카드에서 가져오고 없으면 nul
   assert.deepEqual(commonSettings([without, withSettings!]), { tolerancePct: 10, baselineDays: 3 });
   assert.deepEqual(commonSettings([without]), { tolerancePct: null, baselineDays: null });
 });
+
+test("서버의 편차 추이는 그대로 담고, 깨진 줄은 건너뛴다", () => {
+  const trend = [
+    { day: "2026-10-26", baseline: "1200.00", deviation_pct: "4.2" },
+    { day: "2026-10-27", baseline: "1210.00", deviation_pct: "3.3" },
+    { day: "", baseline: "1", deviation_pct: "1" },
+    { day: "2026-10-28", baseline: "1", deviation_pct: "abc" },
+  ];
+  assert.deepEqual(cardFromApi(response({ trend }))?.trend, [
+    { day: "2026-10-26", deviationPct: 4.2 },
+    { day: "2026-10-27", deviationPct: 3.3 },
+  ]);
+  assert.deepEqual(cardFromApi(response({ trend: "nope" }))?.trend, []);
+  assert.deepEqual(errorCard(pair("1", "a"), 404).trend, []);
+});
