@@ -41,7 +41,7 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
       </div>
       <div className={picked ? (typeof o === "string" ? "split" : "split split-auto") : undefined}>
         <div>
-          <OrderList emptyText={query ? `“${query}”에 맞는 주문이 없어요.` : undefined} orders={orders} customers={customers} selectedId={picked?.id} query={query}
+          <OrderList emptyText={query ? `“${query}”에 맞는 주문이 없어요.` : allOrders.length > 0 ? "이 탭에 해당하는 주문이 없어요. 전체 탭에서 다른 주문을 볼 수 있어요." : undefined} orders={orders} customers={customers} selectedId={picked?.id} query={query}
             header={
             <div className="list-head">
               <InboxTabs

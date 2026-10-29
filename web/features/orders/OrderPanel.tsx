@@ -98,7 +98,12 @@ export function OrderPanel({ order, requests, closeHref }: { order: Order; reque
         )}
       </details>
       <p className="small">
-        <Link href={`/inbox/${encodeURIComponent(latest.fromRequestId)}`}>원문 접수 건 보기</Link>
+        {/* 시험 자료에는 근거 접수 건이 없는 주문이 있다. 없는 건으로 가면 404라 링크 대신 그렇다고 알린다 */}
+        {requests.find((r) => r.requestId === latest.fromRequestId)?.exists ? (
+          <Link href={`/inbox/${encodeURIComponent(latest.fromRequestId)}`}>원문 접수 건 보기</Link>
+        ) : (
+          <span className="muted">원문 접수 건이 시험 자료에 없어요</span>
+        )}
       </p>
     </aside>
   );
