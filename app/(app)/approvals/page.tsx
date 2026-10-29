@@ -7,7 +7,7 @@ import { loadInbox } from "@/web/data/inboxSource";
 import { composeOptions } from "@/web/domain/outboundCompose";
 import { ComposeMail } from "@/web/features/approvals/ComposeMail";
 import { getReview } from "@/web/data/mockReview";
-import { countByStatus, OUTBOUND_LABEL, type OutboundStatus } from "@/web/domain/outbound";
+import { countByStatus, OUTBOUND_LABEL } from "@/web/domain/outbound";
 import { InboxTabs } from "@/web/features/inbox/InboxTabs";
 import { requireAccess } from "@/web/features/auth/guard";
 import { MailDetail, MailList, OutboxList } from "@/web/features/approvals/OutboxList";
