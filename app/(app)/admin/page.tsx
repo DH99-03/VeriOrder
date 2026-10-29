@@ -1,4 +1,6 @@
 import { Notice } from "@/web/components/Notice";
+import { NotReady } from "@/web/components/NotReady";
+import { inboxMode } from "@/web/data/inboxSource";
 import { getInboxItems } from "@/web/data/mockInbox";
 import { getMembers, getOutbox } from "@/web/data/mockPanels";
 import { getHistory } from "@/web/data/mockReview";
@@ -11,6 +13,8 @@ export const metadata = { title: "관리자" };
 
 export default async function Page({ searchParams }: PageProps<"/admin">) {
   await requireAccess("/admin");
+  // shortcut: 집계·회원 목록·요청 기록은 아직 가짜 자료다. 실제 DB로 로그인하면 가짜 숫자 대신 준비 중 안내만 보이고, 연결할 때 이 분기를 지운다.
+  if ((await inboxMode()) === "db") return <NotReady title="관리자" text="회원·역할, 집계, 요청 기록은 아직 실제 DB와 연결되지 않았어요. 연결되면 여기서 확인할 수 있어요." backHref="/more" backLabel="더보기로" />;
   const { result } = await searchParams;
   const items = getInboxItems();
   const outbox = getOutbox();

@@ -1,4 +1,6 @@
 import { Notice } from "@/web/components/Notice";
+import { NotReady } from "@/web/components/NotReady";
+import { inboxMode } from "@/web/data/inboxSource";
 import { getInboxItems } from "@/web/data/mockInbox";
 import { getOutbox } from "@/web/data/mockPanels";
 import { getReview } from "@/web/data/mockReview";
@@ -21,6 +23,8 @@ const NOTICES: Record<string, { text: string; urgent: boolean }> = {
 
 export default async function Page({ searchParams }: PageProps<"/approvals">) {
   await requireAccess("/approvals");
+  // shortcut: 발송 메일(승인 대기함)은 아직 가짜 저장소다. 실제 DB로 로그인하면 가짜 목록 대신 준비 중 안내만 보이고, 연결할 때 이 분기를 지운다.
+  if ((await inboxMode()) === "db") return <NotReady title="승인 대기함" text="거래처로 나가는 메일의 승인은 아직 실제 서버와 연결되지 않았어요. 연결되면 여기서 승인하고, 승인 전에는 아무 메일도 나가지 않아요." />;
   const { result, ref, f } = await searchParams;
   const filter = f === "pending" || f === "approved" || f === "sent" || f === "rejected" ? f : "all";
   const refId = typeof ref === "string" ? ref : null;
