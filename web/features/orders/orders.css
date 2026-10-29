@@ -78,3 +78,4 @@ del {
   .split .ic-phone-right { display: grid; justify-items: start; gap: 4px; margin-top: 2px; text-align: left; color: var(--muted); font-size: var(--fs-base); }
   .split .ic-phone-right strong { font-weight: 400; }
 }
+.panel.pinned a, .version a { position: relative; display: inline-block; }

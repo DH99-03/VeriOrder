@@ -108,6 +108,7 @@
 }
 
 .why > summary {
+  position: relative;
   position: absolute;
   top: 0.6rem;
   right: 0.6rem;

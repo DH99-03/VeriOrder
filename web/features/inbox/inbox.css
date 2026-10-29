@@ -59,6 +59,6 @@
 @media (forced-colors: active) { .upload-pop { border-color: CanvasText; background: Canvas; } }
 .upload-pop-head { display: flex; align-items: center; justify-content: space-between; }
 .upload-pop p, .upload-pop label { margin: 0; }
-.upload-x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.upload-x { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
 .upload-x:hover { background: var(--color-select); color: var(--color-brand); }
 .upload-row input[type="file"] { flex: 1 1 100%; }
