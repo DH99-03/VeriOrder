@@ -334,6 +334,7 @@ kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; ba
 .pipeline-chip[aria-current="true"]::after { border-color: var(--color-brand); }
 .pipeline-pct { font-size: 0.85rem; font-weight: 500; color: var(--text); }
 .pipeline-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--color-line); }
+.pipeline-count { display: inline-flex; align-items: baseline; gap: 0.2rem; }
 .pipeline-unit { font-size: 0.85rem; color: var(--muted); }
 .pipeline-chip[aria-current="true"] .pipeline-unit { color: inherit; }
 .pipeline-tabs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; width: 100%; }
