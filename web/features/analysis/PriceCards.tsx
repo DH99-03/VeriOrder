@@ -1,9 +1,24 @@
 import type { CardResult, CardView } from "../../domain/priceCardFromApi";
+import { Icon } from "../../components/Icon";
 import { TrendSpark } from "./TrendSpark";
 import "./analysis.css";
 
 const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
 const pct = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}%`;
+
+// 권장 범위를 띠로, 현재(합의) 단가를 점으로 보인다. 숫자는 아래 글자로도 있어서 색·위치에만 의존하지 않는다.
+function RangeBar({ low, high, current }: { low: number; high: number; current: number | null }) {
+  const pad = Math.max((high - low) * 0.35, 1);
+  const min = Math.min(low, current ?? low) - pad;
+  const max = Math.max(high, current ?? high) + pad;
+  const at = (v: number) => `${(((v - min) / (max - min)) * 100).toFixed(1)}%`;
+  return (
+    <div className="range-bar" aria-hidden="true">
+      <span className="range-band" style={{ left: at(low), width: `${(((high - low) / (max - min)) * 100).toFixed(1)}%` }} />
+      {current !== null && <span className="range-dot" style={{ left: at(current) }} />}
+    </div>
+  );
+}
 
 function Result({ result, agreed }: { result: CardResult; agreed: number | null }) {
   if (result.kind === "none") {
@@ -11,10 +26,14 @@ function Result({ result, agreed }: { result: CardResult; agreed: number | null 
   }
   return (
     <>
-      <p className={result.within ? "state state-ok" : "state state-warn"}>{result.within ? "정상 · 권장 범위 안" : "경고 · 권장 범위 밖"}</p>
+      <p className={result.within ? "state state-ok" : "state state-warn"}>
+        <Icon name={result.within ? "check" : "alert"} />
+        {result.within ? "정상 · 권장 범위 안" : "경고 · 권장 범위 밖"}
+      </p>
       <p className="deviation" aria-label="편차">
         {pct(result.deviationPct)}
       </p>
+      <RangeBar low={result.low} high={result.high} current={agreed} />
       <dl className="figures">
         {agreed !== null && (
           <div>

@@ -1,4 +1,5 @@
 import { uploadEml } from "./actions";
+import { UploadClose } from "./UploadClose";
 
 const NOTICES = {
   accepted: { text: "접수했어요. 목록 맨 위에서 확인하세요.", urgent: false },
@@ -10,23 +11,35 @@ const NOTICES = {
   failed: { text: "메일을 접수하지 못했어요. 잠시 뒤 다시 올려 보세요. 계속되면 관리자에게 알려 주세요.", urgent: true },
 } as const;
 
+// 버튼 아래 작은 팝오버(폭 270px): 버튼을 다시 누르거나 X, Esc로 닫힌다. 올린 결과(접수했어요 등)는 팝오버 밖에 보여서 닫혀도 보인다.
+// 오류가 났을 때만 팝오버를 열어 둔다(다시 올릴 수 있게).
 export function UploadForm({ result }: { result?: string }) {
   const notice = result && result in NOTICES ? NOTICES[result as keyof typeof NOTICES] : null;
   return (
-    <details id="upload" className="upload" open={notice !== null}>
-      <summary>.eml 올리기</summary>
-      <form action={uploadEml}>
-        <label htmlFor="eml">주문 메일 파일(.eml)</label>
-        <div className="upload-row">
-          <input id="eml" name="eml" type="file" accept=".eml,message/rfc822" required />
-          <button type="submit" className="button-quiet">올리기</button>
+    <div className="upload-wrap">
+      <details id="upload" className="upload" open={notice?.urgent === true}>
+        <summary className="button-quiet" aria-controls="upload-pop">.eml 올리기</summary>
+        <div id="upload-pop" role="dialog" aria-label=".eml 올리기" className="upload-pop">
+          <div className="upload-pop-head">
+            <strong>.eml 올리기</strong>
+            <UploadClose />
+          </div>
+          <p className="muted small">파일을 고르거나 끌어다 놓으세요. 올리면 자동으로 닫히고 &ldquo;접수했어요&rdquo;가 나와요.</p>
+          <form action={uploadEml}>
+            <label htmlFor="eml">주문 메일 파일(.eml)</label>
+            <div className="upload-row">
+              <input id="eml" name="eml" type="file" accept=".eml,message/rfc822" required />
+              <button type="submit" className="button">올리기</button>
+            </div>
+          </form>
+          <p className="muted small">Esc로 닫혀요.</p>
         </div>
-      </form>
+      </details>
       {notice && (
         <p role={notice.urgent ? "alert" : "status"} className={notice.urgent ? "notice notice-error" : "notice"}>
           {notice.text}
         </p>
       )}
-    </details>
+    </div>
   );
 }
