@@ -1,6 +1,7 @@
 // 서버 함수 GET /api/price_card의 응답(docs/features/analysis-card.md 3장)을 분석 화면 카드 모양으로 바꾼다.
 // 편차·권장 범위·기준가는 서버가 계산한 값을 그대로 보인다. 화면에서 다시 계산하지 않는다(FR-009, FR-037).
 
+import { formatReceivedAt } from "./inbox.ts";
 import type { TrendPoint } from "./trendChart.ts";
 
 export type CardTone = "ok" | "warn" | "empty";
@@ -167,4 +168,11 @@ export function commonSettings(cards: readonly CardView[]): { tolerancePct: numb
     tolerancePct: cards.find((c) => c.tolerancePct !== null)?.tolerancePct ?? null,
     baselineDays: cards.find((c) => c.baselineDays !== null)?.baselineDays ?? null,
   };
+}
+
+// 화면 위쪽에 보일 "시세 받은 시각". 카드마다 받은 시각이 다르므로 가장 최근 것을 한국 시간으로 보인다.
+// 읽을 수 없는 시각은 건너뛰고, 하나도 없으면 null이다(없는 시각을 지어내지 않는다).
+export function latestReceivedAt(cards: readonly Pick<CardView, "receivedAt">[]): string | null {
+  const times = cards.map((c) => (c.receivedAt ? Date.parse(c.receivedAt) : Number.NaN)).filter(Number.isFinite);
+  return times.length === 0 ? null : formatReceivedAt(new Date(Math.max(...times)).toISOString());
 }

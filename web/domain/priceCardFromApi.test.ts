@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cardFromApi, commonSettings, distinctPairs, errorCard, type PairRow } from "./priceCardFromApi.ts";
+import { formatReceivedAt } from "./inbox.ts";
+import { cardFromApi, commonSettings, distinctPairs, errorCard, latestReceivedAt, type PairRow } from "./priceCardFromApi.ts";
 
 // 서버가 실제로 주는 모양(entrypoints/price_card.py card_to_dict): 금액은 소수 둘째 자리 문자열, 편차는 소수 첫째 자리 문자열
 const response = (over: Record<string, unknown> = {}) => ({
@@ -120,4 +121,20 @@ test("서버의 편차 추이는 그대로 담고, 깨진 줄은 건너뛴다", 
   ]);
   assert.deepEqual(cardFromApi(response({ trend: "nope" }))?.trend, []);
   assert.deepEqual(errorCard(pair("1", "a"), 404).trend, []);
+});
+
+const at = (receivedAt: string | null) => ({ receivedAt });
+
+test("화면 위쪽에는 카드들 중 가장 최근에 받은 시세 시각을 한국 시간으로 보인다", () => {
+  const latest = latestReceivedAt([at("2026-10-29T01:19:00+00:00"), at("2026-10-29T03:30:00+00:00"), at(null), at("2026-10-28T23:00:00+00:00")]);
+  assert.equal(latest, formatReceivedAt("2026-10-29T03:30:00+00:00"));
+});
+
+test("받은 시각이 하나도 없으면 null이다(없는 시각을 지어내지 않는다)", () => {
+  assert.equal(latestReceivedAt([at(null), at(null)]), null);
+  assert.equal(latestReceivedAt([]), null);
+});
+
+test("읽을 수 없는 시각 글자는 건너뛰고 읽을 수 있는 것 중에서 고른다", () => {
+  assert.equal(latestReceivedAt([at("읽을 수 없음"), at("2026-10-29T01:19:00+00:00")]), formatReceivedAt("2026-10-29T01:19:00+00:00"));
 });
