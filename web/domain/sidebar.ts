@@ -20,5 +20,25 @@ export const PEEK_LEAVE_MARGIN = 24;
 export const PEEK_CLOSE_DELAY = 300;
 export const leftPeek = (pointerX: number, sidebarRight: number) => pointerX > sidebarRight + PEEK_LEAVE_MARGIN;
 
+// 사이드바는 세 상태다. closed는 숨김, peek은 마우스를 대서 본문 위에 겹쳐 잠깐 보이는 것(본문이 밀리지 않는다), pinned는 고정(본문이 옆으로 밀린다).
+export type SidebarMode = "closed" | "peek" | "pinned";
+// hover: 손잡이에 마우스를 댐 / leave: 커서가 사이드바에서 멀어짐 / pin: 고정 버튼 / handle: 손잡이를 누름 / escape: Esc
+export type SidebarEvent = "hover" | "leave" | "pin" | "handle" | "escape";
+
+export function nextSidebarMode(mode: SidebarMode, event: SidebarEvent): SidebarMode {
+  switch (event) {
+    case "hover":
+      return mode === "closed" ? "peek" : mode;
+    case "leave":
+      return mode === "peek" ? "closed" : mode; // 고정된 사이드바는 커서가 멀어져도 그대로다
+    case "pin":
+      return mode === "pinned" ? "peek" : "pinned"; // 고정을 풀 때 커서는 아직 사이드바 위라서 엿보기로 남았다가 멀어지면 닫힌다
+    case "handle":
+      return mode === "pinned" ? "closed" : "pinned"; // 닫힘이나 엿보기에서 누르면 고정, 고정에서 누르면 닫힘
+    case "escape":
+      return "closed";
+  }
+}
+
 // 끌기 시작 폭(열려 있으면 최대 폭, 닫혀 있으면 0)에 움직인 거리를 더한 폭.
 export const draggedWidth = (startWidth: number, dx: number, max: number) => clampSidebar(startWidth + dx, max);

@@ -101,8 +101,8 @@
   .icon-button.bell-web { display: none; }
 }
 
-/* ── 사이드바: 평소엔 숨기고, 왼쪽 가장자리 손잡이를 끌거나 누르면 나온다(본문을 옆으로 민다). 웹(768px 이상)에서만 ── */
-.sidebar-handle { display: none; }
+/* ── 사이드바: 평소엔 숨긴다. 손잡이에 마우스를 대면 본문 위에 겹쳐 보이고(peek, 본문은 안 밀린다), 고정 버튼이나 손잡이를 누르면 열린 채로 남아 본문을 옆으로 민다(open). 웹(768px 이상)에서만 ── */
+.sidebar-handle, .sidebar-pin { display: none; }
 .topbar > .wordmark, .topbar-end > .chip-test { display: none; }
 @media (min-width: 768px) {
   .app-shell { --sidebar-width: 0px; }
@@ -119,6 +119,14 @@
   .sidebar-grip { width: 6px; height: 60px; border: 1px solid var(--grid); border-left: 0; border-radius: 0 6px 6px 0; background: var(--surface); transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out; }
   .sidebar-handle:hover .sidebar-grip, .sidebar-handle:focus-visible .sidebar-grip { border-color: var(--color-brand); box-shadow: var(--glow-hover); }
   .app-shell[data-sidebar="open"] .sidebar-handle { margin-left: -1rem; }
+  /* 엿보기: 칸(--sidebar-width)은 0 그대로라 본문이 밀리지 않고, 사이드바만 본문 위에 겹쳐 뜬다 */
+  .app-shell[data-sidebar="peek"] .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 13; width: 11rem; visibility: visible; border-right: 1px solid var(--color-line); box-shadow: 8px 0 24px rgba(31, 78, 140, 0.14); transition: none; }
+  .app-shell[data-sidebar="peek"] .sidebar-handle { left: 11rem; margin-left: -1rem; }
+  /* 고정 버튼: 사이드바 맨 위에 크게. 고정되면 주색으로 채워 상태가 한눈에 보인다 */
+  .sidebar-pin { order: -1; display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: var(--touch-min); margin-bottom: 0.5rem; padding: 0 0.6rem; border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-base); font-weight: 500; white-space: nowrap; cursor: pointer; }
+  .sidebar-pin .icon { width: 1rem; height: 1rem; }
+  .sidebar-pin:hover { border-color: var(--color-brand); box-shadow: var(--glow-hover); }
+  .sidebar-pin[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-card); }
 }
 @media (max-width: 767px) { .topbar-search input { height: var(--touch-min); } }
 
