@@ -7,7 +7,7 @@ from vibecoding_project.domain.chat import (
     AgreementFact, AgreementKind, ChatInputError, ChatIntent, ChatTurn, Classification)
 from vibecoding_project.domain.chat_rules import (
     MAX_HISTORY_TURNS, MAX_QUESTION_CHARS, answer_clarify, answer_current, answer_evidence, answer_not_found,
-    answer_out_of_scope, answer_refusal, answer_unavailable, answer_unsupported, check_question, format_value, has_action_request, match_customer,
+    answer_out_of_scope, answer_refusal, answer_unavailable, answer_unsupported, check_question, format_value, has_action_request, match_customer, screen_for,
     resolve_entities, trim_history)
 
 D = Decimal
@@ -194,6 +194,51 @@ class AnswerTest(unittest.TestCase):
     def test_clarify_and_out_of_scope(self):
         self.assertEqual(answer_clarify("어느 거래처인가요?").clarification, "어느 거래처인가요?")
         self.assertEqual(answer_out_of_scope().intent, ChatIntent.OUT_OF_SCOPE)
+
+
+class ScreenHintTest(unittest.TestCase):
+    """챗봇이 답하지 않는 화면 정보("승인 대기" 등)를 물으면 어디서 확인하는지 알려 준다(조각 33)."""
+
+    def test_questions_about_other_screens_name_the_screen(self):
+        cases = {
+            "승인 대기 중인 메일 있어?": "승인 대기함",
+            "오늘 들어온 새 메일 몇 건이야?": "접수함",
+            "등록된 주문 목록 보여줘": "주문 화면",
+            "시세 대비 편차가 얼마야?": "분석 화면",
+            "허용 오차가 몇 %야?": "회사 설정 화면",
+            "Gmail 연결 상태 알려줘": "설정의 메일 연결 화면",
+        }
+        for question, screen in cases.items():
+            with self.subTest(question):
+                self.assertEqual(screen_for(question), screen)
+
+    def test_agreement_lookups_and_small_talk_get_no_screen(self):
+        for question in ("가상식당 양파 지금 단가 얼마야?", "그 단가 어느 메일에서 합의했어?", "주문 등록해줘", "오늘 날씨 어때?", ""):
+            with self.subTest(question):
+                self.assertIsNone(screen_for(question))
+
+    def test_out_of_scope_answer_points_to_the_screen_without_numbers(self):
+        answer = answer_out_of_scope("승인 대기 중인 메일 있어?")
+        self.assertEqual(answer.intent, ChatIntent.OUT_OF_SCOPE)
+        self.assertIn("승인 대기함에서 확인해 주세요", answer.text)
+        self.assertNotIn("관련 없는", answer.text)  # 업무 질문인데 "업무와 관련 없다"고 하면 안 된다
+        self.assertFalse(any(ch.isdigit() for ch in answer.text))
+
+    def test_without_a_screen_the_old_out_of_scope_text_stays(self):
+        self.assertIn("관련 없는 질문", answer_out_of_scope("오늘 날씨 어때?").text)
+        self.assertEqual(answer_out_of_scope().text, answer_out_of_scope("").text)
+
+    def test_a_status_question_about_a_screen_gets_the_screen_not_the_negotiation_notice(self):
+        # 실제 모델이 "승인 대기 중인 메일 있어?"를 status로 분류한다. 협의 상태를 물은 것이 아니므로 "협의 상태 질문은…"이라 답하면 어색하다
+        answer = answer_unsupported(ChatIntent.STATUS, "승인 대기 중인 메일 있어?")
+        self.assertEqual(answer.intent, ChatIntent.STATUS)
+        self.assertIn("승인 대기함에서 확인해 주세요", answer.text)
+        self.assertNotIn("협의 상태", answer.text)
+
+    def test_a_real_status_question_and_draft_requests_keep_their_notice(self):
+        self.assertIn("아직 지원하지 않습니다", answer_unsupported(ChatIntent.STATUS, "협의 어디까지 됐어?").text)
+        self.assertEqual(answer_unsupported(ChatIntent.STATUS).text, answer_unsupported(ChatIntent.STATUS, "협의 어디까지 됐어?").text)
+        self.assertIn("아직 지원하지 않습니다", answer_unsupported(ChatIntent.DRAFT_REQUEST, "승인 대기함에 올릴 초안 써줘").text)
 
 
 if __name__ == "__main__":

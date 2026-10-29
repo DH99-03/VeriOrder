@@ -24,6 +24,7 @@ UNSUPPORTED_TEXT = {
     ChatIntent.STATUS: "협의 상태 질문은 아직 지원하지 않습니다.",
     ChatIntent.DRAFT_REQUEST: "질문 메일 초안 요청은 아직 지원하지 않습니다.",
 }
+SCREEN_HINT_TEXT = "챗봇은 거래처와 합의한 단가·수량·납기만 조회합니다. 이 내용은 {screen}에서 확인해 주세요."
 DRAFT_NEEDS_REQUEST_TEXT = "초안을 올릴 접수 건을 알 수 없습니다. 접수 건 화면에서 챗봇을 열어 다시 요청해 주세요."
 DRAFT_REQUEST_NOT_FOUND_TEXT = "접수 건을 찾을 수 없습니다. 본인이 접수한 건에서만 초안을 만들 수 있습니다."
 UNAVAILABLE_TEXT = "지금은 질문을 이해하지 못했습니다. 잠시 뒤 다시 시도해 주세요. 저장된 값은 바뀌지 않았습니다."
@@ -149,12 +150,32 @@ def answer_clarify(message: str) -> ChatAnswer:
     return ChatAnswer(message, ChatIntent.UNCLEAR, clarification=message)
 
 
-def answer_out_of_scope() -> ChatAnswer:
-    return ChatAnswer(OUT_OF_SCOPE_TEXT, ChatIntent.OUT_OF_SCOPE)
+# 챗봇이 답하지 않는 정보(승인 대기, 접수, 주문 목록 등)를 묻는 말 → 그것을 볼 수 있는 화면(docs/IA.md). 위에서부터 먼저 맞는 것을 쓴다.
+_SCREENS = (
+    (("승인 대기", "승인대기", "발송 대기", "보낼 메일", "나갈 메일"), "승인 대기함"),
+    (("접수함", "접수 건", "접수된", "새 메일", "업로드"), "접수함"),
+    (("주문 목록", "주문번호", "등록된 주문", "주문 상세", "주문 내역"), "주문 화면"),
+    (("시세", "환율", "편차", "권장 범위", "분석"), "분석 화면"),
+    (("허용 오차", "회사 설정", "상품 단위", "별칭"), "회사 설정 화면"),
+    (("gmail 연결", "메일함 연결", "메일 연결"), "설정의 메일 연결 화면"),
+)
 
 
-def answer_unsupported(intent: ChatIntent) -> ChatAnswer:
-    return ChatAnswer(UNSUPPORTED_TEXT[intent], intent)
+def screen_for(question: str) -> str | None:
+    """질문이 챗봇 범위 밖의 화면 정보를 묻는 것이면 그 화면 이름을, 아니면 None."""
+    text = question.casefold()
+    return next((screen for words, screen in _SCREENS if any(word in text for word in words)), None)
+
+
+def answer_out_of_scope(question: str = "") -> ChatAnswer:
+    screen = screen_for(question)
+    return ChatAnswer(OUT_OF_SCOPE_TEXT if screen is None else SCREEN_HINT_TEXT.format(screen=screen), ChatIntent.OUT_OF_SCOPE)
+
+
+def answer_unsupported(intent: ChatIntent, question: str = "") -> ChatAnswer:
+    # 모델이 화면 정보를 묻는 말("승인 대기 중인 메일 있어?")을 협의 상태(status)로 분류해도 협의 상태 안내가 아니라 화면을 알려 준다
+    screen = screen_for(question) if intent is ChatIntent.STATUS else None
+    return ChatAnswer(UNSUPPORTED_TEXT[intent] if screen is None else SCREEN_HINT_TEXT.format(screen=screen), intent)
 
 
 def answer_unavailable() -> ChatAnswer:

@@ -20,7 +20,7 @@ from vibecoding_project.domain.chat_rules import (
     GENERIC_CLARIFY_TEXT, Resolution, answer_clarify, answer_current, answer_draft, answer_draft_needs_request,
     answer_draft_request_not_found, answer_evidence, answer_not_found,
     answer_out_of_scope, answer_refusal, answer_unavailable, answer_unsupported, check_question, has_action_request,
-    resolve_draft, resolve_entities, trim_history)
+    resolve_draft, resolve_entities, screen_for, trim_history)
 
 _LOOKUP_INTENTS = (ChatIntent.CURRENT_VALUE, ChatIntent.EVIDENCE)
 _STEP_LIMIT = 12  # 그래프에 반복이 없어 닿을 일이 없지만, 실수로 반복이 생겨도 멈추게 하는 안전 상한
@@ -86,9 +86,11 @@ def _build(classifier, reader, catalog, aliases, clock, now, drafts):
         if intent is ChatIntent.ACTION_REQUEST:
             return {"answer": answer_refusal()}
         if intent is ChatIntent.OUT_OF_SCOPE:
-            return {"answer": answer_out_of_scope()}
+            return {"answer": answer_out_of_scope(state["question"])}
         if intent in (ChatIntent.STATUS, ChatIntent.DRAFT_REQUEST):
-            return {"answer": answer_unsupported(intent)}
+            return {"answer": answer_unsupported(intent, state["question"])}
+        if screen_for(state["question"]) is not None:  # unclear로 분류돼도 화면 정보를 묻는 말이면 되묻지 않고 화면을 알려 준다
+            return {"answer": answer_out_of_scope(state["question"])}
         return {"answer": answer_clarify(GENERIC_CLARIFY_TEXT)}
 
     def resolve(state: ChatState) -> dict:
