@@ -3,6 +3,7 @@ import type { InboxItem } from "../domain/inbox";
 import { toInboxItems, type DbInboxRow, type SenderMap } from "../domain/inboxFromDb";
 import { createSupabaseServer } from "../infra/supabase";
 import { getInboxItems } from "./mockInbox";
+import { getAuthUser } from "./session";
 
 export type InboxLoad = { items: InboxItem[]; testData: boolean; error: string | null; truncatedTotal: number | null };
 
@@ -15,10 +16,7 @@ const SELECT = "id,status,ai_stage,created_at,mail_messages(message_id,source,fr
 // 실제 DB를 쓸 수 있는지: TEST_DATA_MODE가 꺼져 있고, Supabase 설정이 있고, Supabase로 로그인한 상태(개발용 가짜 로그인이 아님).
 export const inboxMode = cache(async (): Promise<"db" | "mock"> => {
   if (process.env.TEST_DATA_MODE === "1") return "mock";
-  const supabase = await createSupabaseServer();
-  if (!supabase) return "mock";
-  const { data } = await supabase.auth.getUser();
-  return data.user ? "db" : "mock";
+  return (await getAuthUser()) ? "db" : "mock";
 });
 
 export const loadInbox = cache(async (): Promise<InboxLoad> => {
