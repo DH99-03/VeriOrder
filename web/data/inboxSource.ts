@@ -4,6 +4,7 @@ import { toInboxItems, type DbInboxRow, type SenderMap } from "../domain/inboxFr
 import { createSupabaseServer } from "../infra/supabase";
 import { getInboxItems } from "./mockInbox";
 import { getAuthUser } from "./session";
+import { timed } from "../infra/perf";
 
 export type InboxLoad = { items: InboxItem[]; testData: boolean; error: string | null; truncatedTotal: number | null };
 
@@ -23,10 +24,10 @@ export const loadInbox = cache(async (): Promise<InboxLoad> => {
   if ((await inboxMode()) === "mock") return { items: getInboxItems(), testData: true, error: null, truncatedTotal: null };
   const supabase = (await createSupabaseServer())!;
 
-  const [requests, senders] = await Promise.all([
+  const [requests, senders] = await timed("inbox.read", () => Promise.all([
     supabase.from("requests").select(SELECT, { count: "exact" }).order("created_at", { ascending: false }).limit(LIMIT),
     supabase.from("customer_senders").select("address, customers(name)"),
-  ]);
+  ]));
   // 거래처 조회가 실패하면 모든 카드가 "거래처 미식별"로 보여 담당자가 잘못 고를 수 있으므로 일부만 보이지 않고 오류로 알린다.
   if (requests.error || senders.error) {
     return { items: [], testData: false, error: "접수 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 보세요. 계속되면 관리자에게 알려 주세요.", truncatedTotal: null };

@@ -10,6 +10,7 @@ import { inboxMode } from "./inboxSource";
 import { getMarketCards, type MarketCard } from "./mockMarket";
 import { getSettings } from "./mockPanels";
 import { fetchCard } from "./priceCardFetch";
+import { timed } from "../infra/perf";
 
 export type AnalysisLoad = { cards: CardView[]; testData: boolean; error: string | null; tolerancePct: number | null; baselineDays: number | null; maxPairs: number | null }; // maxPairs는 쌍이 잘렸을 때만 값이 있다
 
@@ -59,7 +60,7 @@ function cardFromMock(card: MarketCard, baselineDays: number, tolerancePct: numb
 }
 
 const requestCard = (token: string) => async (query: string) =>
-  fetch(await apiUrl(`/api/price_card?${query}`), { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(20_000) });
+  timed("price_card.call", async () => fetch(await apiUrl(`/api/price_card?${query}`), { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(20_000) }));
 
 // 분석 화면의 카드. 실제 DB를 쓸 수 있으면 로그인한 사용자의 권한으로 주문이 있는 거래처·품목 쌍을 읽고(경영은 전체, 일반은 본인 주문),
 // 쌍마다 서버 함수가 계산한 카드를 받는다. 가짜 자료는 접수함과 같은 조건(inboxMode)에서만 쓴다.
@@ -74,11 +75,11 @@ export const loadAnalysis = cache(async (): Promise<AnalysisLoad> => {
   if (!token) return { ...empty, error: LOGIN_NEEDED };
 
   const supabase = (await createSupabaseServer())!;
-  const { data, error } = await supabase
+  const { data, error } = await timed("analysis.pairs", () => supabase
     .from("price_card_view")
     .select("customer_id,customer_name,product_id,product_name,ordered_at")
     .order("ordered_at", { ascending: false })
-    .limit(ROW_LIMIT);
+    .limit(ROW_LIMIT));
   if (error) return { ...empty, error: LOAD_FAILED };
 
   // 한 쌍 더 읽어 보아 12쌍을 넘는지 안다. 읽은 줄이 한도(200)에 닿았으면 뒤에 쌍이 더 있을 수 있어 같게 본다
@@ -86,6 +87,6 @@ export const loadAnalysis = cache(async (): Promise<AnalysisLoad> => {
   const pairs = distinctPairs(rows, MAX_PAIRS + 1);
   const truncated = pairs.length > MAX_PAIRS || rows.length >= ROW_LIMIT;
   const request = requestCard(token);
-  const cards = await Promise.all(pairs.slice(0, MAX_PAIRS).map((pair) => fetchCard(pair, request)));
+  const cards = await timed("analysis.cards", () => Promise.all(pairs.slice(0, MAX_PAIRS).map((pair) => fetchCard(pair, request))));
   return { cards, testData: false, error: null, ...commonSettings(cards), maxPairs: truncated ? MAX_PAIRS : null };
 });

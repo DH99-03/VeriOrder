@@ -1,3 +1,5 @@
+import json
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
@@ -33,7 +35,9 @@ def price_card(request: HttpRequest, query: Mapping[str, str], deps: PriceCardDe
     """거래처·품목 하나의 단가 카드를 돌려준다(읽기 전용). 일반과 경영만, 관리자는 403."""
     if request.method != "GET":
         raise HttpError(405, "허용하지 않는 방식입니다. 해결: GET으로 거래처와 상품을 넣어 요청해 주세요.")
+    started = time.perf_counter()
     caller = deps.authenticate(request.headers.get("authorization"))
+    authed = time.perf_counter()
     require_role(caller, VIEWERS, "단가 분석을 조회")
     customer_id, product_id = _uuid(query, "customer_id", "거래처"), _uuid(query, "product_id", "상품")
     try:
@@ -42,7 +46,15 @@ def price_card(request: HttpRequest, query: Mapping[str, str], deps: PriceCardDe
         raise HttpError(404, str(error)) from error
     except AgreedPriceUnusable as error:
         raise HttpError(422, str(error)) from error
+    finally:
+        _log_timing(started, authed)
     return HttpResponse(200, card_to_dict(result))
+
+
+def _log_timing(started: float, authed: float) -> None:
+    # 분석 화면이 느린 원인을 운영 로그로 나눠 보려는 임시 기록이다. 인증과 카드 계산의 시간만 남긴다
+    done = time.perf_counter()
+    print(json.dumps({"perf": "price_card", "auth_ms": round((authed - started) * 1000), "lookup_ms": round((done - authed) * 1000)}), flush=True)
 
 
 def _uuid(query: Mapping[str, str], name: str, label: str) -> str:

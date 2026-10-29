@@ -2,6 +2,7 @@ import type { User } from "@supabase/supabase-js";
 import { cache } from "react";
 import { parseRole, type Role } from "../domain/access";
 import { createSupabaseServer } from "../infra/supabase";
+import { timed } from "../infra/perf";
 import { getDevRole } from "./devSession";
 
 // 지금 로그인한 사람의 역할. Supabase 로그인(구글)이 우선이고, 없을 때만 개발용 가짜 로그인을 본다(그것도 켜져 있을 때만).
@@ -11,7 +12,7 @@ import { getDevRole } from "./devSession";
 export const getAuthUser = cache(async (): Promise<User | null> => {
   const supabase = await createSupabaseServer();
   if (!supabase) return null;
-  const { data } = await supabase.auth.getUser();
+  const { data } = await timed("auth.getUser", () => supabase.auth.getUser());
   return data.user;
 });
 
@@ -19,7 +20,7 @@ export const getRole = cache(async (): Promise<Role | null> => {
   const user = await getAuthUser();
   if (user) {
     const supabase = (await createSupabaseServer())!;
-    const profile = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    const profile = await timed("profiles.role", () => supabase.from("profiles").select("role").eq("id", user.id).maybeSingle());
     return parseRole(profile.data?.role);
   }
   return getDevRole();
