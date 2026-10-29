@@ -7,7 +7,7 @@ import { getInboxItems } from "./mockInbox";
 export type InboxLoad = { items: InboxItem[]; testData: boolean; error: string | null; truncatedTotal: number | null };
 
 export const LIMIT = 200;
-const SELECT = "id,status,ai_stage,created_at,mail_messages(message_id,source,from_address,subject,mail_attachments(filename)),extractions(status,created_at,raw_json)";
+const SELECT = "id,status,ai_stage,created_at,mail_messages(message_id,source,from_address,subject,body_text,mail_attachments(filename)),extractions(status,created_at,raw_json)";
 
 // 접수함 읽기. 로그인한 사용자의 권한(RLS)으로 읽으므로 본인이 접수한 건만 돌아온다(코드에서 소유자를 따로 거르지 않는다).
 // 가짜 자료(시험 자료)는 DB를 쓸 수 없을 때만 쓴다: 환경변수 TEST_DATA_MODE=1, Supabase 설정이 없음, 개발용 가짜 로그인.

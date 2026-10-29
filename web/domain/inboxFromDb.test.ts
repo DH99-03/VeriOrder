@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { senderKey, toInboxItem, toInboxItems, truncationNotice, type DbInboxRow } from "./inboxFromDb.ts";
+import { bodyPreview, senderKey, toInboxItem, toInboxItems, truncationNotice, type DbInboxRow } from "./inboxFromDb.ts";
 
 const field = (value: string | null, ambiguous = false) => ({ value, source: null, ambiguous });
 const row = (over: Partial<DbInboxRow> = {}): DbInboxRow => ({
@@ -99,4 +99,28 @@ test("추출 기록이 없거나 실패한 접수 건은 읽음이 아니다(추
   assert.equal(toInboxItem(row({ ai_stage: "classified", extractions: [] }), senders)!.read, false);
   assert.equal(toInboxItem(row({ ai_stage: "classified", extractions: noLines("failed") }), senders)!.read, false);
   assert.equal(toInboxItem(row({ ai_stage: "needs_review", extractions: [] }), senders)!.reason, "확인 필요"); // 읽은 기록이 없으면 품목이 없다고 말하지 않는다
+});
+
+test("본문 미리보기는 줄바꿈을 맞추고 앞뒤 공백과 3줄 이상 이어진 빈 줄을 정리한다", () => {
+  assert.equal(bodyPreview("  안녕하세요\r\n\r\n\r\n\r\n양파 10kg  \r\n"), "안녕하세요\n\n양파 10kg");
+});
+
+test("본문 미리보기는 비었거나 공백뿐이면 null이다(빈 칸을 원문처럼 보이지 않는다)", () => {
+  assert.equal(bodyPreview(null), null);
+  assert.equal(bodyPreview(undefined), null);
+  assert.equal(bodyPreview(" \n\t "), null);
+});
+
+test("본문 미리보기는 1200자를 넘으면 자르고 말줄임표를 붙이며 정확히 1200자는 그대로 둔다", () => {
+  const cut = bodyPreview("가".repeat(1500))!;
+  assert.equal(cut.length, 1201);
+  assert.ok(cut.endsWith("…"));
+  assert.equal(bodyPreview("나".repeat(1200)), "나".repeat(1200));
+});
+
+test("메일 본문이 카드의 bodyText로 가고 본문이 없거나 비면 null이다", () => {
+  const mail = row().mail_messages!;
+  assert.equal(toInboxItem(row({ mail_messages: { ...mail, body_text: "양파 10kg 부탁" } }), senders)!.bodyText, "양파 10kg 부탁");
+  assert.equal(toInboxItem(row(), senders)!.bodyText, null);
+  assert.equal(toInboxItem(row({ mail_messages: { ...mail, body_text: "" } }), senders)!.bodyText, null);
 });
