@@ -1,0 +1,17 @@
+/* 목록 윗줄 탭: 접수함·주문이 같이 쓴다 */
+.list-tabs { background: var(--surface); border-bottom: 1px solid var(--color-line); }
+.list-tabs ul { list-style: none; display: flex; flex-wrap: wrap; }
+.list-tabs-main { gap: 16px; padding: 12px 18px 0; }
+.list-tabs-more { gap: 4px 14px; padding: 6px 18px 8px; font-size: var(--fs-xs); }
+.list-tabs a { position: relative; display: inline-block; padding-bottom: 8px; color: var(--muted); text-decoration: none; }
+.list-tabs-more a { padding: 2px 0; }
+.list-tabs a:hover { color: var(--color-brand); }
+.list-tabs a[aria-current="true"] { color: var(--text); font-weight: 500; }
+.list-tabs-main a[aria-current="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--rim-line); }
+.list-tabs-more a[aria-current="true"] { text-decoration: underline; text-underline-offset: 3px; }
+.list-tabs .tab-alert { color: var(--color-point-text); }
+@media (forced-colors: active) { .list-tabs-main a[aria-current="true"]::after { background: CanvasText; } }
+.list-tabs-more:empty { display: none; }
+.list-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; background: var(--surface); border-bottom: 1px solid var(--color-line); }
+.list-head .list-tabs { flex: 1; border-bottom: 0; }
+.csv-button { margin: 8px 12px 0 0; min-height: 34px; padding: 0 0.7rem; }

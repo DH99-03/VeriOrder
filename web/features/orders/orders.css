@@ -66,7 +66,8 @@ del {
 
 /* 메일함형: 주문 목록을 왼쪽 한 줄 행으로 줄이고 오른쪽에 상세를 둔다(카드 전체를 누르면 상세가 바뀌는 동작은 그대로) */
 @media (min-width: 768px) {
-  .split .ic-list { display: block; container-type: normal; border: 1px solid transparent; border-radius: var(--radius-frame); overflow: hidden; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--rim) border-box; }
+  .split > div:first-child { border: 1px solid transparent; border-radius: var(--radius-frame); overflow: hidden; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--rim) border-box; }
+  .split .ic-list { display: block; container-type: normal; }
   .split .ic-list > .ic { display: block; padding: 13px 18px; border: 0; border-bottom: 1px solid var(--color-line); border-left: 3px solid transparent; border-radius: 0; background: var(--surface); box-shadow: none; animation: none; }
   .split .ic-list > .ic:hover { background: var(--color-select); box-shadow: inset 3px 0 0 rgba(105, 135, 185, 0.7); }
   .split .ic-list > .ic[aria-current="true"] { background: var(--color-select); border-left-color: var(--color-brand); box-shadow: var(--glow-bar); }
@@ -79,3 +80,16 @@ del {
   .split .ic-phone-right strong { font-weight: 400; }
 }
 .panel.pinned a, .version a { position: relative; display: inline-block; }
+
+/* 주문 상세(레퍼런스): 머리 + 품목 표 + 버전 기록 표 */
+.order-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.order-head h2 { margin: 0; font-size: var(--fs-title); font-weight: var(--fw-strong); }
+.order-head p { margin: 2px 0 0; }
+.order-box { margin-bottom: 12px; padding: 0.5rem 0.75rem; border: 1px solid transparent; border-radius: var(--radius-card); background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--rim) border-box; }
+.order-box h3 { margin: 0; font-size: var(--fs-sm); font-weight: 400; }
+.order-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.order-table th, .order-table td { padding: 6px 0; text-align: left; border-bottom: 1px solid var(--color-line-soft); font-weight: 400; vertical-align: top; }
+.order-table thead th { color: var(--muted); font-size: var(--fs-sm); border-bottom-color: var(--color-line); }
+.order-table tbody tr:last-child > * { border-bottom: 0; }
+.order-table th[scope="row"] { font-weight: 500; white-space: nowrap; padding-right: 12px; }
+.order-table .num { text-align: right; padding-right: 12px; }

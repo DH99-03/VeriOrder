@@ -4,7 +4,7 @@ import { LIMIT, loadOrder, loadOrderRequests, loadOrders } from "@/web/data/orde
 import { ordersTruncationNotice } from "@/web/domain/ordersFromDb";
 import { listOrders } from "@/web/domain/orders";
 import { requireAccess } from "@/web/features/auth/guard";
-import { PipelineBar } from "@/web/features/inbox/PipelineBar";
+import { InboxTabs } from "@/web/features/inbox/InboxTabs";
 import { OrderList } from "@/web/features/orders/Orders";
 import { OrderPanel } from "@/web/features/orders/OrderPanel";
 
@@ -19,7 +19,6 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
   const isRevised = (order: (typeof allOrders)[number]) => order.versions.length > 1;
   const orders = listOrders(allOrders, query).filter((order) => version === "all" || (version === "revised") === isRevised(order));
   const revisedCount = allOrders.filter(isRevised).length;
-  const pct = (n: number) => (allOrders.length === 0 ? 0 : Math.round((n / allOrders.length) * 100));
   const customers = Object.fromEntries(
     allOrders.map((order) => [order.customerName, getCustomerInfo(order.customerName) ?? undefined]),
   );
@@ -30,33 +29,35 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
   const closeHref = keep.size ? `/orders?${keep}` : "/orders";
   return (
     <section>
-      <div className="actions" style={{ justifyContent: "space-between" }}>
-        <h1>주문</h1>
-        <a href="/orders/export" className="button-quiet" download>
-          ⤓ 엑셀·CSV 내보내기
-        </a>
-      </div>
-      <p className="muted">내가 접수한 메일로 등록된 주문이에요. 최근에 등록한 순서예요. 값이 바뀌면 이전 값은 지우지 않고 &ldquo;대체됨&rdquo;으로 남아요.{testData && " (시험 자료)"}</p>
+      <h1 className="sr">주문</h1>
       {loadError && <Notice text={loadError} />}
       {ordersTruncationNotice(truncatedTotal, LIMIT) && <Notice text={ordersTruncationNotice(truncatedTotal, LIMIT)!} />}
-      <PipelineBar
-        label="주문 이력"
-        stages={[
-          { label: "신규 등록", count: allOrders.length - revisedCount, pct: pct(allOrders.length - revisedCount), icon: "box", href: "/orders?v=new", current: version === "new" },
-          { label: "수정 반영", count: revisedCount, pct: pct(revisedCount), icon: "refresh", href: "/orders?v=revised", current: version === "revised" },
-        ]}
-        summary={[
-          { label: `전체 ${allOrders.length}건`, href: "/orders", current: version === "all" },
-          { label: `거래처 ${new Set(allOrders.map((order) => order.customerName)).size}곳`, href: "/orders", current: false },
-        ]}
-      />
-      <form method="get" role="search" className="field order-search">
-        <label htmlFor="order-search">주문 찾기 (주문번호·거래처·발주번호·품목)</label>
-        <input id="order-search" name="q" defaultValue={query} />
-      </form>
+      <div className="inbox-toolbar">
+        <p className="muted small inbox-note">내가 접수한 메일로 등록된 주문이에요. 최근에 등록한 순서예요. 값이 바뀌면 이전 값은 지우지 않고 &ldquo;대체됨&rdquo;으로 남아요.{testData && " (시험 자료)"}</p>
+        <form method="get" role="search" className="field order-search">
+          <label htmlFor="order-search">주문 찾기 (주문번호·거래처·발주번호·품목)</label>
+          <input id="order-search" name="q" defaultValue={query} />
+        </form>
+      </div>
       <div className={picked ? "split" : undefined}>
         <div>
-          {query && orders.length === 0 ? <p className="empty">&ldquo;{query}&rdquo;에 맞는 주문이 없어요.</p> : <OrderList orders={orders} customers={customers} selectedId={picked?.id} query={query} />}
+          {query && orders.length === 0 ? <p className="empty">&ldquo;{query}&rdquo;에 맞는 주문이 없어요.</p> : <OrderList orders={orders} customers={customers} selectedId={picked?.id} query={query}
+            header={
+            <div className="list-head">
+              <InboxTabs
+                main={[
+                  { label: `전체 ${allOrders.length}`, href: "/orders", current: version === "all" },
+                  { label: `신규 등록 ${allOrders.length - revisedCount}`, href: "/orders?v=new", current: version === "new" },
+                  { label: `수정 반영 ${revisedCount}`, href: "/orders?v=revised", current: version === "revised" },
+                ]}
+                more={[]}
+              />
+              <a href="/orders/export" className="button-quiet csv-button" download aria-label="엑셀·CSV 내보내기">
+                ⤓ CSV
+              </a>
+            </div>
+          }
+          />}
         </div>
         {picked && <OrderPanel order={picked} requests={requests} closeHref={closeHref} />}
       </div>

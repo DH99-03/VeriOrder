@@ -12,10 +12,13 @@ import { ChatDrawer } from "@/web/features/chat/ChatDrawer";
 import { loadInbox } from "@/web/data/inboxSource";
 import { getOutbox } from "@/web/data/mockPanels";
 import { getRole } from "@/web/data/session";
-import { firstScreen, menuFor, ROLE_LABEL, tabsFor } from "@/web/domain/access";
+import { firstScreen, menuFor, tabsFor, type Role } from "@/web/domain/access";
 import { formatReceivedAt, summarize } from "@/web/domain/inbox";
 import { countByStatus } from "@/web/domain/outbound";
 import { signOut } from "../login/actions";
+
+// 헤더 사용자 알약에는 짧은 이름을 쓴다. 로그인 정보에는 이름이 없어서(역할만 읽음) 이름은 보이지 않는다.
+const ROLE_SHORT: Record<Role, string> = { general: "일반 계정", executive: "경영 계정", admin: "관리자 계정" };
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const role = await getRole();
@@ -70,8 +73,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               <Icon name="bell" />
             </span>
             <span className="user-chip">
-              <span className="avatar" aria-hidden="true">{ROLE_LABEL[role].slice(0, 1)}</span>
-              {ROLE_LABEL[role]}
+              <span className="avatar" aria-hidden="true">{ROLE_SHORT[role].slice(0, 1)}</span>
+              {ROLE_SHORT[role]}
             </span>
           </div>
         </header>
