@@ -44,8 +44,8 @@
 }
 /* 접이식(<details>) 영역: 본문 보기·요청 기록·.eml 올리기·반려 사유·분석 근거는 열고 닫을 때 높이가 변한다(지원 브라우저만) */
 @supports selector(::details-content) {
-  :is(.mail-fold, .history-fold, .upload, .reject-mini, .why)::details-content { block-size: 0; opacity: 0; overflow: clip; transition: block-size var(--motion-base) var(--ease-out), opacity var(--motion-base) var(--ease-out), content-visibility var(--motion-base) allow-discrete; }
-  :is(.mail-fold, .history-fold, .upload, .reject-mini, .why)[open]::details-content { block-size: auto; opacity: 1; }
+  :is(.mail-fold, .history-fold, .reject-mini, .why)::details-content { block-size: 0; opacity: 0; overflow: clip; transition: block-size var(--motion-base) var(--ease-out), opacity var(--motion-base) var(--ease-out), content-visibility var(--motion-base) allow-discrete; }
+  :is(.mail-fold, .history-fold, .reject-mini, .why)[open]::details-content { block-size: auto; opacity: 1; }
 }
 .more-menu[open] > .more-panel { animation: pop-in var(--motion-fast) var(--ease-out) backwards; }
 

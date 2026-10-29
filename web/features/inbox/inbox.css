@@ -49,3 +49,16 @@
   .detail-result dd { margin: 0; }
 }
 .st-need { --face: var(--color-point-weak); color: var(--color-point-text); }
+
+/* .eml 올리기: 버튼 아래 작은 팝오버(폭 270px). 열 때 위에서 0.2초 미끄러진다. */
+.upload-wrap { margin: 0.75rem 0; }
+.upload { position: relative; display: inline-block; padding: 0; border: 0; background: transparent; }
+.upload > summary { display: inline-flex; list-style: none; cursor: pointer; }
+.upload > summary::-webkit-details-marker { display: none; }
+.upload-pop { position: absolute; top: calc(100% + 8px); left: 0; z-index: 12; width: 270px; max-width: calc(100vw - 2rem); padding: 14px; display: grid; gap: 8px; border: 1px solid transparent; border-radius: var(--radius-card); background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--rim) border-box; animation: pop-in 0.2s var(--ease-out); }
+@media (forced-colors: active) { .upload-pop { border-color: CanvasText; background: Canvas; } }
+.upload-pop-head { display: flex; align-items: center; justify-content: space-between; }
+.upload-pop p, .upload-pop label { margin: 0; }
+.upload-x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.upload-x:hover { background: var(--color-select); color: var(--color-brand); }
+.upload-row input[type="file"] { flex: 1 1 100%; }
