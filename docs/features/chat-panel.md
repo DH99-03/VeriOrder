@@ -20,6 +20,20 @@
 | 작은 화면 | 폭 520px 이하에서 `right/bottom: 12px`, 창 폭 `100vw - 24px`, 높이 `100dvh - 24px`(안전 영역 포함). `max-width: calc(100vw - 32px)`, `max-height: calc(100dvh - 44px)` |
 | 접근성 | 로봇 버튼 `aria-label="주문 이메일 AI 도우미 열기"`, `aria-expanded`, `aria-controls`. 창은 `role="dialog"`(모달이 아니므로 `aria-modal` 없음)와 `aria-labelledby`. 대화 영역은 `role="log"`, `aria-live="polite"`. 한글 조합 중 Enter는 보내기가 아니다 |
 
+## 질문 메일 초안 카드 (2026-10-29)
+
+접수 건 확인 화면(`/inbox/<id>`)에서 챗봇을 열고 "가상식당 양파 수량이 비어 있어서 질문 메일 초안 써줘"라고 하면 답 아래에 **초안 카드**(제목·본문)와 두 버튼이 나온다.
+
+| 항목 | 내용 |
+|---|---|
+| 접수 건 알기 | `usePathname()`으로 `/inbox/<uuid>`일 때만 `request_id`를 서버에 보낸다(`chat.ts`의 `requestIdFromPath`). 다른 화면에서는 "접수 건 화면에서 요청해 주세요" 안내가 나온다 |
+| 저장 안 함이 기본 | 초안을 보여 줄 때는 DB에 아무것도 쓰지 않는다 |
+| "보낼 메일함에 저장" | 서버 동작 `saveDraft`(`draftActions.ts`)가 `/api/outbound_save`를 불러 "보내기 전"으로 올린다. 저장하면 "보낼 메일함에 올렸어요" 안내와 보낼 메일함 링크가 나온다. 실패하면 이유와 해결 힌트를 카드 안에 보인다 |
+| "저장 안 함" | 아무 일도 없고 "저장하지 않았어요. 다시 써 달라고 요청할 수 있어요"만 나온다 |
+| 보내기 | 보낼 메일함에서 제목·본문을 마지막으로 다듬고 "보내기"·"보내지 않기"(사유 필수)로 정한다(`outbox-flow.md`). 챗봇 창에는 보내기 버튼이 없다 |
+| 근거 링크 | 근거 메일 링크를 누르면 챗봇 창이 닫혀 목적지가 바로 보인다(PR #159). 대화는 유지된다 |
+| 인사말·부제 | "승인한 주문과 저장한 합의의 값(단가·수량·납기)을 근거 메일과 함께 답해요"(PR #164) |
+
 ## 끝났다는 기준 확인 결과 (로컬, 가짜 `/api/chat`과 브라우저)
 
 | 기준 | 확인 방법 | 결과 |
@@ -40,6 +54,7 @@
 ## 파일
 
 - `web/features/chat/chat.ts`: 응답 모양, 질문 검사(500자), 근거 링크 주소, 대화 기록(최근 40개), 오류 문구. 순수 함수. (기능 변경 없음)
+- `web/features/chat/draftActions.ts`: 서버 동작 `saveDraft`. 초안 저장 버튼이 `/api/outbound_save`를 부른다(토큰은 쿠키에서 서버가 읽음).
 - `web/features/chat/actions.ts`: 서버 동작. 토큰은 쿠키 `sb-access-token`에서 서버가 읽어 `/api/chat`에 실어 보낸다(브라우저 코드에 내려가지 않는다). **주소는 공용 `apiUrl`(`web/infra/apiOrigin.ts`)로만 만든다**(2026-10-29, 지현의 지적): 토큰이 가는 주소를 요청 Host 머리글로 만들면 머리글을 속여 토큰을 엉뚱한 곳으로 보낼 수 있다. `apiUrl`이 고정 주소(`CHAT_API_ORIGIN`, 배포는 `APP_BASE_URL`)를 먼저 쓰도록 바뀌는 것은 지현의 PR #150이고, 그 전까지 `apiUrl`의 마지막 대체(머리글)는 남아 있다. `web/features/chat/actionsUrl.test.ts`가 `actions.ts`가 머리글로 주소를 만들지 않는지 확인한다.
 - `web/features/chat/ChatDrawer.tsx`, `chat.css`: 로봇 버튼과 플로팅 대화창. 규칙은 `.chatbot-` 클래스 안에서만 적용되고 색은 이 파일에 둔다.
 - `public/chatbot/chatimg_r.png`: 원본 로봇 투명 PNG(1024×1536, 편집 없음).
@@ -49,7 +64,7 @@
 ## 남은 일
 
 1. 로그인(지현 담당, PR #125)이 `sb-access-token` 쿠키(Supabase 접근 토큰, httpOnly)를 세우도록 연결됐고 쿠키 이름이 `actions.ts`와 같다(`web/infra/accessTokenCookie.ts`). 진짜 Google 로그인 사용자로 질문이 끝까지 되는지는 아직 확인하지 못했다(아래).
-2. 접수 건 화면(S-03)에서 챗봇을 열 때 `request_id`를 보내 초안 요청이 되게 한다(`api-flow.md` 5-1). 지금 `ChatDrawer`는 보내지 않는다. 주문·이메일 선택 컨텍스트를 대화창에 넘기는 연결은 이때 함께 한다.
+2. ~~접수 건 화면(S-03)에서 챗봇을 열 때 `request_id`를 보내 초안 요청이 되게 한다~~ **2026-10-29 완료**(위 초안 카드). 주문·이메일 선택 컨텍스트를 대화창에 넘기는 연결은 이때 함께 한다.
 3. `docs/IA.md` 10장의 "챗봇 패널은 오른쪽 옆 패널로 확정"(지현 문서)은 이 변경과 달라 지현이 고쳐야 한다.
 
 ## 아직 확인하지 못한 것
