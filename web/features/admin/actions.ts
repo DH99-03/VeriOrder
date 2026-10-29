@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { parseRole } from "../../domain/access";
+import { changeRoleInDb } from "../../data/adminSource";
+import { inboxMode } from "../../data/inboxSource";
 import { setMemberRole } from "../../data/mockPanels";
 import { requireAccess } from "../auth/guard";
 
@@ -11,5 +13,6 @@ export async function changeMemberRole(formData: FormData) {
   const id = formData.get("id");
   const role = parseRole(formData.get("role"));
   if (typeof id !== "string" || !role) redirect("/admin?result=invalid");
+  if ((await inboxMode()) === "db") redirect(`/admin?result=${await changeRoleInDb(id, role)}`);
   redirect(`/admin?result=${setMemberRole(id, role) ? "error" : "changed"}`);
 }

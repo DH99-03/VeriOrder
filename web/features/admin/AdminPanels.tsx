@@ -6,7 +6,7 @@ import type { HistoryEvent } from "../../data/mockReview";
 import { changeMemberRole } from "./actions";
 import "./admin.css";
 
-export function Stats({ byStatus, total, pendingMails, sentMails }: { byStatus: Record<string, number>; total: number; pendingMails: number; sentMails: number }) {
+export function Stats({ byStatus, total, mail, today, mismatch = false, testData }: { byStatus: Record<string, number>; total: number; mail?: { pending: number; sent: number }; today?: number; mismatch?: boolean; testData: boolean }) {
   return (
     <section aria-labelledby="stats-title" className="panel">
       <h2 id="stats-title">집계 (전체 접수 {total}건 기준)</h2>
@@ -17,16 +17,27 @@ export function Stats({ byStatus, total, pendingMails, sentMails }: { byStatus: 
             <dd>{byStatus[status] ?? 0}건</dd>
           </div>
         ))}
-        <div>
-          <dt>메일 승인 대기</dt>
-          <dd>{pendingMails}건</dd>
-        </div>
-        <div>
-          <dt>메일 발송</dt>
-          <dd>{sentMails}건</dd>
-        </div>
+        {today !== undefined && (
+          <div>
+            <dt>오늘 접수</dt>
+            <dd>{today}건</dd>
+          </div>
+        )}
+        {mail && (
+          <>
+            <div>
+              <dt>메일 승인 대기</dt>
+              <dd>{mail.pending}건</dd>
+            </div>
+            <div>
+              <dt>메일 발송</dt>
+              <dd>{mail.sent}건</dd>
+            </div>
+          </>
+        )}
       </dl>
-      <p className="muted">분모는 전체 접수 건이며 상태별 합이 같아야 합니다. 손으로 센 값과 맞는지 확인하세요. (시험 자료)</p>
+      {mismatch && <p role="alert" className="notice notice-error">상태별 숫자의 합이 전체 접수 건과 달라요. 관리자(서비스 개발자)에게 알려 주세요.</p>}
+      <p className="muted">분모는 전체 접수 건이며 상태별 합이 같아야 합니다. 손으로 센 값과 맞는지 확인하세요.{testData && " (시험 자료)"}</p>
     </section>
   );
 }
@@ -35,6 +46,7 @@ export function MemberList({ members }: { members: Member[] }) {
   return (
     <section aria-labelledby="members-title">
       <h2 id="members-title">회원과 역할</h2>
+      {members.length === 0 && <p className="muted">아직 회원이 없어요.</p>}
       <ul className="members">
         {members.map((member) => (
           <li key={member.id} className="panel">
@@ -65,6 +77,7 @@ export function HistoryLog({ events }: { events: (HistoryEvent & { requestId: st
   return (
     <section aria-labelledby="log-title" className="panel">
       <h2 id="log-title">요청 기록 <span className="muted">(상태 변화만, 메일 내용은 보이지 않습니다)</span></h2>
+      {events.length === 0 && <p className="muted">아직 요청 기록이 없어요.</p>}
       <ol className="log">
         {events.map((e, i) => (
           <li key={i}>

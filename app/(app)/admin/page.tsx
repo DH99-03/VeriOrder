@@ -1,5 +1,5 @@
 import { Notice } from "@/web/components/Notice";
-import { NotReady } from "@/web/components/NotReady";
+import { EVENT_LIMIT, loadAdmin } from "@/web/data/adminSource";
 import { inboxMode } from "@/web/data/inboxSource";
 import { getInboxItems } from "@/web/data/mockInbox";
 import { getMembers, getOutbox } from "@/web/data/mockPanels";
@@ -11,11 +11,36 @@ import { HistoryLog, MemberList, Stats } from "@/web/features/admin/AdminPanels"
 
 export const metadata = { title: "관리자" };
 
+const NOTICES: Record<string, { text: string; urgent: boolean }> = {
+  changed: { text: "역할을 바꿨습니다.", urgent: false },
+  error: { text: "역할을 바꾸지 못했습니다. 마지막 관리자는 다른 역할로 바꿀 수 없습니다.", urgent: true },
+  invalid: { text: "요청 값이 올바르지 않습니다.", urgent: true },
+  failed: { text: "역할을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요. 계속되면 관리자(서비스 개발자)에게 알려 주세요.", urgent: true },
+};
+
 export default async function Page({ searchParams }: PageProps<"/admin">) {
   await requireAccess("/admin");
-  // shortcut: 집계·회원 목록·요청 기록은 아직 가짜 자료다. 실제 DB로 로그인하면 가짜 숫자 대신 준비 중 안내만 보이고, 연결할 때 이 분기를 지운다.
-  if ((await inboxMode()) === "db") return <NotReady title="관리자" text="회원·역할, 집계, 요청 기록은 아직 실제 DB와 연결되지 않았어요. 연결되면 여기서 확인할 수 있어요." backHref="/more" backLabel="더보기로" />;
   const { result } = await searchParams;
+  const notice = typeof result === "string" ? NOTICES[result] : undefined;
+  const intro = "회원·역할 변경과 집계·요청 기록 확인만 합니다. 주문 승인·업로드·회사 설정은 일반 역할의 일입니다.";
+
+  // 실제 DB로 로그인하면 DB에서 읽고, 개발용 가짜 로그인(시험 자료 모드)에서는 가짜 자료를 그대로 보인다.
+  if ((await inboxMode()) === "db") {
+    const { summary, members, events, failed } = await loadAdmin();
+    return (
+      <section>
+        <h1>관리자</h1>
+        <p className="muted">{intro}</p>
+        {notice && <Notice {...notice} />}
+        {failed.length > 0 && <Notice text={`읽지 못한 부분이 있어요: ${failed.join(", ")}. 새로고침해도 같으면 관리자(서비스 개발자)에게 알려 주세요.`} urgent />}
+        {summary && <Stats byStatus={summary.byStatus} total={summary.total} today={summary.today} mismatch={summary.mismatch} testData={false} />}
+        {!failed.includes("회원 목록") && <MemberList members={members} />}
+        {!failed.includes("요청 기록") && <HistoryLog events={events} />}
+        {events.length === EVENT_LIMIT && <p className="muted">요청 기록은 최근 {EVENT_LIMIT}건까지만 보여요.</p>}
+      </section>
+    );
+  }
+
   const items = getInboxItems();
   const outbox = getOutbox();
   const events = items
@@ -25,17 +50,13 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   return (
     <section>
       <h1>관리자</h1>
-      <p className="muted">회원·역할 변경과 집계·요청 기록 확인만 합니다. 주문 승인·업로드·회사 설정은 일반 역할의 일입니다. (시험 자료)</p>
-      {result === "changed" && <Notice text="역할을 바꿨습니다." />}
-      {result === "error" && (
-        <Notice text="역할을 바꾸지 못했습니다. 마지막 관리자는 다른 역할로 바꿀 수 없습니다." urgent />
-      )}
-      {result === "invalid" && <Notice text="요청 값이 올바르지 않습니다." urgent />}
+      <p className="muted">{intro} (시험 자료)</p>
+      {notice && <Notice {...notice} />}
       <Stats
         byStatus={countBy(items, (i) => i.status)}
         total={items.length}
-        pendingMails={countByStatus(outbox, "pending")}
-        sentMails={countByStatus(outbox, "sent")}
+        mail={{ pending: countByStatus(outbox, "pending"), sent: countByStatus(outbox, "sent") }}
+        testData
       />
       <MemberList members={getMembers()} />
       <HistoryLog events={events} />
