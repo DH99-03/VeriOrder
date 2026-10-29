@@ -16,6 +16,14 @@ type RequestLink = { requestId: string; exists: boolean; history: HistoryEvent[]
 export function OrderPanel({ order, requests, closeHref }: { order: Order; requests: RequestLink[]; closeHref: string }) {
   const versions = [...order.versions].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const latest = currentVersion(order) ?? versions[versions.length - 1];
+  if (!latest) {
+    return (
+      <aside className="ref-panel order-detail" aria-label={`${order.orderNo} 상세`}>
+        <PanelEsc closeHref={closeHref} />
+        <p className="muted">{order.orderNo} · {order.customerName}: 버전 기록이 없어요.</p>
+      </aside>
+    );
+  }
   return (
     <aside className="ref-panel order-detail" aria-label={`${order.orderNo} 상세`}>
       <PanelEsc closeHref={closeHref} />

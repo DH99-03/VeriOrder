@@ -93,3 +93,6 @@ del {
 .order-table tbody tr:last-child > * { border-bottom: 0; }
 .order-table th[scope="row"] { font-weight: 500; white-space: nowrap; padding-right: 12px; }
 .order-table .num { text-align: right; padding-right: 12px; }
+
+/* 좁은 화면(767px 이하)에서는 고르지 않았는데 저절로 열린 상세를 숨겨, 서랍이 목록을 덮지 않게 한다 */
+@media (max-width: 767px) { .split-auto .ref-panel { display: none; } }

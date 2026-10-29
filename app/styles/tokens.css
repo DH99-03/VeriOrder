@@ -59,6 +59,8 @@
   --radius-logo: 6px;
 
   --gap: 1rem;
+  --gutter: clamp(12px, 2.2vw, 24px); /* 화면 좌우 여백: 폭에 따라 12~24px로 변한다 */
+  --split-list: minmax(15rem, 38%); /* 목록 | 상세에서 목록 칸 폭(모든 화면 공통) */
   --touch-min: 44px;
   --hit-pad: 5px; /* 보이는 크기는 34px로 두고 클릭 영역만 44px로 */
   --header-h: 56px;

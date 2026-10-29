@@ -39,9 +39,9 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
           <input id="order-search" name="q" defaultValue={query} />
         </form>
       </div>
-      <div className={picked ? "split" : undefined}>
+      <div className={picked ? (typeof o === "string" ? "split" : "split split-auto") : undefined}>
         <div>
-          {query && orders.length === 0 ? <p className="empty">&ldquo;{query}&rdquo;에 맞는 주문이 없어요.</p> : <OrderList orders={orders} customers={customers} selectedId={picked?.id} query={query}
+          <OrderList emptyText={query ? `“${query}”에 맞는 주문이 없어요.` : undefined} orders={orders} customers={customers} selectedId={picked?.id} query={query}
             header={
             <div className="list-head">
               <InboxTabs
@@ -57,7 +57,7 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
               </a>
             </div>
           }
-          />}
+          />
         </div>
         {picked && <OrderPanel order={picked} requests={requests} closeHref={closeHref} />}
       </div>

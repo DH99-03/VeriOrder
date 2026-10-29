@@ -160,7 +160,15 @@ function StatusChip({ status }: { status: OutboundStatus }) {
 
 // 메일함형 목록: 한 줄 행을 누르면 오른쪽 상세에 그 메일이 열린다(?m=). 보내기 전 메일을 위에, 처리가 끝난 메일은 아래에 둔다.
 export function MailList({ mails, customers, selectedId, base, header }: { mails: OutboundMail[]; customers: Record<string, string | null>; selectedId?: string; base: string; header?: React.ReactNode }) {
-  if (mails.length === 0) return <p className="empty">조건에 맞는 메일이 없습니다.</p>;
+  // 0건이어도 걸러 보기 탭은 그대로 보인다.
+  if (mails.length === 0) {
+    return (
+      <div className="mail-list-col">
+        {header}
+        <p className="empty">조건에 맞는 메일이 없습니다.</p>
+      </div>
+    );
+  }
   return (
     <div className="mail-list-col">
       {header}
