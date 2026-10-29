@@ -32,7 +32,7 @@ export type RowView = {
   format: string;
   expand: ExpandView | null;
   customerInfo: CustomerInfo | null; // 거래처를 알아본 건의 연락 정보(발신 이메일·배송지·주문 형식·통화)
-  senderAddress: string | null; // 거래처를 못 알아본 건에서 보이는 발신 주소
+  senderAddress: string | null; // 실제로 보낸 주소. 거래처에 등록된 대표 주소와 다를 수 있다
   priceNote: string; // 단가 확인 한 줄(예: 단가 18% 높음)
   body: string | null; // 메일 본문 앞부분. 오른쪽 패널에 추출값이 없을 때 원문으로 보인다
 };
@@ -95,7 +95,7 @@ export function buildRows(
     format: item.format,
     expand: expandOf(detailOf(item.id), item),
     customerInfo: customerOf(item.customerName),
-    senderAddress: item.customerName === null ? (detailOf(item.id)?.senderAddress ?? item.sender) : null,
+    senderAddress: item.sender || null,
     priceNote: priceNoteOf(detailOf(item.id)),
     body: item.bodyText ?? null,
   }));

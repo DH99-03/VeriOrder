@@ -1,5 +1,7 @@
 import type { InboxItem, MailFormat } from "./inbox.ts";
 import type { AiStage, RequestStatus } from "./requestLabels.ts";
+import type { ReviewDetail } from "./review.ts";
+import { toReviewDetail } from "./reviewFromDb.ts";
 
 // DB 행(requests + 메일 + 추출 결과) → 접수함 카드 모양(InboxItem). 화면은 InboxItem만 알고 DB 모양을 모른다.
 export type DbInboxRow = {
@@ -38,10 +40,14 @@ function formatOf(files: readonly { filename: string }[]): MailFormat {
 
 type ExtractedLine = { product: string | null; quantity: string | null; unit: string | null; ambiguous: boolean };
 
+function latestExtraction(row: DbInboxRow): unknown {
+  const ok = (row.extractions ?? []).filter((e) => e.status === "ok").sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return ok.at(-1)?.raw_json ?? null;
+}
+
 // 가장 최근에 성공한 추출 결과의 품목 줄. 읽을 수 없는 모양이면 빈 목록으로 본다(화면이 깨지지 않게).
 function linesOf(row: DbInboxRow): ExtractedLine[] {
-  const ok = (row.extractions ?? []).filter((e) => e.status === "ok").sort((a, b) => a.created_at.localeCompare(b.created_at));
-  const raw = (ok.at(-1)?.raw_json as { lines?: unknown } | undefined)?.lines;
+  const raw = (latestExtraction(row) as { lines?: unknown } | null)?.lines;
   if (!Array.isArray(raw)) return [];
   return raw.map((line: Record<string, unknown>) => ({
     product: text(line?.product_name),
@@ -94,6 +100,18 @@ export function toInboxItem(row: DbInboxRow, senders: SenderMap): InboxItem | nu
     reason: reasonOf(row.ai_stage, customerName, lines, read),
     read,
     bodyText: bodyPreview(mail.body_text),
+    extraction: latestExtraction(row),
+  };
+}
+
+// 접수함 오른쪽 상세의 정리 결과와 근거. 확인 화면(S-03)과 같은 변환을 쓰되, 목록이 이미 읽은 값만 쓰고 DB를 다시 읽지 않는다.
+// 아직 AI가 읽지 않은 건은 null이라 화면은 원문 미리보기를 보인다.
+export function reviewLookup(items: readonly InboxItem[]): (id: string) => ReviewDetail | null {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return (id) => {
+    const item = byId.get(id);
+    if (!item || item.extraction == null) return null;
+    return toReviewDetail({ id, senderAddress: item.sender, bodyText: item.bodyText ?? "", customerName: item.customerName, rawJson: item.extraction });
   };
 }
 

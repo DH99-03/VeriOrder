@@ -7,6 +7,7 @@ import { loadInbox } from "@/web/data/inboxSource";
 import { countOrders } from "@/web/data/ordersSource";
 import { getOutbox } from "@/web/data/mockPanels";
 import { getReview } from "@/web/data/mockReview";
+import { reviewLookup } from "@/web/domain/inboxFromDb";
 import { recentItems, summarize, type InboxFilter } from "@/web/domain/inbox";
 import { countByStatus } from "@/web/domain/outbound";
 import { requireAccess } from "@/web/features/auth/guard";
@@ -31,7 +32,8 @@ export default async function Page({ searchParams }: PageProps<"/home">) {
   const { items: all, testData, error: loadError } = await loadInbox();
   const { count: orderCount } = await countOrders(); // 건수만 필요해서 주문 전체를 읽지 않는다
   const counts = summarize(all, now);
-  const rows = buildRows(recentItems(all, filter, now, 5), getReview, getCustomerInfo);
+  const recent = recentItems(all, filter, now, 5);
+  const rows = buildRows(recent, testData ? getReview : reviewLookup(recent), getCustomerInfo);
 
   const tiles: { href: string; label: string; icon: IconName; count: number | null; tone: number }[] = [
     { href: "/inbox", label: "접수함", icon: "inbox", count: counts.needsReview, tone: 0 },
