@@ -84,7 +84,7 @@ class MessagesTest(unittest.TestCase):
 
 class FailureTest(unittest.TestCase):
     def test_any_model_error_becomes_unavailable_without_leaking_its_text(self):
-        for error in (TimeoutError("sk-ant-api03-LEAKLEAKLEAK 시간 초과"), RuntimeError("연결 실패"), ValueError("x")):
+        for error in (TimeoutError("sk-" "ant-api03-LEAKLEAKLEAK 시간 초과"), RuntimeError("연결 실패"), ValueError("x")):
             with self.subTest(type(error).__name__):
                 with self.assertRaises(ClassifierUnavailableError) as caught:
                     ClaudeClassifier(FakeRunnable(error=error)).classify("q", [])

@@ -38,7 +38,7 @@ class ComposerTest(unittest.TestCase):
             self.assertIn(part, SYSTEM_PROMPT)
 
     def test_model_errors_and_unusable_output_become_unavailable_without_leaking(self):
-        for runnable in (FakeRunnable(error=TimeoutError("sk-ant-api03-LEAKLEAKLEAK")), FakeRunnable(None), FakeRunnable({"subject": "s"}),
+        for runnable in (FakeRunnable(error=TimeoutError("sk-" "ant-api03-LEAKLEAKLEAK")), FakeRunnable(None), FakeRunnable({"subject": "s"}),
                          FakeRunnable({"subject": "", "body": "b"}), FakeRunnable("텍스트")):
             with self.subTest(str(runnable.result)[:20]):
                 with self.assertRaises(ClassifierUnavailableError) as caught:

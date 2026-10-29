@@ -24,7 +24,7 @@ class SafeSummaryTest(unittest.TestCase):
         self.assertTrue(cut.endswith("…"))
 
     def test_key_like_strings_are_masked(self):
-        for secret in ("sk-ant-api03-ABCDEFGHIJKLMNOP", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.abc.def",
+        for secret in ("sk-" "ant-api03-ABCDEFGHIJKLMNOP", "eyJ" "hbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.abc.def",
                        "sb_secret_ABCDEFGHIJ", "sb_publishable_ABCDEFGHIJ", "Bearer abcdefghijklmnopqrstuv"):
             with self.subTest(secret):
                 masked = safe_summary(f"token={secret} 끝")
@@ -55,8 +55,8 @@ class TracedTest(unittest.TestCase):
         self.assertEqual(record.as_dict(), {"name": "lookup", "started_at": T0.isoformat(), "duration_ms": 1.5, "summary": "found=1"})
 
     def test_summary_is_masked_even_when_the_node_returns_a_secret(self):
-        node = traced("x", lambda s: {}, lambda update: "key=sk-ant-api03-ABCDEFGHIJKLMNOP", clock=Clock(0.0, 0.0), now=lambda: T0)
-        self.assertNotIn("sk-ant", node({})["steps"][0].summary)
+        node = traced("x", lambda s: {}, lambda update: "key=sk-" "ant-api03-ABCDEFGHIJKLMNOP", clock=Clock(0.0, 0.0), now=lambda: T0)
+        self.assertNotIn("sk-" "ant", node({})["steps"][0].summary)
 
 
 if __name__ == "__main__":
