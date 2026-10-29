@@ -2,7 +2,7 @@ from dataclasses import replace
 from datetime import datetime
 
 from vibecoding_project.domain.matching import normalize_key
-from vibecoding_project.domain.request import AiStage, IntakeRequest
+from vibecoding_project.domain.request import AiStage, IntakeRequest, RequestStatus
 from vibecoding_project.domain.request_flow import ConcurrentChangeError, HistoryEntry
 from vibecoding_project.domain.request_repository import (
     AttachmentOutcome,
@@ -27,6 +27,10 @@ class MemoryRequestRepository:
     def find_by_message_id(self, message_id: str) -> IntakeRequest | None:
         request_id = self._by_message_id.get(message_id)
         return self._requests[request_id] if request_id else None
+
+    def unprocessed(self, owner_id: str, limit: int) -> tuple[IntakeRequest, ...]:
+        waiting = [r for r in self._requests.values() if r.owner_id == owner_id and r.ai_stage is AiStage.CLASSIFIED and r.status is RequestStatus.APPLIED and r.raw_eml]
+        return tuple(sorted(waiting, key=lambda r: r.accepted_at)[:limit])
 
     def add(self, request: IntakeRequest, *, at: datetime) -> None:
         if request.message_id in self._by_message_id:

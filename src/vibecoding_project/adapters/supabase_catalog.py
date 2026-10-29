@@ -2,6 +2,7 @@ from decimal import Decimal, InvalidOperation
 
 from vibecoding_project.adapters.catalog_json import CatalogFormatError
 from vibecoding_project.adapters.supabase_rest import SupabaseRest
+from vibecoding_project.adapters.supabase_rw import SupabaseRw
 from vibecoding_project.domain.catalog import Catalog, CompanySettings, Customer, Product
 from vibecoding_project.domain.mail_triage import trusted_senders
 
@@ -20,6 +21,15 @@ def load_trusted_senders_from_db(rest: SupabaseRest) -> frozenset[str]:
     return trusted_senders(Customer(id="", name="", aliases=(), sender_addresses=(row["address"],), currency="") for row in rows)
 
 
+def add_customer(rest: SupabaseRw, customer: Customer) -> None:
+    """거래처 한 줄과 발신 주소를 넣는다(서버 키). 주소는 표에서 유일하다.
+
+    shortcut: 두 줄을 한 거래로 묶지 않아, 주소 넣기가 실패하면 주소 없는 거래처가 남는다. 수신은 한 번에 하나씩 돌아 겹칠 일이 드물다. 겹치면 DB 함수로 묶는다."""
+    rest.insert("customers", {"id": customer.id, "name": customer.name, "currency": customer.currency})
+    for address in customer.sender_addresses:
+        rest.insert("customer_senders", {"customer_id": customer.id, "address": address})
+
+
 def load_settings_from_db(rest: SupabaseRest) -> CompanySettings:
     rows = rest.select("company_settings", id="eq.1")
     if not rows:
@@ -30,8 +40,8 @@ def load_settings_from_db(rest: SupabaseRest) -> CompanySettings:
 def _product(row: dict) -> Product:
     where = f"상품 {row['id']}"
     price = _decimal(row.get("contract_price"), f"{where}의 contract_price")
-    if price is None or price <= 0:
-        raise _error(where, "contract_price가 비어 있거나 0 이하입니다")
+    if price is not None and price <= 0:  # 비어 있는 것은 허용한다(기준 단가가 아직 없는 상품). 값이 있다면 양수여야 한다
+        raise _error(where, "contract_price가 0 이하입니다")
     units = {u["unit"]: _decimal(u["factor"], f"{where}의 단위 {u['unit']}") for u in row.get("product_units", [])}
     if units.get(row["base_unit"]) != Decimal(1):
         raise _error(where, f"base_unit '{row['base_unit']}'이 product_units에 없거나 배수가 1이 아닙니다")

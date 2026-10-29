@@ -72,11 +72,13 @@ def has_action_request(text: str) -> bool:
 
 
 def match_customer(text: str, customers: Sequence[Customer]) -> CustomerMatch:
-    """이름·별칭·id가 정확히 같으면 찾고, 일부만 같으면 하나여도 고르지 않고 되묻는 후보로만 돌려준다."""
+    """이름·별칭·id·발신 주소가 정확히 같으면 찾고, 일부만 같으면 하나여도 고르지 않고 되묻는 후보로만 돌려준다.
+
+    발신 주소로도 찾는 이유: Gmail로 들어온 거래처는 보낸 사람 주소로 등록되고, 담당자도 그 주소로 기억한다."""
     key = normalize_key(text)
     if not key:
         return CustomerMatch("none", None, ())
-    exact = tuple(c for c in customers if key in {normalize_key(n) for n in (c.id, c.name, *c.aliases)})
+    exact = tuple(c for c in customers if key in {normalize_key(n) for n in (c.id, c.name, *c.aliases, *c.sender_addresses)})
     if exact:
         return CustomerMatch("matched", exact[0], exact) if len(exact) == 1 else CustomerMatch("ambiguous", None, exact)
     partial = tuple(c for c in customers if len(key) >= 2 and key in normalize_key(c.name))

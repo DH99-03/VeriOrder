@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clampSidebar, draggedWidth, isDrag, leftPeek, PEEK_LEAVE_MARGIN, settleSidebar } from "./sidebar.ts";
+import { clampSidebar, draggedWidth, isDrag, leftPeek, nextSidebarMode, PEEK_LEAVE_MARGIN, settleSidebar } from "./sidebar.ts";
 
 const MAX = 240;
 
@@ -35,4 +35,32 @@ test("엿보기로 연 사이드바는 커서가 오른쪽 끝에서 여유 폭�
   assert.equal(leftPeek(100, 176), false); // 사이드바 안
   assert.equal(leftPeek(176 + PEEK_LEAVE_MARGIN, 176), false); // 경계의 여유 폭 안
   assert.equal(leftPeek(176 + PEEK_LEAVE_MARGIN + 1, 176), true);
+});
+
+test("마우스를 대면 닫혀 있을 때만 엿보기로 열리고, 고정된 것은 그대로다", () => {
+  assert.equal(nextSidebarMode("closed", "hover"), "peek");
+  assert.equal(nextSidebarMode("peek", "hover"), "peek");
+  assert.equal(nextSidebarMode("pinned", "hover"), "pinned");
+});
+
+test("커서가 멀어지면 엿보기만 닫히고 고정은 유지된다", () => {
+  assert.equal(nextSidebarMode("peek", "leave"), "closed");
+  assert.equal(nextSidebarMode("pinned", "leave"), "pinned");
+  assert.equal(nextSidebarMode("closed", "leave"), "closed");
+});
+
+test("고정 버튼은 고정과 해제를 오가고, 해제하면 엿보기로 남는다", () => {
+  assert.equal(nextSidebarMode("closed", "pin"), "pinned");
+  assert.equal(nextSidebarMode("peek", "pin"), "pinned");
+  assert.equal(nextSidebarMode("pinned", "pin"), "peek");
+});
+
+test("손잡이를 누르면 열려 있지 않을 때는 고정하고 고정이면 닫는다", () => {
+  assert.equal(nextSidebarMode("closed", "handle"), "pinned");
+  assert.equal(nextSidebarMode("peek", "handle"), "pinned");
+  assert.equal(nextSidebarMode("pinned", "handle"), "closed");
+});
+
+test("Esc는 어느 상태에서든 닫는다", () => {
+  for (const mode of ["closed", "peek", "pinned"] as const) assert.equal(nextSidebarMode(mode, "escape"), "closed");
 });

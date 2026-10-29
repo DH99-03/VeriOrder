@@ -14,7 +14,7 @@ class MailParseError(ValueError):
 
 def parse_eml(raw: bytes) -> ParsedMail:
     message = BytesParser(policy=policy.default).parsebytes(raw)
-    sender = parseaddr(str(message.get("From", "")))[1]
+    sender_name, sender = parseaddr(str(message.get("From", "")))
     if not sender:
         raise MailParseError(
             "메일 헤더 From에서 발신 주소를 읽지 못했습니다. "
@@ -38,6 +38,7 @@ def parse_eml(raw: bytes) -> ParsedMail:
         attachments=tuple(_attachments(message)),
         mail_date=_mail_date(message),
         is_bulk=_is_bulk(message),
+        sender_name=sender_name.strip(),
     )
 
 

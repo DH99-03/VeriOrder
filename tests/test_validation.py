@@ -1,5 +1,6 @@
 import json
 import unittest
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -93,6 +94,23 @@ class ToleranceUnsetTest(unittest.TestCase):
 
     def test_nothing_to_flag_when_there_is_no_price_to_compare(self):
         check = validate_line(line(10, "kg", None), PRODUCTS["P001"], self.UNSET, "KRW", None)
+        self.assertEqual(codes(check), {IssueCode.PRICE_MISSING})
+
+
+class ContractPriceMissingTest(unittest.TestCase):
+    """기준(계약) 단가가 없는 상품은 단가를 비교하지 못한다. 조용히 통과시키지도, 지어낸 값으로 비교하지도 않는다."""
+
+    NO_PRICE = replace(PRODUCTS["P001"], contract_price=None)
+
+    def test_price_cannot_be_compared_and_is_flagged_while_quantity_is_still_computed(self):
+        check = validate_line(line(10, "kg", 5000), self.NO_PRICE, SETTINGS, "KRW", None)
+        self.assertEqual(codes(check), {IssueCode.CONTRACT_PRICE_MISSING})
+        self.assertEqual((check.base_quantity, check.unit_price_per_base_krw, check.deviation_pct), (D("10"), D("5000"), None))
+        self.assertFalse(check.ok)
+        self.assertIn("기준(계약) 단가가 없어", check.issues[0].message)
+
+    def test_an_order_without_a_price_does_not_add_the_missing_contract_price_issue(self):
+        check = validate_line(line(10, "kg", None), self.NO_PRICE, SETTINGS, "KRW", None)
         self.assertEqual(codes(check), {IssueCode.PRICE_MISSING})
 
 
