@@ -144,7 +144,7 @@ Claude Code는 작업을 시작하기 전에 이 파일을 읽고, 아래 규칙
 - 남의 규칙이나 스킬을 가져올 때 저절로 도는 명령(훅)이나 권한을 넓히는 설정이 들어 있으면 넣지 않고 사용자에게 먼저 묻는다.
 - 이 파일(`CLAUDE.md`)을 바꿀 때도 코드처럼 브랜치 → PR → 팀이 읽고 머지한다. 한 사람 컴퓨터에서만 고치지 않는다.
 
-(현재 등록된 팀 스킬: `team_skill-ia`, `team_skill-prd`, `team_skill-grilling`, `team_skill-domain-modeling`, `team_skill-grill-with-docs`. 가이드는 2~3개를 요구하므로 개수는 `[확인 필요]`. 만들면 여기에 이름을 추가한다.)
+(현재 등록된 팀 스킬: `team_skill-ia`, `team_skill-prd`, `team_skill-grilling`, `team_skill-domain-modeling`, `team_skill-grill-with-docs`, `team_skill-uj`. 가이드는 2~3개를 요구하므로 개수는 `[확인 필요]`. 만들면 여기에 이름을 추가한다.)
 
 ## 9. 작업을 시작할 때 Claude가 먼저 하는 일
 
