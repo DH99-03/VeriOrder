@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { draggedWidth, isDrag, settleSidebar } from "../domain/sidebar";
 
-const SIDEBAR_REM = 15;
+const SIDEBAR_REM = 11;
 
 // 왼쪽 가장자리의 얇은 손잡이. 오른쪽으로 끌면 사이드바가 따라 나오고(본문은 옆으로 밀림), 열린 채 왼쪽으로 끌거나 누르면 닫힌다.
 // 끌지 못하는 사람을 위해 누르기(클릭)와 Tab으로 이동해 Enter·Space로도 열고 닫을 수 있다. Esc로도 닫힌다.

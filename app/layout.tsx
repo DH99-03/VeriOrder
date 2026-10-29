@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { Inter, Noto_Sans_KR } from "next/font/google";
 import { Suspense } from "react";
 import { Skeleton } from "@/web/components/Skeleton";
-import "./globals.css";
+import "./styles/tokens.css";
+import "./styles/base.css";
+import "./styles/lists.css";
+import "./styles/app.css";
+import "./styles/motion.css";
 
 // 영문·숫자는 Inter, 한글은 Noto Sans KR. 글꼴 파일은 저장소에 넣지 않고 빌드할 때 내려받아 우리 서버에서 낸다(외부 요청 없음).
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-inter", display: "swap" });

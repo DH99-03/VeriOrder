@@ -51,8 +51,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </aside>
       <div className="main-col">
         <header className="topbar">
+          <Wordmark href={firstScreen(role)} />
           <PageSearch />
           <div className="topbar-end">
+            {testData && <span className="chip chip-test">시험 자료</span>}
             {isGeneral && testData && (
               <span className="chip gmail-chip" role="status">
                 ✉ Gmail 읽음 · {formatReceivedAt(new Date().toISOString()).replace(/^\d+\. \d+\. /, "")}

@@ -60,7 +60,7 @@
 
 .list-title {
   margin: 1.25rem 0 0.5rem;
-  font-size: 1rem;
+  font-size: var(--fs-lg);
 }
 
 /* 보내기 전 메일의 제목·본문 수정 칸, 새 메일 쓰기: 모든 칸이 같은 폭·같은 간격으로 쌓인다 */
