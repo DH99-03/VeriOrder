@@ -5,6 +5,7 @@ from pathlib import Path
 
 from vibecoding_project.adapters.gmail_job import poll_inbox, run_poll
 from vibecoding_project.adapters.gmail_source import GmailError, MessageRef
+from vibecoding_project.adapters.supabase_rest import SupabaseError
 from vibecoding_project.adapters.memory_request_repository import MemoryRequestRepository
 
 MAIL_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "mail"
@@ -57,6 +58,19 @@ class PollInboxTest(unittest.TestCase):
         self.assertEqual((result.status, result.received, result.failed), ("read", 1, 1))
         self.assertEqual(len(result.problems), 1)
         self.assertIsNone(repo.find_by_message_id(message_id_of("broken_no_sender.eml")))
+
+    def test_메일_한_통의_DB_거부가_나머지_수신을_막지_않고_사유를_남긴다(self):
+        class BrokenLookup(MemoryRequestRepository):
+            def find_by_message_id(self, message_id):
+                if message_id == message_id_of("broken_no_sender.eml"):
+                    raise SupabaseError(400, "404", "Object not found")
+                return super().find_by_message_id(message_id)
+
+        repo = BrokenLookup()
+        result = poll(FakeSource(["broken_no_sender.eml", "order_normal.eml"]), repo)
+        self.assertEqual((result.status, result.received, result.failed), ("read", 1, 1))
+        self.assertIn("상태 400", result.problems[0])
+        self.assertIn("코드 404", result.problems[0])
 
     def test_Gmail을_못_읽으면_아무것도_접수하지_않고_못_읽음으로_알린다(self):
         repo = MemoryRequestRepository()

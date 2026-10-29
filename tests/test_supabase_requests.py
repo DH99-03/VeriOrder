@@ -100,6 +100,19 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(found, request(S.COMPLETED, order_number="SO-000001"))
         self.assertIn("message_id", router.calls[0][1])
 
+    def test_a_request_whose_raw_file_is_gone_is_still_found_with_empty_raw(self):
+        # 2026-10-29 운영: 원문 파일이 사라진 접수 건 때문에 Gmail 수신이 매번 500으로 멈췄다
+        gone = (404, b'{"statusCode":"404","error":"not_found","message":"Object not found"}')
+        store, _ = repo(("/requests", (200, [request_row()])), storage={"GET": gone})
+        found = store.find_by_message_id("m1@example.com")
+        self.assertEqual((found.request_id, found.raw_eml), (RID, b""))
+
+    def test_other_storage_errors_are_not_hidden(self):
+        denied = (403, b'{"statusCode":"403","error":"forbidden","message":"denied"}')
+        store, _ = repo(("/requests", (200, [request_row()])), storage={"GET": denied})
+        with self.assertRaises(SupabaseError):
+            store.find_by_message_id("m1@example.com")
+
     def test_missing_is_none_for_find_and_key_error_for_get(self):
         store, _ = repo(("/requests", (200, [])))
         self.assertIsNone(store.find_by_message_id("none"))
