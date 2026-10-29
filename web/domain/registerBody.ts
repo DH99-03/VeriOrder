@@ -79,3 +79,9 @@ export function decideResultFor(status: number, done: "approved" | "rejected"): 
   if (status === 400 || status === 422) return "invalid";
   return "failed";
 }
+
+// 납기에 연도가 없어 등록 본문에서 빠질 때 담당자에게 미리 알리는 한 줄. 문제가 없으면 null.
+export function desiredDateNote(value: string | null): string | null {
+  if (value === null || value.trim() === "" || isoDate(value) !== null) return null;
+  return `납기 "${value}"에 연도가 없어 납기를 비워서 등록해요. 필요하면 연도까지 포함해 직접 입력해 주세요.`;
+}

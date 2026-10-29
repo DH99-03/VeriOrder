@@ -25,7 +25,7 @@ const NOTICES: Record<string, { text: string; urgent: boolean }> = {
   "mail-saved": { text: "질문 메일 초안을 승인 대기함에 남겼어요. 승인 전에는 발송되지 않아요.", urgent: false },
   "mail-unavailable": { text: "질문 메일 보내기는 아직 실제 서버와 연결되지 않았어요. 연결되면 여기서 쓸 수 있어요.", urgent: true },
   "invalid-lines": { text: "값이 올바르지 않아 등록하지 못했어요. 품목이 상품 목록에 있는지, 수량·단가가 숫자인지 확인해 주세요.", urgent: true },
-  invalid: { text: "서버가 값을 받아들이지 못했어요. 수량·단위·품목을 확인한 뒤 다시 눌러 주세요. 승인까지 된 건은 상태가 \"승인\"에 남아 있어요.", urgent: true },
+  invalid: { text: "서버가 값을 받아들이지 못했어요. 수량·단위·품목을 확인한 뒤 '등록 다시 시도'를 눌러 주세요. 승인까지 된 건은 상태가 \"승인\"에 남아 있어요.", urgent: true },
   login: { text: "로그인 정보를 확인하지 못했어요. 다시 로그인한 뒤 눌러 주세요.", urgent: true },
   forbidden: { text: "승인·반려는 영업지원팀(일반) 계정만 할 수 있어요. 계정 역할을 확인해 주세요.", urgent: true },
   failed: { text: "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요. 계속되면 관리자에게 알려 주세요.", urgent: true },
@@ -46,6 +46,8 @@ export default async function Page({ params, searchParams }: PageProps<"/inbox/[
   const orderNo = text(sp.order);
   const order = orderNo ? (await loadOrders()).orders.find((o) => o.orderNo === orderNo) : undefined;
   const canDecide = item.status === "requested";
+  // 승인까지 됐는데 주문 등록이 끝나지 않은 건(상태 승인·처리 중)은 값을 고쳐 등록만 다시 보낼 수 있다. 반려는 할 수 없다.
+  const canRetry = !testData && (item.status === "approved" || item.status === "processing");
 
   const queue = sortInbox(items).filter((i) => needsAttention(i) && i.status === "requested");
   const position = queue.findIndex((i) => i.id === id);
@@ -70,7 +72,8 @@ export default async function Page({ params, searchParams }: PageProps<"/inbox/[
         <StatusChip status={item.status} /> <StageChip stage={item.stage} />
         {item.reason && <span className="muted"> ({item.reason})</span>}
       </p>
-      {!canDecide && (
+      {canRetry && <Notice text="이 건은 승인까지 됐지만 주문 등록이 끝나지 않았어요. 값을 확인하고 '등록 다시 시도'를 눌러 주세요." />}
+      {!canDecide && !canRetry && (
         <p className="muted">
           이 건은 이미 &ldquo;{REQUEST_STATUS_LABEL[item.status]}&rdquo; 상태예요. 반려·완료된 건은 열람만 할 수 있어요.{" "}
           <Link href="/inbox">목록으로</Link>
@@ -79,7 +82,7 @@ export default async function Page({ params, searchParams }: PageProps<"/inbox/[
       {detail ? (
         <>
           <VerdictBanner verdict={detail.verdict} basis={item.judgement?.basis} low={item.judgement?.low} />
-          <ReviewBoard detail={detail} canDecide={canDecide} previousText={previousText} progress={progress} customers={testData ? undefined : customers.map((c) => c.name)} />
+          <ReviewBoard detail={detail} canDecide={canDecide || canRetry} retry={canRetry} previousText={previousText} progress={progress} customers={testData ? undefined : customers.map((c) => c.name)} />
         </>
       ) : (
         <p className="empty">이 건은 원문 대조 자료가 아직 없어요. 메일에서 값을 읽으면 여기에 원문과 추출값이 나란히 보여요.</p>
