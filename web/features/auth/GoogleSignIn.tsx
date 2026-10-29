@@ -18,7 +18,8 @@ export function GoogleSignIn() {
     setProblem("");
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      // 구글에 로그인된 계정이 있으면 묻지 않고 바로 들어가 버려서, 로그아웃해도 같은 계정으로 되돌아오고 다른 계정으로 바꿀 수 없었다. 항상 계정을 고르게 한다.
+      options: { redirectTo: `${window.location.origin}/auth/callback`, queryParams: { prompt: "select_account" } },
     });
     if (error) {
       setBusy(false);
