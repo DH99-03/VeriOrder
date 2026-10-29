@@ -229,6 +229,14 @@
 - **구현:** `adapters/gmail_job.py`(`process`, `max_extract`), `gmail_poll_all.py`, `entrypoints/composition.py`(`gmail_process`), `routes/gmail_poll.py`. 자세한 내용은 `features/gmail-connect.md` 9장.
 - **미확인:** 실제 Gmail과 실제 모델로 배포에서 돌려 보지 못했다(가짜 모델·가짜 Gmail 시험만). 배포 뒤 첫 수신에서 추출이 되는지와 걸리는 시간은 확인해야 한다.
 
+### 2026-10-29 Gmail `+order`로 온 처음 보는 보낸 사람을 거래처로 등록하고, 챗봇은 메일 주소로도 거래처를 찾는다
+
+- **문제:** `.eml` 시험에서는 보낸 사람(`order@gasang-sikdang.example`)이 회사 설정의 거래처 주소와 같아 추출 → 판정 → 승인 → 합의 → 챗봇 → 보낼 메일함이 끝까지 됐다. Gmail 시험 메일은 팀원 실제 주소에서 와서 거래처를 못 찾았고, "확인 필요"에 멈추고 합의 저장이 막히고 챗봇이 "확인할 수 없음"으로 답했다(한솔 확인, 팀 DB 읽기).
+- **결정(한솔):** Gmail은 받는 주소에 `+order`를 붙여 보낸 메일만 라벨로 들이므로, 그 문을 지나온 **처음 보는 보낸 사람을 새 거래처로 등록**한다(이름은 보낸 사람 표시 이름, 없으면 주소, 통화 KRW). 업로드는 그대로 등록된 주소만 식별한다. 이름으로 찾는 대신 **챗봇도 보낸 사람 메일 주소로 거래처를 찾는다**(한 회사의 담당자가 같은 주소로 계속 주문하므로). 접수 건 화면에서 챗봇을 열고 거래처 없이 물으면 그 메일의 보낸 주소를 거래처로 쓴다.
+- **대안:** 거래처 없이도 판정·주문 등록·합의·챗봇이 돌게 고치기(고칠 곳이 넷 이상, DB 규칙 변경), 승인 때 담당자가 고른 거래처에 주소를 저장하기(승인 전 단계가 계속 막힘). 둘 다 버렸다.
+- **한계:** 자동 등록된 거래처에는 계약 단가가 없어 단가 검증은 "기준 없음"이다(회사 설정에서 넣는다). `+order`로 보낸 사람은 모두 거래처가 된다(라벨 필터가 문 역할). 이미 받아 멈춘 예전 메일은 다시 처리하지 않는다.
+- **구현:** `domain/sender_customer.py`(`register_new_sender`), `adapters/supabase_catalog.py`(`add_customer`), `entrypoints/composition.py`(`gmail_process`, 챗봇 `sender_of`), `domain/chat_rules.py`(`match_customer`가 발신 주소도 봄), `adapters/graphs/chat_graph.py`, `adapters/eml_parser.py`(보낸 사람 표시 이름). 시험 `tests/test_gmail_new_sender.py`.
+
 ## 3. 열린 결정
 
 | 질문 | 담당 | 기록 위치 |

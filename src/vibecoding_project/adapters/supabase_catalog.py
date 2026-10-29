@@ -2,6 +2,7 @@ from decimal import Decimal, InvalidOperation
 
 from vibecoding_project.adapters.catalog_json import CatalogFormatError
 from vibecoding_project.adapters.supabase_rest import SupabaseRest
+from vibecoding_project.adapters.supabase_rw import SupabaseRw
 from vibecoding_project.domain.catalog import Catalog, CompanySettings, Customer, Product
 from vibecoding_project.domain.mail_triage import trusted_senders
 
@@ -18,6 +19,15 @@ def load_trusted_senders_from_db(rest: SupabaseRest) -> frozenset[str]:
     """메일 거르기가 믿는 보낸 사람(등록된 거래처 발신 주소)만 읽는다. 상품·단위까지 읽는 load_catalog_from_db보다 가볍다."""
     rows = rest.select("customer_senders", select="address")
     return trusted_senders(Customer(id="", name="", aliases=(), sender_addresses=(row["address"],), currency="") for row in rows)
+
+
+def add_customer(rest: SupabaseRw, customer: Customer) -> None:
+    """거래처 한 줄과 발신 주소를 넣는다(서버 키). 주소는 표에서 유일하다.
+
+    shortcut: 두 줄을 한 거래로 묶지 않아, 주소 넣기가 실패하면 주소 없는 거래처가 남는다. 수신은 한 번에 하나씩 돌아 겹칠 일이 드물다. 겹치면 DB 함수로 묶는다."""
+    rest.insert("customers", {"id": customer.id, "name": customer.name, "currency": customer.currency})
+    for address in customer.sender_addresses:
+        rest.insert("customer_senders", {"customer_id": customer.id, "address": address})
 
 
 def load_settings_from_db(rest: SupabaseRest) -> CompanySettings:

@@ -19,3 +19,4 @@ class ParsedMail:
     attachments: tuple[Attachment, ...]
     mail_date: datetime | None = None
     is_bulk: bool = False  # 대량·자동 발송 머리글(구독 취소, 대량 발송, 스팸 표시)이 있는 메일
+    sender_name: str = ""  # From의 표시 이름(없으면 빈 글자)
