@@ -3,10 +3,10 @@
 | 항목 | 내용 |
 |---|---|
 | 상태 | 검토 중 (팀 합의 반영, 열린 질문은 14장) |
-| 버전 | v0.4.8 (초안 합침: DB·배포 한도, Gmail 확인 방식, 메일 제외 규칙, 변경 이력 15장) |
+| 버전 | v0.4.9 (평가표 대응표 4.1 추가, 변경 이력을 `prd-changelog.md`로 분리, 300줄 규칙) |
 | 작성 | 이한솔 (Claude 보조) · 2026-10-27 |
-| 관련 문서 | `interview.md`, `interviews/6person.md`, `personas/`, `research.md`, `plan.md`, `02-plan.md`, `data-source.md`(권동현 작성 예정), `IA.md`·`uj.md`·`ERD.md`·`spec.md`(작성 예정) |
-| 변경 이력 | 15장 |
+| 관련 문서 | `interview.md`, `interviews/`(사람별 6개), `personas/`, `research.md`, `plan.md`, `02-plan.md`, `data-source.md`(권동현 작성 예정), `IA.md`·`uj.md`·`ERD.md`·`spec.md`(작성 예정) |
+| 변경 이력 | `prd-changelog.md` |
 
 ## 1. 요약
 
@@ -31,7 +31,7 @@
 - **5 Whys (`problem-round/template.md` 공통 마무리):** 1) 거래처마다 주문 메일의 형식과 표현이 달라, 읽고 사내 입력 형식으로 옮겨 적는 일을 사람이 직접 한다. 2) 주문 방식은 거래처가 정하고 받는 쪽이 통일시키기 어렵다. 3) 그래서 빠진 정보·바뀐 내용·중복 주문을 원문과 일일이 대조해야 하고, 대조 기준과 지난 이력이 담당자 기억·개인 엑셀·지난 메일에 흩어져 있다. → **핵심 원인** R1 거래처마다 양식이 달라 옮겨 적음 · R2 옮긴 값을 원문과 대조 · R3 거래처가 방식을 정해 표준 양식이 안 쓰임 · R4 수정·추가·중복 주문과 지난 합의가 흩어짐(`interview.md` 2장)
 - **현재 방식과 한계:** 직접 입력과 눈 대조, 메일·전화 되묻기, 개인 엑셀. 메일 규칙·템플릿·OCR은 형식이 바뀌면 깨지거나 틀린 값이 조용히 들어간다.
 - **왜 지금:** 비정형 본문·PDF·엑셀을 읽는 LLM 추출이 가능해졌다. 다만 등록·발송은 사람이 승인해야 안전하다. 강사는 실시간 데이터를 붙여 복잡성을 높이라고 요구했다.
-- **근거와 한계 (가설):** 가상 페르소나 6명의 기록(`interviews/6person.md`) 중 5명이 A·B·C를 각각 말했다(`interview.md` 8장). 실제 현업 확인 전이라 모두 가설이고 시간·금액은 아무도 말하지 못했다. 단가 오입력 후 재발행 사건(이다은)이 나왔고, 입력 시점에 시세와 비교하면 막을 수 있다는 것은 우리의 추론이다.
+- **근거와 한계 (가설):** 가상 페르소나 6명의 기록(`interviews/`(사람별 6개)) 중 5명이 A·B·C를 각각 말했다(`interview.md` 8장). 실제 현업 확인 전이라 모두 가설이고 시간·금액은 아무도 말하지 못했다. 단가 오입력 후 재발행 사건(이다은)이 나왔고, 입력 시점에 시세와 비교하면 막을 수 있다는 것은 우리의 추론이다.
 
 ## 4. 목표와 성공 지표
 
@@ -72,6 +72,16 @@
 | 자동화 후 오류율 | Esker | 1% 미만 | 참고 (판매사 주장) |
 
 - **근거를 못 찾아 넣지 않은 것:** 단순 5~8분·복잡 15~30분 구분, 건당 재확인 2~3회, 단계 5개·도구 4~5개·화면 전환 15~30회·사람 2~3명, APQC의 건당 시간 수치(회원 전용). 이 항목들은 한솔이 직접 재서 채운다.
+
+### 4.1 평가표 대응표 (다섯 칸)
+
+| 칸 | 우리 앱에서는 | 근거 |
+|---|---|---|
+| 데이터 확보 | 실시간: Gmail 수신(5분마다), 환율(Frankfurter), 식자재 도매 시세(KAMIS), 선택으로 금속 시세. 직접 입력: `.eml` 업로드, 합의 저장, 새 메일 쓰기. 업무 자료는 가상(`fixtures/`) | `data-source.md`, F2, F14a·b, F16 |
+| 조회·탐색 | 접수함(필터·정렬·검색), 원문 대조 확인 화면, 주문 목록·상세, 챗봇 질문(근거 링크), 분석 화면(단가 카드) | S-02, S-03, S-06, S-09, S-10 |
+| 상태/판단 흐름 | 요청 상태 다섯 가지(신청 → 승인·반려 → 처리 중 → 완료), 요청 기록은 추가만, 신규·수정·중복 판정 | F7, F8, `spec.md` 3-5 |
+| 자동화 또는 AI 판단 | AI는 읽기·분류·초안만(추출, 챗봇 분류, 질문 초안), 숫자 계산·검증은 코드, 사람이 승인·보내기를 눌러야 등록·발송 | F3, F5, F9, F11, `03-data-or-automation.md` |
+| 검증 | 시험 모드(`fixtures/`, 망가진 자료), 경계값·데이터 오류·권한 시험, QA 시트, 두 계정 확인 | `test-data.md`, `04-test-report.md`, `qa.md` |
 
 ## 5. 하지 않을 것 (둘 이상)
 
@@ -284,24 +294,6 @@
 | 결정 D19 | 메일 제외 규칙: 광고·대량 발송 헤더, 개인정보 모양, 낯선 링크가 든 메일은 접수하지 않는다. 서명의 링크는 발신자가 등록 거래처이고 그 회사 자신의 사이트일 때만 허용한다. 이유: 시연용 Gmail에 개인·광고 메일이 섞여 들어오는 사고(2026-10-28)와 속임수 링크를 막기 위해. 영향: 정상 주문이 제외될 수 있어 서명 링크 규칙은 팀 확인이 남음 | 동현(제안), 팀 합의 구두 | 구현(PR #114, `docs/features/mail-triage.md`) |
 | 결정 D14 | Gmail 새 메일 수신(F14a)을 Should에서 Must로 올림(S-11 포함). 이유: 실시간 데이터를 핵심으로 보이게 하기 위해(`spec.md` Q-8). 일정과 OAuth·키 위험이 커져 Must가 14/23(61%)가 됨. 강사가 Gmail을 실시간 데이터로 인정함(2026-10-27) | 한솔 | 확정 |
 
-## 15. 변경 이력
+## 15. 참고 문서
 
-| 버전 | 일자 | 변경 내용 | 사유 | 작성자 |
-|---|---|---|---|---|
-| v0.1 | 2026-10-26 | 최초 작성 | 중간 점검 | 한솔 |
-| v0.2 | 2026-10-26 | 추적표, 화면 ID 제안, 지표, 이해관계자, 경쟁 비교, 보안·LLM 실패, 가정 표 | 팀 검토 | 한솔 |
-| v0.3 | 2026-10-27 | 분석 화면(단가 카드), 업종별 시세 어댑터, 실시간 후보, 5 Whys·키워드·데이터 표 | 강사 요구, 팀 합의, 교안 필수 항목 | 한솔 |
-| v0.3 | 2026-10-27 | 기준선(외부 자료 평균) 추가 | 팀 결정(PR #26) | 동현 |
-| v0.4 | 2026-10-27 | 팀 템플릿 구조로 재배치, SC·US·K 번호 정리, Must 비율 리스크 추가 | 지현의 PRD 기준 | 한솔 |
-| v0.4.1 | 2026-10-27 | 반려·완료 재오픈 금지(N6), 시연 핵심 흐름 매핑, 역할·승인 권한 열린 질문, 이해관계자·조각 담당 반영(D12) | 가이드(10-27판) 대조, 분업 확정 | 한솔 |
-| v0.4.2 | 2026-10-27 | IA.md 반영: 10.1 재작성(화면·역할), S-10(F22)·S-11 추가, 역할 이름·권한 서술 정리, Must 13/23(57%) | 지현의 IA.md(PR #31·#33), CLAUDE.md 6-2 수정(PR #35) | 한솔 |
-| v0.4.5 | 2026-10-27 | DB·배포 선택과 이유 반영(10.4, D15) | 한솔의 선택(추천안 채택) | 한솔 |
-| v0.4.4 | 2026-10-27 | 강사 확정 반영: 승인·반려 일반, Gmail 인정, 기간 4일, 제출 파일 5개 필요, "3일" 표현 정리 | 강사 확인 답변(한솔 전달) | 한솔 |
-| v0.4.3 | 2026-10-27 | F14a Should→Must(D14), 자르는 순서에서 Gmail 제외, Must 14/23(61%), S-10 조각은 `plan.md` 21번 | `spec.md` 확인 필요 Q-8, Q-6 | 한솔 |
-| v0.4.6 | 2026-10-27 | 합의 사실 저장(F23, D16) 추가: 요구사항, 첫 버전 범위, 추적표 SC-7 | `uj-checklist.md` B-13 | 동현(제안) |
-| v0.4.8 | 2026-10-28 | `docs/drafts/` 반영: 10.4 한도·위험, F14a 설명, 리스크 K8·K9, 결정 D18(확인 방식)·D19(메일 제외 규칙), D15 확정 표시 | `prd-db-deploy.md`, `gmail_call_method.md`(둘 다 삭제, git 기록 참조), 구현(PR #81, #114, #119) | 동현 |
-| v0.4.7 | 2026-10-28 | 챗봇·메일 처리의 단계형 AI 흐름(LangGraph) 결정(D17) 추가, 기능 파일 `langgraph-spec.md`·`langgraph-plan.md`와 연결 | CLAUDE.md 4장(문서에 없는 결정은 PRD에도 반영) | 한솔 |
-
-## 16. 참고 문서
-
-`interview.md`, `interviews/6person.md`, `personas/`, `problem-round/template.md`, `research.md`, `project-overview_v2.md`, `pipeline-storyboard.html`, `plan.md`, `02-plan.md`, `CLAUDE.md`, 가이드 PDF. 경쟁 자료: [MS Sales Order Agent](https://learn.microsoft.com/en-us/dynamics365/business-central/sales-order-agent), [처리 흐름과 신뢰성 한계](https://learn.microsoft.com/en-us/dynamics365/business-central/sales-order-agent-process), [Esker 주문 관리](https://www.esker.com/en-gb/solutions/order-management/)(마케팅 페이지). 분석툴 검토안 원문은 PR #24 기록(파일은 삭제).
+`prd-changelog.md`, `interview.md`, `interviews/`(사람별 6개), `personas/`, `problem-round/template.md`, `research.md`, `project-overview_v2.md`, `pipeline-storyboard.html`, `plan.md`, `02-plan.md`, `CLAUDE.md`, 가이드 PDF. 경쟁 자료: [MS Sales Order Agent](https://learn.microsoft.com/en-us/dynamics365/business-central/sales-order-agent), [처리 흐름과 신뢰성 한계](https://learn.microsoft.com/en-us/dynamics365/business-central/sales-order-agent-process), [Esker 주문 관리](https://www.esker.com/en-gb/solutions/order-management/)(마케팅 페이지). 분석툴 검토안 원문은 PR #24 기록(파일은 삭제).

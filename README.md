@@ -54,5 +54,13 @@ TEST_DATA_MODE=1 npm run dev -- --port 3200   # http://localhost:3200
 | 확인 | `test-data.md`, `qa.md`, `qa/`(두 계정 확인 절차서), `coverage.md`, `review.md`, `debug-note.md`, `retro.md` |
 | 평가표 | `01-prd.md`, `02-plan.md`, `03-data-or-automation.md`, `04-test-report.md` |
 
+## 첫 관리자 만들기
+앱은 Google로 처음 로그인하면 회원 줄이 생기고 역할은 `general`(일반)로 시작한다. 역할은 관리자만 바꿀 수 있어서 **첫 관리자는 DB에서 한 번 직접** 만든다(`docs/spec.md` Q-10, FR-025a). 첫 관리자는 지현이다.
+1. 첫 관리자가 될 사람이 배포 주소에서 **Google로 로그인**한다(회원 줄이 만들어짐).
+2. Supabase → SQL 편집기에서 회원 id를 찾는다: `select id, email, role from profiles;`
+3. 그 회원의 역할을 바꾼다: `update profiles set role = 'admin' where id = '<위에서 찾은 id>';`
+4. 다시 로그인해 `/admin`이 열리는지 확인한다. 다른 계정으로 `/admin`을 직접 입력하면 내용이 보이지 않아야 한다.
+5. 그 뒤 다른 사람의 역할(일반, 경영)은 관리자가 `/admin`의 회원 목록에서 바꾼다. 이메일 주소와 id는 문서·채팅에 적지 않는다.
+
 ## 환경변수
 `.env.example`을 복사해 `.env`를 만들고 값을 직접 넣는다. 키는 커밋하지 않는다.
