@@ -7,7 +7,7 @@ export const metadata = { title: "분석" };
 
 export default async function Page() {
   await requireAccess("/analysis");
-  const { cards, testData, error, tolerancePct, baselineDays } = await loadAnalysis();
+  const { cards, testData, error, tolerancePct, baselineDays, maxPairs } = await loadAnalysis();
   return (
     <section>
       <h1>분석 (단가 카드)</h1>
@@ -21,6 +21,7 @@ export default async function Page() {
         </p>
       )}
       {error && <Notice text={error} urgent />}
+      {maxPairs !== null && <Notice text={`거래처·품목이 많아 최근 ${maxPairs}쌍만 보여요. 전체가 아니에요.`} />}
       {!error && cards.length === 0 && <Notice text="등록된 주문이 아직 없어요. 주문을 등록하면 거래처·품목별 단가 카드가 여기에 보여요." />}
       <PriceCards cards={cards} />
     </section>
