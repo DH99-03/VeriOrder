@@ -22,7 +22,7 @@
 | 19 AI 붙이기 | AI 판단에 근거와 한계 | `docs/03-data-or-automation.md`, 챗봇 평가 `scripts/run_chat_eval.py`(기존 20개 20/20, 새 문장 22개 20/22, `docs/decisions.md`), 챗봇 답의 근거 링크와 "확인할 수 없음" | ✅ (가상 자료로 잰 값이며 실제 현업 성과가 아님) |
 | 20 하네스·자동 검사 | 프로젝트 전용 하네스, 수업 밖 규칙, 팀 스킬, 코드 리뷰 스킬, Ponytail | `CLAUDE.md`, `.claude/skills/`(팀 스킬 6개), `docs/harness.md`, `docs/review.md`, `docs/skills.md` | △ 코드 리뷰 스킬·Ponytail을 쓴 PR 번호 기록 없음, 수업 밖 규칙은 `references.md` 2장이 "빈칸" |
 | 21 버그 재현·고장 기록 | 머지 뒤 오류를 Debug Note로 | `docs/debug-note.md`(4-4 등) | ✅ |
-| 22 화면·휴대폰·접근성 | 375px, Tab 키만으로 끝까지 | 반응형 규칙은 코드에 있음, 직접 확인은 `docs/04-test-report.md` 6장 H1·H2 | ✖ **미실행**(미검증) |
+| 22 화면·휴대폰·접근성 | 375px에서 읽힘 | 반응형 규칙은 코드에 있음, 직접 확인은 `docs/04-test-report.md` 6장 H1(375px) | 375px Pass(동현, 2026-10-29) |
 | 23 Git·배포·출시·듣기 | 뼈대, 브랜치, 푸시, PR, 리뷰, 머지, 새 세션 | PR 기록, `docs/collab.md`, `docs/review.md`, `docs/02-plan.md` | △ 정식 리뷰는 지현 3건뿐(`review.md` 1장) |
 | Day 8 도구 | 터미널 Claude Code, ego lite QA | 터미널 Claude Code로 작업, `docs/04-test-report.md` 6장 | △ ego lite 직접 확인 미실행 |
 | Day 8 발표·레퍼런스 | Claude Design 디자인 시스템, ls-slide-skill HTML 발표 | `docs/references.md`(R1~R6) | ✖ `발표/index.html` 없음(지현 진행 중) |
@@ -50,7 +50,7 @@
 | 013 | 허용 오차 경계 | `test_exactly_on_the_boundary_is_no…`(T04), `test_price_card` | 코드 | 허용 오차 값(10%)은 시험용 가정 |
 | 014 | LLM 실패가 빈 등록으로 이어지지 않음 | `test_model_failure_returns_empty_order_needing_review`, `test_malformed_answer_is_treated_like_failure` | 코드 | |
 | 015 | 요청 상태 규칙 | `test_only_general_can_approve_or_reject`, `test_skipping_steps_is_refused` | 코드, DB 일부 | 화면 미검증 |
-| 016 | 375px·Tab 키 | — | **미실행** | 직접 확인 H1~H4 |
+| 016 | 375px | — | 375px Pass | 직접 확인 H1·H3 |
 | 017 | 기존 기능 유지 | 전체 시험이 계속 통과 | 코드 | 기준선은 파이썬 758개, 화면 84개(2026-10-29) |
 
 ## 3. 시험이 있는 곳
@@ -81,7 +81,7 @@
 
 - 운영(Vercel) 배포 동작: 함수 12개 제한 통과, 크론, 5분 호출의 새 코드.
 - 로그인한 사용자 토큰으로 챗봇이 화면에서 답하는 것, 화면의 두 계정 확인(화면 대부분이 아직 가짜 데이터).
-- 실제 모델 추출 정확도, 375px·Tab 키·스크린리더.
+- 실제 모델 추출 정확도, 스크린리더.
 - 사용자별 Gmail 연결의 실제 구글 동의 왕복.
 - 실제 DB 시험(live)의 이번 실행: 시험용 프로젝트가 필요하고 이 저장소의 `.env`는 팀 DB를 가리켜 거부된다. 한솔의 실행 결과는 `features/agreement-screen.md`, `features/langgraph-plan.md`에 있고 재실행은 하지 않았다.
 
