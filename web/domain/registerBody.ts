@@ -25,9 +25,11 @@ export function matchProduct(name: string, catalog: readonly CatalogProduct[]): 
   return catalog.find((p) => [p.name, ...p.aliases].some((n) => keyOf(n) === wanted)) ?? null;
 }
 
-// 천 단위 쉼표와 공백은 지우고, 숫자 모양이 아니면 null.
+// 천 단위 쉼표와 공백, 숫자 앞뒤의 통화 표시("1,200원", "$12.5")는 지우고, 숫자 모양이 아니면 null.
+// 추출값은 메일에 적힌 글자 그대로라 "원"이 붙어 오는 것이 보통이다(지우지 않으면 등록 전에 막힌다).
+const CURRENCY_MARK = /^[₩$]|(?:원|달러|KRW|USD)$/gi;
 export function numberText(value: string | null): string | null {
-  const text = (value ?? "").replace(/[,\s]/g, "");
+  const text = (value ?? "").replace(/[,\s]/g, "").replace(CURRENCY_MARK, "");
   return /^\d+(\.\d+)?$/.test(text) ? text : null;
 }
 

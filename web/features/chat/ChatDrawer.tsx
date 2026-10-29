@@ -97,7 +97,7 @@ export function ChatDrawer() {
             <img src={ROBOT_SRC} alt="" className="chatbot-avatar" width={34} height={34} />
             <div>
               <div id="chatbot-title" className="chatbot-title">{TITLE}</div>
-              <div className="chatbot-sub">저장된 합의와 근거 메일로 답해요</div>
+              <div className="chatbot-sub">승인한 주문과 저장한 합의로 답해요</div>
             </div>
           </div>
           <button type="button" className="chatbot-close" aria-label="대화창 닫기" title="닫기 (Esc)" onClick={() => setOpen(false)}>×</button>
@@ -105,7 +105,7 @@ export function ChatDrawer() {
         <div className="chatbot-body">
           <div ref={logRef} className="chatbot-messages" role="log" aria-live="polite" aria-label="대화">
             <p className="chatbot-msg chatbot-bot">
-              안녕하세요. 저장된 합의 값(단가·수량·납기)과 근거 메일로만 답해요. 조회와 메일 초안만 하고, 등록·발송·수정은 하지 못해요. 대화는 저장되지 않아요.
+              안녕하세요. 승인한 주문과 저장한 합의의 값(단가·수량·납기)을 근거 메일과 함께 답해요. 조회와 메일 초안만 하고, 등록·발송·수정은 하지 못해요. 대화는 저장되지 않아요.
             </p>
             {entries.map((entry) => <Exchange key={entry.id} entry={entry} onNavigate={() => setOpen(false)} onSave={() => save(entry)} onDiscard={() => setDraft(entry.id, { step: "discarded" })} />)}
             {pending && <p className="chatbot-msg chatbot-bot chatbot-wait" role="status">찾는 중이에요…</p>}

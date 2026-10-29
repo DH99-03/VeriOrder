@@ -1,7 +1,7 @@
 """챗봇이 다루는 값 객체. 질문을 저장하지 않고(서버는 대화를 저장하지 않는다), 답의 숫자는 저장된 합의 값에서만 나온다(CLAUDE.md 6-3)."""
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
 
@@ -61,7 +61,7 @@ class Classification:
 
 @dataclass(frozen=True)
 class AgreementFact:
-    """저장된 합의 사실 한 줄(ERD agreements). 값은 담당 일반 사용자가 근거 메일을 보고 확인해 저장한 것이다."""
+    """합의 사실 한 줄. 담당 일반 사용자가 근거 메일을 보고 확인한 값이다: 저장한 합의(ERD agreements) 또는 승인한 주문."""
 
     agreement_id: str
     customer_id: str
@@ -76,6 +76,8 @@ class AgreementFact:
     source_mail_id: str
     request_id: str | None
     effective_from: date | None = None
+    recorded_at: datetime | None = None  # 기록된 시각. 합의와 승인한 주문 중 더 나중에 기록된 값이 현재 값이다
+    origin: str = "agreement"  # "agreement"(저장한 합의) | "order"(승인한 주문)
 
 
 @dataclass(frozen=True)
