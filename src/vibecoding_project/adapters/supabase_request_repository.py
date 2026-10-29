@@ -29,8 +29,9 @@ class SupabaseRequestRepository:
         return self._find(**{"mail_messages.message_id": f"eq.{message_id}"})
 
     def unprocessed(self, owner_id: str, limit: int) -> tuple[IntakeRequest, ...]:
+        # 원문 파일 경로가 없는 건(지운 메일 등)은 다시 처리할 수 없다. 오래된 순으로 limit건만 읽으므로 이런 건이 앞자리를 차지해 뒤의 정상 건을 막지 않게 뺀다
         rows = self._rest.select("requests", select=_SELECT, owner_id=f"eq.{owner_id}", ai_stage="eq.classified", status="eq.requested",
-                                 order="created_at.asc", limit=str(limit))
+                                 order="created_at.asc", limit=str(limit), **{"mail_messages.raw_path": "not.is.null"})
         return tuple(self._request(row) for row in rows)
 
     def get(self, request_id: str) -> IntakeRequest:
