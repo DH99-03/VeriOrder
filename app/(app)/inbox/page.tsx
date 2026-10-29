@@ -13,8 +13,7 @@ import { pipelineStages, rejectedCount } from "@/web/domain/pipeline";
 import { requireAccess } from "@/web/features/auth/guard";
 import { GmailStatus } from "@/web/features/inbox/GmailStatus";
 import { InboxCards } from "@/web/features/inbox/InboxCards";
-import { PipelineBar } from "@/web/features/inbox/PipelineBar";
-import type { IconName } from "@/web/components/Icon";
+import { InboxTabs } from "@/web/features/inbox/InboxTabs";
 import { SortSelect } from "@/web/features/inbox/SortSelect";
 import { UploadForm } from "@/web/features/inbox/UploadForm";
 import { buildRows } from "@/web/features/inbox/rows";
@@ -22,7 +21,6 @@ import { buildRows } from "@/web/features/inbox/rows";
 export const metadata = { title: "접수함" };
 
 const PAGE_SIZE = 15;
-const STAGE_ICON: Record<string, IconName> = { requested: "inbox", approved: "check", processing: "refresh", done: "send" };
 const text = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
 
 export default async function Page({ searchParams }: PageProps<"/inbox">) {
@@ -51,32 +49,35 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
     return `/inbox${params.size ? `?${params}` : ""}`;
   };
   const first = (paged.page - 1) * PAGE_SIZE + 1;
+  const stageCount = (status: string) => pipelineStages(all).find((st) => st.status === status)?.count ?? 0;
+  const tabsMain = [
+    { label: `전체 ${all.length}`, href: "/inbox", current: filter === "all" },
+    { label: `확인 필요 ${counts.needsReview}`, href: "/inbox?f=need", current: filter === "need", alert: true },
+    { label: `신청 ${stageCount("requested")}`, href: "/inbox?f=requested", current: filter === "requested" },
+  ];
+  const tabsMore = [
+    { label: `승인 ${stageCount("approved")}`, href: "/inbox?f=approved", current: filter === "approved" },
+    { label: `처리 중 ${stageCount("processing")}`, href: "/inbox?f=processing", current: filter === "processing" },
+    { label: `완료 ${stageCount("done")}`, href: "/inbox?f=done", current: filter === "done" },
+    { label: `반려 ${rejectedCount(all)}`, href: "/inbox?f=rejected", current: filter === "rejected" },
+    { label: `오늘 접수 ${counts.todayCount}`, href: "/inbox?f=today", current: filter === "today" },
+  ];
 
   return (
     <section>
-      <div className="page-head">
-        <h1>접수함</h1>
-        <SortSelect value={sort} base={base.toString()} />
-      </div>
-      <PipelineBar
-        label="처리 단계"
-        stages={pipelineStages(all).map((st) => ({ label: st.label, count: st.count, pct: st.pct, icon: STAGE_ICON[st.status], href: `/inbox?f=${st.status}`, current: filter === st.status }))}
-        summary={[
-          { label: `확인 필요 ${counts.needsReview}건`, href: "/inbox?f=need", current: filter === "need", alert: true },
-          { label: `오늘 접수 ${counts.todayCount}건`, href: "/inbox?f=today", current: filter === "today" },
-          { label: `전체 ${all.length}건`, href: "/inbox", current: filter === "all" },
-        ]}
-        side={{ label: "반려", count: rejectedCount(all), href: "/inbox?f=rejected", current: filter === "rejected" }}
-      />
-      <p className="muted">내 접수함이에요. 내가 올린 메일과 내가 연결한 Gmail로 온 메일만 보여요.{testData && " (시험 자료)"}</p>
+      <h1 className="sr">접수함</h1>
       {result === "approved" && (
         <Toast text={`${orderNo || "주문"} 등록됐어요`} href={order ? `/orders/${encodeURIComponent(order.id)}` : "/orders"} linkLabel="보기" />
       )}
       {result === "rejected" && <Notice text="반려했어요. 사유는 처리 기록에 남았어요." />}
       {loadError && <Notice text={loadError} />}
       {truncatedNote && <Notice text={truncatedNote} />}
-      {testData && <GmailStatus checkedAt={formatReceivedAt(now.toISOString())} />}
-      <UploadForm result={result} />
+      <div className="inbox-toolbar">
+      <p className="muted small inbox-note">내 접수함이에요. 내가 올린 메일과 내가 연결한 Gmail로 온 메일만 보여요.{testData && " (시험 자료)"}</p>
+        {testData && <GmailStatus checkedAt={formatReceivedAt(now.toISOString())} />}
+        <SortSelect value={sort} base={base.toString()} />
+        <UploadForm result={result} />
+      </div>
       {query && (
         <p className="filters">
           <span className="pill">검색: &ldquo;{query}&rdquo;</span>
@@ -95,8 +96,8 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
         </div>
       ) : (
         <>
-          <p className="muted small">품목·수량·단위는 AI가 읽은 값이라 확인 전이에요(추출값, 미확인). 카드를 누르면 원문이 그 자리에서 펼쳐져요.</p>
-          <InboxCards rows={rows} defaultOpenId={text(sp.open)} />
+          <p className="muted small inbox-after">품목·수량·단위는 AI가 읽은 값이라 확인 전이에요(추출값, 미확인). 카드를 누르면 원문이 그 자리에서 펼쳐져요.</p>
+          <InboxCards rows={rows} defaultOpenId={text(sp.open)} header={<InboxTabs main={tabsMain} more={tabsMore} />} />
           <nav className="pager" aria-label="쪽 이동">
             <span className="muted">
               {first}–{first + rows.length - 1} / 전체 {found.length}건

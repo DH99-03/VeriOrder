@@ -149,7 +149,7 @@ function Detail({ row }: { row: RowView }) {
 
 // 접수 건 한 장: 왼쪽 상태 블록, 가운데 거래처와 연락 정보, 오른쪽 읽은 값(라벨은 작은 회색 글씨 위, 값은 아래).
 // 카드 어디를 눌러도 원문이 그 자리에서 펼쳐진다. 값은 AI가 읽은 것이라 확인 전이다.
-export function InboxCards({ rows, defaultOpenId }: { rows: RowView[]; defaultOpenId?: string }) {
+export function InboxCards({ rows, defaultOpenId, header }: { rows: RowView[]; defaultOpenId?: string; header?: React.ReactNode }) {
   const [openId, setOpenId] = useState<string | null>(rows.some((r) => r.id === defaultOpenId) ? (defaultOpenId ?? null) : null);
   const toggle = (id: string) => setOpenId((cur) => (cur === id ? null : id));
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -160,7 +160,9 @@ export function InboxCards({ rows, defaultOpenId }: { rows: RowView[]; defaultOp
   }, [defaultOpenId]);
   return (
     <div className="inbox-split">
-    <ul className="ic-list" aria-label="접수 건">
+    <div className="inbox-list-col">
+      {header}
+      <ul className="ic-list" aria-label="접수 건">
       {rows.map((row) => {
         const open = openId === row.id;
         const info = row.customerInfo;
@@ -265,6 +267,7 @@ export function InboxCards({ rows, defaultOpenId }: { rows: RowView[]; defaultOp
         );
       })}
     </ul>
+    </div>
     {selected && <Detail row={selected} />}
     </div>
   );
