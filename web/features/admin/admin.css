@@ -46,3 +46,15 @@
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+/* 새 디자인: 집계 타일, 회원과 역할 | 요청 기록 두 칸 */
+.stats > div { --face: var(--surface); border: 1px solid transparent; border-radius: var(--radius-card); background: linear-gradient(var(--face), var(--face)) padding-box, var(--rim) border-box; }
+.stats dd { font-weight: var(--fw-strong); font-size: var(--fs-title); }
+.admin-cols { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+.members .panel { margin: 0 0 8px; }
+.log { list-style: none; margin-left: 0; display: grid; gap: 8px; }
+.log li { padding-bottom: 8px; border-bottom: 1px solid var(--color-line-soft); }
+@media (min-width: 900px) {
+  .admin-cols { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .stats { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
+}

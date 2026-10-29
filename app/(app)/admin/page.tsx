@@ -35,8 +35,10 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         {notice && <Notice {...notice} />}
         {failed.length > 0 && <Notice text={`읽지 못한 부분이 있어요: ${failed.join(", ")}. 새로고침해도 같으면 관리자(서비스 개발자)에게 알려 주세요.`} urgent />}
         {summary && <Stats byStatus={summary.byStatus} total={summary.total} today={summary.today} mismatch={summary.mismatch} testData={false} />}
-        {!failed.includes("회원 목록") && <MemberList members={members} masked />}
-        {!failed.includes("요청 기록") && <HistoryLog events={events} />}
+        <div className="admin-cols">
+          {!failed.includes("회원 목록") && <MemberList members={members} masked />}
+          {!failed.includes("요청 기록") && <HistoryLog events={events} />}
+        </div>
         {events.length === EVENT_LIMIT && <p className="muted">요청 기록은 최근 {EVENT_LIMIT}건까지만 보여요.</p>}
       </section>
     );
@@ -59,8 +61,10 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         mail={{ pending: countByStatus(outbox, "pending"), sent: countByStatus(outbox, "sent") }}
         testData
       />
-      <MemberList members={getMembers()} />
-      <HistoryLog events={events} />
+      <div className="admin-cols">
+        <MemberList members={getMembers()} />
+        <HistoryLog events={events} />
+      </div>
     </section>
   );
 }
