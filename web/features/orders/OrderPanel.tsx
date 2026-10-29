@@ -1,10 +1,13 @@
 import Link from "next/link";
 import type { HistoryEvent } from "../../data/mockReview";
 import { formatReceivedAt } from "../../domain/inbox";
+import { Icon } from "../../components/Icon";
 import { currentVersion, diffVersions, type Order } from "../../domain/orders";
 import { REQUEST_STATUS_LABEL } from "../../domain/requestLabels";
 import { FIELD_LABEL } from "../../domain/review";
 import { PanelEsc } from "../approvals/PanelEsc";
+
+const shortId = (id: string) => (id.startsWith("sample-") ? id.slice(7) : id.slice(0, 6));
 
 type RequestLink = { requestId: string; exists: boolean; history: HistoryEvent[] };
 
@@ -12,60 +15,55 @@ type RequestLink = { requestId: string; exists: boolean; history: HistoryEvent[]
 // 이전 버전은 지우지 않고 "대체됨"으로 남는다(FR-014).
 export function OrderPanel({ order, requests, closeHref }: { order: Order; requests: RequestLink[]; closeHref: string }) {
   const versions = [...order.versions].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const latest = currentVersion(order) ?? versions[versions.length - 1];
   return (
-    <aside className="ref-panel" aria-label={`${order.orderNo} 상세`}>
+    <aside className="ref-panel order-detail" aria-label={`${order.orderNo} 상세`}>
       <PanelEsc closeHref={closeHref} />
-      <div className="ref-head">
-        <strong>주문 상세</strong>
-        <Link href={closeHref} scroll={false} className="button-quiet">
-          닫기 <kbd>Esc</kbd>
-        </Link>
-      </div>
-      <h2>{order.orderNo}</h2>
-      <p className="muted small">
-        {order.customerName} · {order.poNumber ?? "발주번호 없음"} · 현재 버전 {currentVersion(order)?.version}
-      </p>
+      <header className="order-head">
+        <div>
+          <h2>{order.orderNo} · {order.customerName}</h2>
+          <p className="muted small">담당자가 확인한 뒤 등록된 주문이에요 · 접수 #{shortId(latest.fromRequestId)} · {order.poNumber ?? "발주번호 없음"}</p>
+        </div>
+        <span className="st st-done"><Icon name="check" />완료</span>
+      </header>
 
-      <h3>버전 변화 (시간순)</h3>
-      <ol className="timeline">
-        {versions.map((v, i) => {
-          const changes = i > 0 ? diffVersions(versions[i - 1].items, v.items) : [];
-          const request = requests.find((r) => r.requestId === v.fromRequestId);
-          return (
-            <li key={v.version} className={v.state === "current" ? "timeline-current" : undefined}>
-              <p className="timeline-head">
-                <strong>버전 {v.version}</strong>{" "}
-                <span className={v.state === "current" ? "chip chip-status" : "chip"}>{v.state === "current" ? "현재" : "대체됨"}</span>{" "}
-                <span className="muted small">{formatReceivedAt(v.createdAt)}</span>
-              </p>
-              <ul className="timeline-items">
-                {v.items.map((item) => (
-                  <li key={item.productName}>
-                    {item.productName} · {item.quantity} {item.unit} · 단가 {item.unitPrice ?? "없음"}
-                  </li>
-                ))}
-              </ul>
-              {changes.length > 0 && (
-                <p className="small">
-                  <strong>달라진 곳</strong>{" "}
-                  {changes.map((c) => (
-                    <span key={`${c.productName}-${c.field}`} className="timeline-change">
-                      {c.productName} {FIELD_LABEL[c.field]} <del>{c.before ?? "없음"}</del> → <ins>{c.after ?? "없음"}</ins>
-                    </span>
-                  ))}
-                </p>
-              )}
-              <p className="small">
-                {request?.exists ? (
-                  <Link href={`/inbox/${encodeURIComponent(v.fromRequestId)}`}>근거 접수 건 보기 ↗</Link>
-                ) : (
-                  <span className="muted">근거 접수 건 {v.fromRequestId} (시험 자료에 없음)</span>
-                )}
-              </p>
-            </li>
-          );
-        })}
-      </ol>
+      <section className="box-text order-box" aria-label="품목">
+        <h3 className="muted">품목</h3>
+        <table className="order-table">
+          <thead><tr><th scope="col">품목</th><th scope="col" className="num">수량</th><th scope="col">단위</th></tr></thead>
+          <tbody>
+            {latest.items.map((item) => (
+              <tr key={item.productName}><td>{item.productName}</td><td className="num">{item.quantity}</td><td>{item.unit}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="box-text order-box" aria-label="버전 기록">
+        <h3 className="muted">버전 기록</h3>
+        <table className="order-table">
+          <thead><tr><th scope="col">버전</th><th scope="col">변경</th><th scope="col">시각</th></tr></thead>
+          <tbody>
+            {[...versions].reverse().map((v, i) => {
+              const index = versions.length - 1 - i;
+              const changes = index > 0 ? diffVersions(versions[index - 1].items, v.items) : [];
+              return (
+                <tr key={v.version}>
+                  <th scope="row">v{v.version}{v.state === "current" ? "" : " (대체됨)"}</th>
+                  <td>
+                    {changes.length === 0 ? "등록" : changes.map((c) => (
+                      <span key={`${c.productName}-${c.field}`} className="timeline-change">
+                        {c.productName} {FIELD_LABEL[c.field]} <del>{c.before ?? "없음"}</del> → <ins>{c.after ?? "없음"}</ins>
+                      </span>
+                    ))}
+                  </td>
+                  <td>{formatReceivedAt(v.createdAt)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
 
       <details className="history-fold">
         <summary>
@@ -91,6 +89,9 @@ export function OrderPanel({ order, requests, closeHref }: { order: Order; reque
           ))
         )}
       </details>
+      <p className="small">
+        <Link href={`/inbox/${encodeURIComponent(latest.fromRequestId)}`}>원문 접수 건 보기</Link>
+      </p>
     </aside>
   );
 }

@@ -24,9 +24,11 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 // 접수함 카드와 같은 모양. 왼쪽 블록은 버전(수정이 반영되면 진한 색), 가운데는 거래처와 연락 정보, 오른쪽은 현재 값.
 // 카드 어디를 눌러도 옆 창에 상세가 뜬다("상세 보기" 링크가 카드 전체를 덮는다).
-export function OrderList({ orders, customers, selectedId, query }: { orders: Order[]; customers: Record<string, OrderCustomer | undefined>; selectedId?: string; query?: string }) {
+export function OrderList({ orders, customers, selectedId, query, header }: { orders: Order[]; customers: Record<string, OrderCustomer | undefined>; selectedId?: string; query?: string; header?: React.ReactNode }) {
   if (orders.length === 0) return <p className="empty">아직 등록된 주문이 없습니다. 접수함에서 확인·승인하면 여기에 생깁니다.</p>;
   return (
+    <>
+    {header}
     <ul className="ic-list" aria-label="내 주문">
       {orders.map((order) => {
         const current = currentVersion(order);
@@ -89,6 +91,7 @@ export function OrderList({ orders, customers, selectedId, query }: { orders: Or
         );
       })}
     </ul>
+    </>
   );
 }
 
