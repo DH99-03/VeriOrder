@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon } from "../../components/Icon";
 import { REQUEST_STATUS_LABEL } from "../../domain/requestLabels";
-import type { RowView } from "../inbox/rows";
+import { productPlaceholder, type RowView } from "../inbox/rows";
 
 const STATUS_ICON = { requested: "inbox", approved: "check", processing: "refresh", done: "check", rejected: "x" } as const;
 
@@ -21,7 +21,7 @@ export function RecentList({ rows }: { rows: RowView[] }) {
               </span>
             </span>
             <span className="app-row-side">
-              <strong>{row.product ? `${row.product} ${row.quantity} ${row.unit ?? ""}`.trim() : "추출 전"}</strong>
+              <strong>{row.product ? `${row.product} ${row.quantity} ${row.unit ?? ""}`.trim() : productPlaceholder(row)}</strong>
               <span className={row.need ? "app-status app-status-need" : "app-status"}>
                 <Icon name={row.need ? "alert" : STATUS_ICON[row.status]} />
                 {row.need && row.reason ? row.reason : REQUEST_STATUS_LABEL[row.status]}

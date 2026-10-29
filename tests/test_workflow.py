@@ -97,6 +97,22 @@ class World:
         return handle_incoming_mail(self.context(model), raw, now=at, owner_id=OWNER), model
 
 
+EMPTY = answer()  # 인사말만 있어 읽은 품목이 없는 메일
+
+
+class EmptyOrderTest(unittest.TestCase):
+    def test_품목을_하나도_못_읽으면_거래처가_맞아도_확인_필요로_남는다(self):
+        w = World()
+        result, _ = w.handle("flow_normal.eml", EMPTY)  # 거래처는 등록된 가상식당이지만 읽은 품목이 없다
+        self.assertEqual(result.customer.status, "matched")
+        self.assertEqual(result.normalized.lines, ())
+        self.assertEqual(result.request.ai_stage, AiStage.NEEDS_REVIEW)  # 조용히 "추출됨"이 되어 정상 주문처럼 보이지 않게 한다
+
+    def test_품목이_있으면_예전처럼_추출됨이다(self):
+        result, _ = World().handle("flow_normal.eml", NORMAL)
+        self.assertEqual(result.request.ai_stage, AiStage.EXTRACTED)
+
+
 class FourSituationsTest(unittest.TestCase):
     def test_normal_mail_is_extracted_matched_and_validated_without_questions(self):
         w = World()

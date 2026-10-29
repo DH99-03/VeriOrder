@@ -6,7 +6,7 @@ import { DelayedForm } from "../../components/DelayedForm";
 import { Icon } from "../../components/Icon";
 import { AI_STAGE_LABEL, REQUEST_STATUS_LABEL } from "../../domain/requestLabels";
 import { approveRequest } from "../review/actions";
-import type { ExpandView, RowView } from "./rows";
+import { emptyDetailText, productPlaceholder, type ExpandView, type RowView } from "./rows";
 import "./inbox.css";
 
 const UNITS = ["kg", "개", "박스"];
@@ -51,7 +51,7 @@ function Panel({ row }: { row: RowView }) {
   if (!e) {
     return (
       <div className="expand-panel">
-        <p className="muted">이 건은 원문 대조 자료가 아직 없어요. 메일에서 값을 읽으면 여기에 원문이 보여요.</p>
+        <p className="muted">{emptyDetailText(row)}</p>
       </div>
     );
   }
@@ -134,14 +134,13 @@ function Detail({ row }: { row: RowView }) {
             <SimpleApprove key={row.id} id={row.id} expand={e} />
           ) : (
             <div className="actions" style={{ justifyContent: "flex-start" }}>
-              {row.need && <Link href={`/inbox/${encodeURIComponent(row.id)}`} className="button-quiet">질문 메일 만들기</Link>}
               <Link href={`/inbox/${encodeURIComponent(row.id)}`} className="button">자세히 보기</Link>
             </div>
           )}
           {row.need && <p className="muted small">확인 필요가 남아 있어요.</p>}
         </>
       ) : (
-        <p className="muted">이 건은 원문 대조 자료가 아직 없어요. 메일에서 값을 읽으면 여기에 원문이 보여요.</p>
+        <p className="muted">{emptyDetailText(row)}</p>
       )}
     </aside>
   );
@@ -223,7 +222,7 @@ export function InboxCards({ rows, defaultOpenId }: { rows: RowView[]; defaultOp
                     {row.product} · {row.quantity} {row.unit ?? <span className="empty-cell">단위 비어 있음</span>}
                   </>
                 ) : (
-                  <span className="muted">추출 전</span>
+                  <span className="muted">{productPlaceholder(row)}</span>
                 )}
               </Field>
               <Field label="판정">
@@ -249,7 +248,7 @@ export function InboxCards({ rows, defaultOpenId }: { rows: RowView[]; defaultOp
             </div>
 
             <div className="ic-phone-right">
-              <strong>{row.product ? `${row.product} ${row.quantity} ${row.unit ?? "단위 비어 있음"}` : "추출 전"}</strong>
+              <strong>{row.product ? `${row.product} ${row.quantity} ${row.unit ?? "단위 비어 있음"}` : productPlaceholder(row)}</strong>
               <span className={row.need ? "app-status app-status-need" : "app-status"}>
                 <Icon name={row.need ? "alert" : STATUS_ICON[row.status]} />
                 {row.need && row.reason ? row.reason : REQUEST_STATUS_LABEL[row.status]}
