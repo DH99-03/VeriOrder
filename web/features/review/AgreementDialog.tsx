@@ -79,6 +79,7 @@ export function AgreementDialog({ requestId, customer, products, evidence, picke
         createPortal(
       <dialog ref={ref} className="dialog agreement-dialog" aria-labelledby={`agr-title-${requestId}`}>
         <strong id={`agr-title-${requestId}`}>합의로 저장</strong> <span className="chip chip-test">시험 자료 · 실제 서버에는 저장하지 않아요</span>
+        <p className="muted small">주문서에 없는 협의(할인·특약 등)를 남길 때만 쓰는 선택 기능이에요. 승인한 주문의 단가·수량·납기는 챗봇이 자동으로 알아요.</p>
         <p className="muted small">
           {customer} · 근거: {evidence.source === "body" ? "메일 본문" : evidence.source} · {evidence.location} &ldquo;{evidence.quote}&rdquo;
         </p>

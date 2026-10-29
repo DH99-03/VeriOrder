@@ -104,10 +104,12 @@ def chat_dependencies(setting: Setting) -> ChatDependencies:
         from vibecoding_project.adapters.graphs.chat_graph import ChatGraph
         from vibecoding_project.adapters.supabase_agreement_reader import SupabaseAgreementReader
         from vibecoding_project.adapters.supabase_chat_draft_service import SupabaseChatDraftService
+        from vibecoding_project.adapters.supabase_order_reader import SupabaseOrderReader
+        from vibecoding_project.domain.chat_readers import NewestFirstReader
 
         as_user = SupabaseRw(url, anon, user_jwt=caller.token)  # 사용자 토큰으로 읽는다(본인 것만 보임)
         drafts = SupabaseChatDraftService(as_user, SupabaseOutboundRepository(service), build_claude_draft_composer(values["LLM_API_KEY"], values["LLM_MODEL"]))
-        return ChatGraph(build_claude_classifier(values["LLM_API_KEY"], values["LLM_MODEL"]), SupabaseAgreementReader(as_user),
+        return ChatGraph(build_claude_classifier(values["LLM_API_KEY"], values["LLM_MODEL"]), NewestFirstReader([SupabaseAgreementReader(as_user), SupabaseOrderReader(as_user)]),
                          load_catalog_from_db(service), drafts=drafts)
 
     return ChatDependencies(_login_check(values, service), graph_for, test_data=setting("TEST_DATA_MODE") == "1")

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from vibecoding_project.adapters.supabase_rest import SupabaseRest
@@ -34,4 +34,5 @@ def _fact(row: dict) -> AgreementFact:
         value_number=None if number is None else Decimal(str(number)), value_date=None if day is None else date.fromisoformat(day),
         unit=row.get("unit"), currency=row.get("currency"), summary=row["summary"], state=row["state"],
         source_mail_id=row["source_mail_id"], request_id=row.get("request_id"),
-        effective_from=None if effective is None else date.fromisoformat(effective))
+        effective_from=None if effective is None else date.fromisoformat(effective),
+        recorded_at=None if row.get("created_at") is None else datetime.fromisoformat(row["created_at"]))
