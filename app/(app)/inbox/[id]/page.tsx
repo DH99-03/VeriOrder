@@ -11,7 +11,7 @@ import { REQUEST_STATUS_LABEL } from "@/web/domain/requestLabels";
 import { requireAccess } from "@/web/features/auth/guard";
 import { HistoryList, VerdictBanner } from "@/web/features/review/Parts";
 import { SavedAgreements } from "@/web/features/review/SavedAgreements";
-import { getAgreements } from "@/web/data/mockAgreements";
+import { loadAgreements } from "@/web/data/agreementsSource";
 import { ReviewBoard } from "@/web/features/review/ReviewBoard";
 
 export const metadata = { title: "원문 대조 확인" };
@@ -41,6 +41,7 @@ export default async function Page({ params, searchParams }: PageProps<"/inbox/[
   if (!loaded) notFound(); // 없는 건, 남의 접수 건(DB의 행 단위 권한)은 같은 404
   const { item, detail, history, customers, testData } = loaded;
   const { items } = await loadInbox();
+  const saved = await loadAgreements(id);
   const result = text(sp.result);
   const notice = NOTICES[result];
   const orderNo = text(sp.order);
@@ -87,7 +88,8 @@ export default async function Page({ params, searchParams }: PageProps<"/inbox/[
       ) : (
         <p className="empty">이 건은 원문 대조 자료가 아직 없어요. 메일에서 값을 읽으면 여기에 원문과 추출값이 나란히 보여요.</p>
       )}
-      <SavedAgreements agreements={getAgreements(id)} />
+      {saved.error && <Notice text={saved.error} urgent />}
+      <SavedAgreements agreements={saved.agreements} testData={saved.testData} />
       <HistoryList events={history} />
     </section>
   );
