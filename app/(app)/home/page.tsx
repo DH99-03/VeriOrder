@@ -4,7 +4,7 @@ import { Icon, type IconName } from "@/web/components/Icon";
 import { getCustomerInfo } from "@/web/data/mockCustomers";
 import { Notice } from "@/web/components/Notice";
 import { loadInbox } from "@/web/data/inboxSource";
-import { loadOrders } from "@/web/data/ordersSource";
+import { countOrders } from "@/web/data/ordersSource";
 import { getOutbox } from "@/web/data/mockPanels";
 import { getReview } from "@/web/data/mockReview";
 import { recentItems, summarize, type InboxFilter } from "@/web/domain/inbox";
@@ -29,7 +29,7 @@ export default async function Page({ searchParams }: PageProps<"/home">) {
   const filter = PILLS.find((p) => p.key === sp.f)?.key ?? "all";
   const now = new Date();
   const { items: all, testData, error: loadError } = await loadInbox();
-  const { orders } = await loadOrders();
+  const { count: orderCount } = await countOrders(); // 건수만 필요해서 주문 전체를 읽지 않는다
   const counts = summarize(all, now);
   const rows = buildRows(recentItems(all, filter, now, 5), getReview, getCustomerInfo);
 
@@ -91,7 +91,7 @@ export default async function Page({ searchParams }: PageProps<"/home">) {
         ) : (
           <RecentList rows={rows} />
         )}
-        <p className="muted small">주문 {orders.length}건{testData && " · (시험 자료)"}</p>
+        <p className="muted small">{orderCount === null ? "주문 건수를 불러오지 못했어요" : `주문 ${orderCount}건`}{testData && " · (시험 자료)"}</p>
       </section>
     </section>
   );
