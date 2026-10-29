@@ -121,3 +121,12 @@
   .app-shell[data-sidebar="open"] .sidebar-handle { margin-left: -1rem; }
 }
 @media (max-width: 767px) { .topbar-search input { height: var(--touch-min); } }
+
+/* 설정: 넓은 화면에서 왼쪽 항목 목록 | 오른쪽 폼(마크업은 그대로, 탭 줄을 세로 목록으로 보이게 한다) */
+@media (min-width: 768px) {
+  section:has(> nav.seg[aria-label="설정"]) { display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: 24px; align-items: start; }
+  section:has(> nav.seg[aria-label="설정"]) > * { grid-column: 2; }
+  section:has(> nav.seg[aria-label="설정"]) > nav.seg { grid-column: 1; grid-row: 1 / span 20; display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; border-radius: var(--radius-card); }
+  nav.seg[aria-label="설정"] a { min-height: var(--touch-min); border-radius: 0; border-bottom: 1px solid var(--color-line); }
+  nav.seg[aria-label="설정"] a[aria-current="true"] { background: var(--color-select-menu); color: var(--color-brand); box-shadow: inset 3px 0 0 var(--color-brand); }
+}
