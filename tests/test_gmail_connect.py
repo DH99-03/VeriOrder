@@ -15,7 +15,7 @@ SECRET = "state-secret"
 CLIENT = OAuthClient("client-id", "client-secret", "https://app.example.test")
 
 
-def deps(role=Role.GENERAL, *, exchange=None, save=None):
+def deps(role=Role.GENERAL, *, exchange=None, save=None, taken_by=None):
     saved = []
 
     def default_save(profile_id, email, token):
@@ -25,7 +25,7 @@ def deps(role=Role.GENERAL, *, exchange=None, save=None):
     return GmailConnectDependencies(
         authenticate=lambda header: Caller("user-1", role, "jwt"), client=CLIENT, state_secret=SECRET, now=lambda: NOW,
         save=save or default_save, exchange=exchange or (lambda client, code: Granted("A", "R")),
-        email_of=lambda token: "demo@x.test"), saved
+        email_of=lambda token: "demo@x.test", **({"taken_by": taken_by} if taken_by else {})), saved
 
 
 def request(method="POST"):
@@ -74,6 +74,28 @@ class FinishTest(unittest.TestCase):
         for query in ({}, {"code": "C"}, {"state": self.good_state()}, {"code": "C", "state": forged}, {"code": "C", "state": "x.y"}):
             with self.subTest(query=query):
                 self.assertTrue(finish(query, dependencies).endswith("gmail=invalid"))
+        self.assertEqual(saved, [])
+
+    def test_다른_계정이_이미_연결한_Gmail은_저장하지_않고_taken으로_알린다(self):
+        # 2026-10-29: 두 계정이 같은 Gmail을 연결해 먼저 연결한 계정이 새 메일을 가져갔다. 막지 않으면 조용히 엉뚱한 접수함으로 간다
+        dependencies, saved = deps(taken_by=lambda email: "user-2")
+        target = finish({"code": "C", "state": self.good_state()}, dependencies)
+        self.assertEqual(target, "https://app.example.test/settings/mail?gmail=taken")
+        self.assertEqual(saved, [])
+
+    def test_같은_계정이_다시_연결하거나_아무도_안_쓰는_Gmail이면_저장한다(self):
+        for owner in ("user-1", None):
+            with self.subTest(owner=owner):
+                dependencies, saved = deps(taken_by=lambda email, owner=owner: owner)
+                self.assertTrue(finish({"code": "C", "state": self.good_state()}, dependencies).endswith("gmail=connected"))
+                self.assertEqual(saved, [("user-1", "demo@x.test", "R")])
+
+    def test_연결_여부를_조회하다_DB가_실패하면_failed로_알리고_저장하지_않는다(self):
+        def db_down(email):
+            raise SupabaseError(500, "", "boom")
+
+        dependencies, saved = deps(taken_by=db_down)
+        self.assertTrue(finish({"code": "C", "state": self.good_state()}, dependencies).endswith("gmail=failed"))
         self.assertEqual(saved, [])
 
     def test_구글이나_DB가_실패하면_failed로_알리고_저장하지_않는다(self):

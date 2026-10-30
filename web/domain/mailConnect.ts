@@ -2,11 +2,12 @@
 // 구글 로그인(앱에 들어오는 일)과 Gmail 읽기 권한(메일을 읽는 일)은 다른 동의라서 따로 받는다.
 
 // 구글 동의 화면에서 돌아올 때 주소에 붙는 ?gmail= 값, 그리고 화면이 스스로 정하는 값. 정해 둔 문구만 보이고 주소의 글자는 그대로 보이지 않는다.
-export type MailNoticeCode = "connected" | "denied" | "invalid" | "failed" | "disconnected" | "login" | "forbidden" | "mock" | "disconnect-failed";
+export type MailNoticeCode = "connected" | "denied" | "invalid" | "taken" | "failed" | "disconnected" | "login" | "forbidden" | "mock" | "disconnect-failed";
 export const MAIL_NOTICES: Record<MailNoticeCode, { text: string; urgent: boolean }> = {
   connected: { text: "Gmail을 연결했어요. 새 메일은 5분마다 확인해서 내 접수함에 넣어요.", urgent: false },
   denied: { text: "연결을 취소했어요. 다시 연결하려면 아래 버튼을 눌러 주세요.", urgent: false },
   invalid: { text: "연결 요청이 올바르지 않거나 시간(10분)이 지났어요. 처음부터 다시 연결해 주세요.", urgent: true },
+  taken: { text: "이 Gmail은 이미 다른 계정이 연결해 두었어요. 그 계정의 접수함으로 메일이 들어가고 있어서 여기서는 연결하지 않았어요. 내 Gmail을 골랐는지 확인하거나, 그 계정에서 연결을 해제한 뒤 다시 연결해 주세요.", urgent: true },
   failed: { text: "연결하지 못했어요. 구글 또는 서버에 문제가 있어요. 잠시 뒤 다시 시도하고, 계속되면 관리자에게 알려 주세요.", urgent: true },
   disconnected: { text: "연결을 해제했어요. 이미 접수한 메일은 그대로 남아 있어요.", urgent: false },
   "disconnect-failed": { text: "연결을 해제하지 못했어요. 잠시 뒤 다시 시도해 주세요.", urgent: true },

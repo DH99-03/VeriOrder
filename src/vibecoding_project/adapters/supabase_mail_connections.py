@@ -23,6 +23,13 @@ class SupabaseMailConnections:
         return str(self._rest.rpc("save_mail_connection", {
             "p_profile_id": profile_id, "p_account_email": account_email, "p_refresh_token": refresh_token}))
 
+    def connected_owner(self, account_email: str) -> str | None:
+        """그 Gmail 주소를 지금 읽고 있는(connected) 회원의 id. 없으면 None. 만료·해제된 연결은 세지 않는다.
+        같은 Gmail을 두 회원이 연결하면 먼저 읽는 쪽이 메일을 가져가 다른 회원의 접수함에 안 보이므로, 저장 전에 이것으로 막는다."""
+        rows = self._rest.select("mail_connections", select="profile_id", account_email=f"eq.{account_email.strip().lower()}",
+                                 status="eq.connected", limit="1")
+        return str(rows[0]["profile_id"]) if rows else None
+
     def pollable(self) -> list[MailConnection]:
         rows = self._rest.rpc("list_pollable_mail_connections", {})
         return [MailConnection(row["connection_id"], row["profile_id"], row["account_email"], row["refresh_token"])

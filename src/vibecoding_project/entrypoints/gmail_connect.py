@@ -17,7 +17,7 @@ from vibecoding_project.domain.roles import Role
 from vibecoding_project.entrypoints.auth import Caller, require_role
 from vibecoding_project.entrypoints.http import HttpError, HttpRequest, HttpResponse
 
-CONNECT_SCREEN = "/settings/mail"  # S-11. 결과는 ?gmail=connected|denied|invalid|failed 로 알려 화면이 한글 안내를 고른다
+CONNECT_SCREEN = "/settings/mail"  # S-11. 결과는 ?gmail=connected|denied|invalid|taken|failed 로 알려 화면이 한글 안내를 고른다
 
 
 @dataclass(frozen=True)
@@ -29,6 +29,7 @@ class GmailConnectDependencies:
     save: Callable[[str, str, str], str]  # (profile_id, Gmail 주소, 열쇠) → 연결 id
     exchange: Callable[[OAuthClient, str], Granted] = exchange_code
     email_of: Callable[[str], str] = account_email
+    taken_by: Callable[[str], str | None] = lambda email: None  # Gmail 주소 → 그 주소를 지금 연결해 둔 회원 id(없으면 None)
 
 
 def start(request: HttpRequest, deps: GmailConnectDependencies) -> HttpResponse:
@@ -58,7 +59,11 @@ def _outcome(query: Mapping[str, str], deps: GmailConnectDependencies) -> str:
         return "invalid"
     try:
         granted = deps.exchange(deps.client, code)
-        deps.save(user_id, deps.email_of(granted.access_token), granted.refresh_token)
+        email = deps.email_of(granted.access_token)
+        owner = deps.taken_by(email)
+        if owner is not None and owner != user_id:  # 다른 계정이 이미 이 Gmail을 읽고 있다. 같은 계정이 다시 연결하는 것은 허용한다
+            return "taken"
+        deps.save(user_id, email, granted.refresh_token)
     except (GmailError, SupabaseError):
         return "failed"
     return "connected"

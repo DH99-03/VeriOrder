@@ -7,7 +7,7 @@
 |---|---|
 | 위치 | `/settings/mail`. 설정 아래 두 번째 탭("회사 설정 / 메일 연결"). 일반(영업지원팀)만 연다(`/settings` 하위 주소라 같은 권한, 서버 `requireAccess`) |
 | 연결 시작 | 버튼 → 서버 동작이 쿠키 `sb-access-token`으로 `POST /api/gmail_connect_start` → 받은 주소로 이동. **받은 주소가 `https://accounts.google.com/…`일 때만** 따른다 |
-| 결과 안내 | 돌아온 `?gmail=` 값 4개(`connected`, `denied`, `invalid`, `failed`)와 화면이 정하는 4개(`disconnected`, `login`, `forbidden`, `mock`)만 정해 둔 한국어 문구로 보인다. 그 밖의 값은 안내 없음 |
+| 결과 안내 | 돌아온 `?gmail=` 값 5개(`connected`, `denied`, `invalid`, `taken`, `failed`)와 화면이 정하는 4개(`disconnected`, `login`, `forbidden`, `mock`)만 정해 둔 한국어 문구로 보인다. 그 밖의 값은 안내 없음 |
 | 연결 상태 | `mail_connections`를 사용자 권한으로 읽는다(본인 것만). `connected` 연결됨, `expired` "다시 연결해 주세요", `revoked` 해제됨 |
 | 연결 해제 | 두 단계(펼쳐서 한 번 더 누름). 본인 줄 삭제(행 단위 권한), 삭제된 줄이 없으면 실패 안내 |
 | 안내 문구 | "VeriOrder 라벨이 붙은 최근 2일 메일만", "읽기 권한만", "시험용 Gmail만"을 화면에 보인다(`gmail-connect.md` 5장) |

@@ -17,6 +17,7 @@ def gmail_connect_dependencies(setting: Setting) -> GmailConnectDependencies:
     except GmailError as error:
         raise HttpError(500, f"{error} 해결: 배포 환경변수에 넣어 주세요.") from error
     rest = SupabaseRw(values["NEXT_PUBLIC_SUPABASE_URL"], values["SUPABASE_SERVICE_ROLE_KEY"])
+    connections = SupabaseMailConnections(rest)
     return GmailConnectDependencies(
         authenticate=_login_check(values, rest), client=client, state_secret=values["CRON_SECRET"],
-        now=lambda: datetime.now(timezone.utc), save=SupabaseMailConnections(rest).save)
+        now=lambda: datetime.now(timezone.utc), save=connections.save, taken_by=connections.connected_owner)
