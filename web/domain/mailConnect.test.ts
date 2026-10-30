@@ -57,3 +57,10 @@ test("메일 연결 화면은 일반만 열 수 있다(회사 설정 아래 주�
   assert.equal(canOpen("admin", "/settings/mail"), false);
   assert.equal(canOpen("executive", "/settings/mail"), false);
 });
+
+test("다른 계정이 이미 연결한 Gmail은 taken 코드로 알리고 문구는 해결 방법을 말한다", () => {
+  assert.equal(isMailNoticeCode("taken"), true);
+  assert.equal(MAIL_NOTICES.taken.urgent, true);
+  assert.match(MAIL_NOTICES.taken.text, /이미 다른 계정이 연결/);
+  assert.match(MAIL_NOTICES.taken.text, /해제/);
+});

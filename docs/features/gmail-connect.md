@@ -10,7 +10,7 @@
    ← { "url": "https://accounts.google.com/..." }      화면이 이 주소로 이동한다
 [구글 동의 화면] 사용자가 "메일 읽기"를 허락한다
    → GET /api/gmail_connect_callback?code=..&state=..  (구글이 부른다. 화면이 부르지 않는다)
-   ← 302  /settings/mail?gmail=connected|denied|invalid|failed
+   ← 302  /settings/mail?gmail=connected|denied|invalid|taken|failed
 [수신] 5분마다 GET /api/gmail_poll (CRON_SECRET) → 연결마다 그 사람 열쇠로 읽고 owner_id=연결한 사람으로 접수
 ```
 
@@ -18,7 +18,7 @@
 | 하는 일 | 호출 | 응답 |
 |---|---|---|
 | 연결 시작 | `POST /api/gmail_connect_start`, 머리글 `Authorization: Bearer <로그인 토큰>`, 본문 없음 | 200 `{ "url": ... }` 이 주소로 `window.location` 이동. 401 로그인 필요, 403 일반 역할이 아님 |
-| 결과 안내 | 돌아온 주소의 `?gmail=` 값 | `connected` 연결됨 / `denied` 사용자가 취소함 / `invalid` 요청이 올바르지 않거나 10분이 지남 / `failed` 구글 또는 서버 문제 |
+| 결과 안내 | 돌아온 주소의 `?gmail=` 값 | `connected` 연결됨 / `denied` 사용자가 취소함 / `invalid` 요청이 올바르지 않거나 10분이 지남 / `taken` 그 Gmail을 이미 다른 계정이 연결해 둠(연결하지 않음) / `failed` 구글 또는 서버 문제 |
 | 연결 상태 보기 | `mail_connections`를 사용자 토큰으로 읽기(RLS가 본인 것만 보여 줌) | 열: `account_email`, `status`(connected·expired·revoked), `last_checked_at`. 열쇠는 읽을 수 없다 |
 | 연결 해제 | `mail_connections` 줄 삭제(RLS가 본인 것만 허용) | 열쇠 줄도 함께 사라진다. Vault 비밀은 남을 수 있다(미확인, 4장) |
 

@@ -10,6 +10,10 @@ class FakeRest:
     def __init__(self, answer=None):
         self.calls, self.answer = [], answer
 
+    def select(self, table, **params):
+        self.calls.append((table, dict(params)))
+        return self.answer
+
     def rpc(self, name, args):
         self.calls.append((name, dict(args)))
         return self.answer
@@ -36,6 +40,13 @@ class SupabaseMailConnectionsTest(unittest.TestCase):
         self.assertEqual(connections.for_profile("u-2"), MailConnection("c-2", "u-2", "b@x.test", "R2"))
         self.assertIsNone(connections.for_profile("u-9"))
         self.assertIsNone(SupabaseMailConnections(FakeRest(None)).for_profile("u-1"))
+
+    def test_그_Gmail을_지금_연결한_회원을_주소를_소문자로_맞춰_묻고_없으면_None이다(self):
+        rest = FakeRest([{"profile_id": "u-7"}])
+        self.assertEqual(SupabaseMailConnections(rest).connected_owner("  Demo@X.test "), "u-7")
+        table, params = rest.calls[0]
+        self.assertEqual((table, params["account_email"], params["status"]), ("mail_connections", "eq.demo@x.test", "eq.connected"))
+        self.assertIsNone(SupabaseMailConnections(FakeRest([])).connected_owner("none@x.test"))
 
     def test_상태_표시는_연결_id와_상태와_시각을_넘긴다(self):
         rest = FakeRest()
