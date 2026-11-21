@@ -249,9 +249,9 @@
 - **한계:** 가상 자료로 잰 값이며 실제 현업 성과가 아니다. 토큰·비용·Vercel 실행 시간은 측정하지 않았다. PDF 첨부는 실제 Gemini로 돌려 보지 않았다(시험용 PDF 파일이 없음). 운영 배포(Vercel 환경변수 교체·재배포)는 동현이 해야 하고 아직이다.
 - **구현:** `adapters/order_prompt.py`(추출 스키마·규칙 문장 공용, 동현 리뷰 2번 반영: Gemini를 골라도 `anthropic`을 읽지 않음), `adapters/gemini_client.py`, `gemini_order_model.py`, `gemini_structured.py`, `llm_provider.py`, `entrypoints/composition.py`(`_llm`), `adapters/graphs/chat_eval.py`(`--live-model`이 `LLM_PROVIDER`를 따름), `.env.example`. 시험 `tests/test_gemini_client.py`, `test_gemini_order_model.py`, `test_gemini_structured.py`, `test_llm_provider.py`, `test_entrypoints.py`(잘못된 `LLM_PROVIDER`는 500으로 이름만 알림).
 
-### 2026-11-21 회사 설정과 거래처 연락 정보를 DB에서 읽는다 (조각 45, 해커톤 기간 개선)
+### 2026-11-21 회사 설정과 거래처 연락 정보를 DB에서 읽는다 (조각 44, 해커톤 기간 개선)
 
-> 조각 번호: 같은 날 머지된 PR #216(샘플 주문 메일 버튼)이 44번을 먼저 써서 이 조각은 45번으로 고쳤다(PR #215의 제목과 커밋에는 44로 남아 있다).
+> 조각 번호: 같은 날 머지된 PR #216(샘플 주문 메일 버튼)도 44번을 썼다. 겹친 번호는 PR #217이 샘플 메일 버튼을 45번으로 옮겨 푼다. 이 조각은 44번 그대로다.
 
 - **문제:** 회사 설정 화면(S-07)은 운영에서도 메모리의 가짜 값만 보여 주고 저장해도 서버를 다시 켜면 사라졌다. 접수함·주문·홈의 거래처 연락 정보도 가짜 파일(`mockCustomers`)에서 와서 Gmail로 새로 등록된 거래처는 비어 보였다. 심사위원이 직접 써 볼 때 보이는 값이다(동현).
 - **결정(동현):** 화면이 로그인한 사용자 권한으로 `company_settings`(id=1)와 `customers`·`customer_senders`를 읽고, 설정 저장도 같은 권한으로 한다. 누가 읽고 고치는지는 이미 있는 행 단위 권한이 정한다(읽기: 일반·관리자, 고치기: 일반). 새 표나 새 권한은 만들지 않았다.
