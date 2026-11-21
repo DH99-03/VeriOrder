@@ -1,6 +1,8 @@
 // 가상(시험 자료). fixtures/catalog/customers.json의 거래처 3곳과 같은 값이다(ERD 4-6 customers·customer_senders).
 // 전화번호는 DB 설계에 없어서 두지 않는다. 상호·주소·발신 주소는 모두 지어낸 것이고 발신 주소는 .example 도메인이다.
-export type CustomerInfo = { name: string; senderAddresses: string[]; deliveryAddress: string; orderFormat: string; currency: string };
+import type { CustomerInfo } from "../domain/customers";
+
+export type { CustomerInfo };
 
 const CUSTOMERS: CustomerInfo[] = [
   { name: "가상식당", senderAddresses: ["order@gasang-sikdang.example"], deliveryAddress: "가상시 가상구 샘플로 1", orderFormat: "본문 텍스트", currency: "KRW" },

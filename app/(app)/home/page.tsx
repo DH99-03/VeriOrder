@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Icon, type IconName } from "@/web/components/Icon";
-import { getCustomerInfo } from "@/web/data/mockCustomers";
+import { loadCustomerLookup } from "@/web/data/customersSource";
 import { Notice } from "@/web/components/Notice";
 import { loadInbox } from "@/web/data/inboxSource";
 import { countOrders } from "@/web/data/ordersSource";
@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: PageProps<"/home">) {
   const { count: orderCount } = await countOrders(); // 건수만 필요해서 주문 전체를 읽지 않는다
   const counts = summarize(all, now);
   const recent = recentItems(all, filter, now, 5);
-  const rows = buildRows(recent, testData ? getReview : reviewLookup(recent), getCustomerInfo);
+  const rows = buildRows(recent, testData ? getReview : reviewLookup(recent), await loadCustomerLookup());
 
   const tiles: { href: string; label: string; icon: IconName; count: number | null; tone: number }[] = [
     { href: "/inbox", label: "접수함", icon: "inbox", count: counts.needsReview, tone: 0 },

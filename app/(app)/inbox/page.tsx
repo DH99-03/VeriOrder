@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Icon } from "@/web/components/Icon";
 import { Notice } from "@/web/components/Notice";
 import { Toast } from "@/web/components/Toast";
-import { getCustomerInfo } from "@/web/data/mockCustomers";
+import { loadCustomerLookup } from "@/web/data/customersSource";
 import { LIMIT, loadInbox } from "@/web/data/inboxSource";
 import { reviewLookup, truncationNotice } from "@/web/domain/inboxFromDb";
 import { loadOrders } from "@/web/data/ordersSource";
@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: PageProps<"/inbox">) {
   const counts = summarize(all, now);
   const found = sortInboxBy(filterInbox(all, filter, query, now), sort);
   const paged = pageOf(found, Number(text(sp.p)), PAGE_SIZE);
-  const rows = buildRows(paged.items, testData ? getReview : reviewLookup(paged.items), getCustomerInfo);
+  const rows = buildRows(paged.items, testData ? getReview : reviewLookup(paged.items), await loadCustomerLookup());
   const result = text(sp.result);
   const orderNo = text(sp.order);
   const order = orderNo ? (await loadOrders()).orders.find((o) => o.orderNo === orderNo) : undefined;

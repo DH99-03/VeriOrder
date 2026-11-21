@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { saveSettings } from "../../data/mockPanels";
+import { storeSettings } from "../../data/settingsSource";
 import { validateSettings } from "../../domain/settings";
 import { requireAccess } from "../auth/guard";
 
@@ -23,6 +23,6 @@ export async function saveCompanySettings(formData: FormData) {
     result.errors.forEach((e) => query.append("e", e));
     redirect(`/settings?${query}`);
   }
-  saveSettings(result.value);
-  redirect("/settings?result=saved");
+  const saved = await storeSettings(result.value);
+  redirect(`/settings?result=${saved ? "saved" : "failed"}`);
 }
