@@ -1,0 +1,23 @@
+From: 가상급식센터 구매담당 <purchase@gasang-cafeteria.example>
+To: orders@veriorder-demo.example
+Subject: [긴급] 두부·계란 추가 발주 (월요일 오전 납품 요청)
+Date: Fri, 20 Nov 2026 16:48:00 +0900
+Message-ID: <demo-cafeteria-urgent-{TAG}@gasang-cafeteria.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+안녕하세요, 이샘플입니다. 급한 건이라 메일 먼저 드립니다.
+
+다음 주 월요일 특식 메뉴가 추가되어 아래 품목이 더 필요합니다.
+발주번호: GC-2026-1203
+납품지: 가상시 샘플구 급식로 22 검수장
+희망 납기: 11월 23일(월) 오전 6시
+
+- 두부 120모 / 단가 1,800원(모당)
+- 계란 600개 / 단가 230원(개당)
+
+월요일 오전 납품이 어려우시면 가능한 수량만이라도 알려 주세요.
+확인 부탁드립니다.
+
+이샘플 드림

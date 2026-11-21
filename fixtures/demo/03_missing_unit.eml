@@ -1,0 +1,22 @@
+From: 가상식당 구매팀 <order@gasang-sikdang.example>
+To: orders@veriorder-demo.example
+Subject: 추가 발주 부탁드립니다 (주말 단체 예약 건)
+Date: Thu, 19 Nov 2026 13:27:00 +0900
+Message-ID: <demo-extra-1123-{TAG}@gasang-sikdang.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+안녕하세요, 가상식당 김가상입니다.
+
+주말에 단체 예약이 들어와서 급하게 추가 발주 드립니다.
+발주번호 PO-2026-1124, 납품지는 본점으로 동일합니다. 희망 납기는 11월 27일입니다.
+
+애호박 15
+청양고추 3kg
+느타리버섯 8kg
+
+단가는 기존 계약 단가로 진행해 주세요.
+급하게 드려 죄송합니다. 가능 여부만 빠르게 알려 주시면 감사하겠습니다.
+
+김가상 드림

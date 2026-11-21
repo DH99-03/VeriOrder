@@ -1,0 +1,27 @@
+From: 가상급식센터 구매담당 <purchase@gasang-cafeteria.example>
+To: orders@veriorder-demo.example
+Subject: 12월 1주차 식단 식자재 발주 요청 (가상급식센터)
+Date: Thu, 19 Nov 2026 10:15:00 +0900
+Message-ID: <demo-cafeteria-1201-{TAG}@gasang-cafeteria.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+수고 많으십니다. 가상급식센터 구매담당 이샘플입니다.
+
+12월 1주차 식단이 확정되어 식자재 발주 요청드립니다.
+발주번호: GC-2026-1201
+납품지: 가상시 샘플구 급식로 22 검수장
+희망 납기: 11월 30일(월) 오전 6시
+
+- 배추 100kg / 단가 1,100원(kg당)
+- 무 60kg / 단가 900원(kg당)
+- 당근 40kg / 단가 1,400원(kg당)
+- 양배추 50kg / 단가 1,000원(kg당)
+- 콩나물 30kg / 단가 2,000원(kg당)
+
+급식 일정상 납기를 꼭 맞춰 주셔야 합니다. 검수는 오전 6시부터 가능합니다.
+배추는 김장철이라 물량 확보가 어려우시면 오늘 중으로 회신 부탁드립니다.
+
+감사합니다.
+이샘플 드림
