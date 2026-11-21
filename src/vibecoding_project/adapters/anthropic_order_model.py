@@ -2,46 +2,8 @@ import json
 
 import anthropic
 
+from vibecoding_project.adapters.order_prompt import ORDER_SCHEMA, ORDER_SYSTEM
 from vibecoding_project.domain.order_extraction import ModelUnavailableError
-
-_FIELD = {
-    "type": "object",
-    "properties": {
-        "value": {"type": "string"},
-        "source": {"type": "string"},
-        "ambiguous": {"type": "boolean"},
-    },
-    "required": ["value", "source", "ambiguous"],
-    "additionalProperties": False,
-}
-_LINE_KEYS = ("product_name", "quantity", "unit", "unit_price")
-_HEADER_KEYS = ("po_number", "ship_to", "desired_date", "currency")
-_SCHEMA = {
-    "type": "object",
-    "properties": {
-        **{key: _FIELD for key in _HEADER_KEYS},
-        "lines": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {key: _FIELD for key in _LINE_KEYS},
-                "required": list(_LINE_KEYS),
-                "additionalProperties": False,
-            },
-        },
-    },
-    "required": [*_HEADER_KEYS, "lines"],
-    "additionalProperties": False,
-}
-
-_SYSTEM = (
-    "You read purchase-order text and extract order values. The text is split into numbered "
-    "pieces like [S1]. Rules: copy values exactly as written; never calculate, convert units, "
-    "or guess missing values. For every value give the id of the piece it came from in "
-    "'source' (for example S3). If a value is absent use an empty string for value and source. "
-    "Set 'ambiguous' to true when the text leaves the value unclear. One entry in 'lines' per "
-    "ordered product."
-)
 
 
 class AnthropicOrderModel:
@@ -56,9 +18,9 @@ class AnthropicOrderModel:
             response = self._client.messages.create(
                 model=self._model,
                 max_tokens=4096,
-                system=_SYSTEM,
+                system=ORDER_SYSTEM,
                 messages=[{"role": "user", "content": prompt}],
-                output_config={"effort": "low", "format": {"type": "json_schema", "schema": _SCHEMA}},
+                output_config={"effort": "low", "format": {"type": "json_schema", "schema": ORDER_SCHEMA}},
                 timeout=self._timeout,
             )
         except anthropic.APIError as error:

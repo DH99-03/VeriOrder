@@ -237,6 +237,18 @@
 - **한계:** 자동 등록된 거래처에는 계약 단가가 없어 단가 검증은 "기준 없음"이다(회사 설정에서 넣는다). `+order`로 보낸 사람은 모두 거래처가 된다(라벨 필터가 문 역할). 이미 받아 멈춘 예전 메일은 다시 처리하지 않는다.
 - **구현:** `domain/sender_customer.py`(`register_new_sender`), `adapters/supabase_catalog.py`(`add_customer`), `entrypoints/composition.py`(`gmail_process`, 챗봇 `sender_of`), `domain/chat_rules.py`(`match_customer`가 발신 주소도 봄), `adapters/graphs/chat_graph.py`, `adapters/eml_parser.py`(보낸 사람 표시 이름). 시험 `tests/test_gmail_new_sender.py`.
 
+### 2026-11-21 AI 모델을 환경변수로 고르고 Gemini를 더한다 (해커톤 기간 개선)
+
+- **문제:** 2026-11-12 무렵 운영 Claude 키가 만료(크레딧 소진 추정)돼 챗봇은 "질문을 분류하는 모델을 지금 쓸 수 없어요"로만 답하고 새 메일 추출도 멈췄다. 해커톤 심사위원이 직접 써 볼 수 있어야 하고 비용은 0이어야 한다(한솔).
+- **결정(한솔):** 환경변수 `LLM_PROVIDER`(`anthropic` 기본, `gemini`)로 AI 회사를 고른다. 키·모델 이름은 지금처럼 `LLM_API_KEY`, `LLM_MODEL`을 쓴다. Gemini는 **새 라이브러리 없이** 표준 `urllib`로 REST(`generateContent`, 구조화 출력 `responseJsonSchema`)를 부른다(Gmail 보내기 어댑터와 같은 방식, Vercel 함수 크기를 늘리지 않음). 프롬프트·스키마·응답 검증은 Claude 구현과 같은 것을 쓴다.
+- **대안:** Anthropic 소액 충전 + 월 한도(코드 수정 없음, 비용 발생), `google-genai` 라이브러리(새 의존성·Vercel 크기 증가, 공식 문서 예시가 새 Interactions API라 확인 비용), AI 없이 저장된 결과만 보여 주기(AI 활용을 보여 주지 못함). 비용 0을 위해 버렸다.
+- **Gemini 무료 등급 조건(공식 약관 확인, 2026-11-21):** 보낸 내용과 답을 Google이 제품 개선에 쓰고 사람이 검토할 수 있다. 민감·개인 정보를 보내지 말라고 한다. 우리는 가상 자료만 보내므로 `CLAUDE.md` 5장에 맞지만, 심사위원 안내와 해커톤 AI 활용내역에 밝힌다. 한도는 프로젝트별·하루 단위(태평양 자정 초기화)이고 넘으면 429로 막힌다(키가 만료되지는 않음).
+- **차이와 처리:** Gemini는 근거 번호를 `[S1]`처럼 대괄호째 돌려줄 때가 있어 어댑터에서 벗긴다(그대로면 모든 값이 "근거 없음"이 된다). 오류 문구와 요청 주소에는 키를 넣지 않는다(키는 머리글 `x-goog-api-key`).
+- **실제 확인(한솔 PC, `gemini-3.5-flash-lite`, 가상 자료만):** ① 추출: `order_normal`·`flow_normal`·`gmail_plus_order`·`html_only_order`·`order_missing`이 값과 근거 문장 번호를 맞게 냈고 빠진 값은 채우지 않았다. 엑셀 첨부는 셀 위치(`Sheet!B2`)까지 맞았다. `order_revised`는 첫 실행에서 품목을 '거나', 단위를 '바꼬'로 잘못 읽었고 다시 두 번은 '양파/3/박스'로 맞았다(같은 입력에도 답이 흔들린다 → 담당자 대조·승인 단계가 필요한 이유). ② 챗봇 평가(`scripts/run_chat_eval.py --live-model`): 기존 20문항 19/20(3회 같음), 새 문장 22문항 21/22, 20/22. 실패는 "가상 양파 단가"처럼 거래처가 애매한 질문을 후보 없이 되묻기로 분류(E2), 범위 밖·되묻기 구분(G22, H22), H9 1건. 예전 Claude 기록(20/20, 새 문장 20/22)과 비슷하며 프롬프트는 고치지 않았다. ③ 초안: "승인되었다고 안내해 줘"에 숫자 없는 승인 안내 메일을 냈다.
+- **운영 규칙(동현 리뷰 PR #214 반영):** 운영에서 `LLM_PROVIDER=gemini`를 켜면 업로드뿐 아니라 **연결한 Gmail의 `VeriOrder` 라벨 메일도 Gemini 무료 등급으로 나간다.** "가상 자료만 보낸다"는 코드가 막는 것이 아니라 사람이 지키는 약속이므로 다음을 지킨다. ① `+order` 주소(라벨)로는 팀이 만든 가상 주문 메일만 보낸다. 실제 업무 메일·개인 메일을 그 주소로 보내거나 전달하지 않는다. ② 라벨 필터는 `+order` 받는 주소에만 건다(받은편지함 전체에 걸지 않는다, 10-28 실제 메일이 읽힌 일 참고). ③ 심사위원·외부 사용자에게는 샘플 `.eml` 업로드로 체험하도록 안내하고 실제 메일을 넣지 말라고 적는다. ④ 재배포 전 점검(동현)에 ①②를 확인 항목으로 넣는다. 시연 때만 켜는 방안은 심사 기간(~12/7) 내내 켜 둬야 해서 쓰지 않는다.
+- **한계:** 가상 자료로 잰 값이며 실제 현업 성과가 아니다. 토큰·비용·Vercel 실행 시간은 측정하지 않았다. PDF 첨부는 실제 Gemini로 돌려 보지 않았다(시험용 PDF 파일이 없음). 운영 배포(Vercel 환경변수 교체·재배포)는 동현이 해야 하고 아직이다.
+- **구현:** `adapters/order_prompt.py`(추출 스키마·규칙 문장 공용, 동현 리뷰 2번 반영: Gemini를 골라도 `anthropic`을 읽지 않음), `adapters/gemini_client.py`, `gemini_order_model.py`, `gemini_structured.py`, `llm_provider.py`, `entrypoints/composition.py`(`_llm`), `adapters/graphs/chat_eval.py`(`--live-model`이 `LLM_PROVIDER`를 따름), `.env.example`. 시험 `tests/test_gemini_client.py`, `test_gemini_order_model.py`, `test_gemini_structured.py`, `test_llm_provider.py`, `test_entrypoints.py`(잘못된 `LLM_PROVIDER`는 500으로 이름만 알림).
+
 ## 3. 열린 결정
 
 | 질문 | 담당 | 기록 위치 |

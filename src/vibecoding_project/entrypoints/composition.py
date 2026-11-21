@@ -40,6 +40,16 @@ def _required(setting: Setting, names: tuple[str, ...]) -> dict[str, str]:
     return values
 
 
+def _llm(setting: Setting, values: dict[str, str]) -> tuple[str, str, str]:
+    """(AI 회사, 키, 모델 이름). 회사는 LLM_PROVIDER로 고른다(비우면 anthropic)."""
+    from vibecoding_project.adapters.llm_provider import UnknownProviderError, provider_name
+
+    try:
+        return provider_name(setting("LLM_PROVIDER")), values["LLM_API_KEY"], values["LLM_MODEL"]
+    except UnknownProviderError as error:
+        raise HttpError(500, f"서버 설정이 잘못됐습니다. 원인: {error}") from error
+
+
 def _login_check(values: dict[str, str], rest: SupabaseRw):
     return lambda header: authenticate(header, url=values["NEXT_PUBLIC_SUPABASE_URL"],
                                        anon_key=values["NEXT_PUBLIC_SUPABASE_ANON_KEY"], rest=rest)
@@ -71,14 +81,13 @@ def build_workflow_context(rest: SupabaseRw, model: OrderTextModel, model_name: 
 def upload_dependencies(setting: Setting) -> UploadDependencies:
     values = _required(setting, _NAMES)
     rest = SupabaseRw(values["NEXT_PUBLIC_SUPABASE_URL"], values["SUPABASE_SERVICE_ROLE_KEY"])
+    llm = _llm(setting, values)
 
     def context() -> WorkflowContext:
-        import anthropic  # 처음 쓸 때만 불러 로그인 확인 실패 같은 빠른 거절이 느려지지 않게 한다
+        # 처음 쓸 때만 불러 로그인 확인 실패 같은 빠른 거절이 느려지지 않게 한다
+        from vibecoding_project.adapters.llm_provider import build_order_model
 
-        from vibecoding_project.adapters.anthropic_order_model import AnthropicOrderModel
-
-        model = AnthropicOrderModel(anthropic.Anthropic(api_key=values["LLM_API_KEY"]), values["LLM_MODEL"])
-        return build_workflow_context(rest, model, values["LLM_MODEL"])
+        return build_workflow_context(rest, build_order_model(*llm), llm[2])
 
     handle = direct_handle
     if setting("MAIL_GRAPH") == "1":  # 기본은 기존 직선 흐름. 켜면 단계형 그래프(결과는 같고 단계 기록이 붙는다)
@@ -113,20 +122,20 @@ def chat_dependencies(setting: Setting) -> ChatDependencies:
     values = _required(setting, (*_DB_NAMES, "LLM_API_KEY", "LLM_MODEL"))
     url, anon = values["NEXT_PUBLIC_SUPABASE_URL"], values["NEXT_PUBLIC_SUPABASE_ANON_KEY"]
     service = SupabaseRw(url, values["SUPABASE_SERVICE_ROLE_KEY"])  # 로그인 확인과 회사 설정(카탈로그) 읽기에만 쓴다. 사용자 데이터는 읽지 않는다
+    llm = _llm(setting, values)
 
     def graph_for(caller: Caller):
         # 처음 쓸 때만 불러 로그인 확인 실패 같은 빠른 거절이 import 시간(약 4초)을 치르지 않게 한다
-        from vibecoding_project.adapters.claude_classifier import build_claude_classifier
-        from vibecoding_project.adapters.claude_draft_composer import build_claude_draft_composer
         from vibecoding_project.adapters.graphs.chat_graph import ChatGraph
+        from vibecoding_project.adapters.llm_provider import build_classifier, build_draft_composer
         from vibecoding_project.adapters.supabase_agreement_reader import SupabaseAgreementReader
         from vibecoding_project.adapters.supabase_chat_draft_service import SupabaseChatDraftService
         from vibecoding_project.adapters.supabase_order_reader import SupabaseOrderReader
         from vibecoding_project.domain.chat_readers import NewestFirstReader
 
         as_user = SupabaseRw(url, anon, user_jwt=caller.token)  # 사용자 토큰으로 읽는다(본인 것만 보임)
-        drafts = SupabaseChatDraftService(as_user, build_claude_draft_composer(values["LLM_API_KEY"], values["LLM_MODEL"]))
-        return ChatGraph(build_claude_classifier(values["LLM_API_KEY"], values["LLM_MODEL"]), NewestFirstReader([SupabaseAgreementReader(as_user), SupabaseOrderReader(as_user)]),
+        drafts = SupabaseChatDraftService(as_user, build_draft_composer(*llm))
+        return ChatGraph(build_classifier(*llm), NewestFirstReader([SupabaseAgreementReader(as_user), SupabaseOrderReader(as_user)]),
                          load_catalog_from_db(service), drafts=drafts, sender_of=lambda request_id: _request_sender(as_user, request_id),
                          latest_request_of=lambda addresses: _latest_request_from(as_user, addresses))
 
@@ -181,15 +190,15 @@ def gmail_process(setting: Setting):
     if not (url and secret and key and model_name):
         return None
     rest, cache = SupabaseRw(url, secret), {}
+    provider = _llm(setting, {"LLM_API_KEY": key, "LLM_MODEL": model_name})[0]
 
     def process(raw: bytes, now: datetime, owner_id: str):
         if "ctx" not in cache:
-            import anthropic  # 새 메일이 있을 때만 불러 메일이 없는 수신이 느려지지 않게 한다
-
-            from vibecoding_project.adapters.anthropic_order_model import AnthropicOrderModel
+            # 새 메일이 있을 때만 불러 메일이 없는 수신이 느려지지 않게 한다
             from vibecoding_project.adapters.gmail_job import GmailTaggedRepository
+            from vibecoding_project.adapters.llm_provider import build_order_model
 
-            ctx = build_workflow_context(rest, AnthropicOrderModel(anthropic.Anthropic(api_key=key), model_name), model_name)
+            ctx = build_workflow_context(rest, build_order_model(provider, key, model_name), model_name)
             cache["ctx"] = replace(ctx, requests=GmailTaggedRepository(ctx.requests))
         # +order로 들어온 처음 보는 보낸 사람은 거래처로 등록한다(업로드는 등록된 주소만 받는다)
         cache["ctx"] = register_new_sender(cache["ctx"], raw, lambda customer: add_customer(rest, customer), lambda: str(uuid4()))
