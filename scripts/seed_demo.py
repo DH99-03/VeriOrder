@@ -49,11 +49,13 @@ def _describe(result) -> str:
     if result.duplicate:
         return f"이미 있음(건너뜀) 단계={request.ai_stage.value}"
     lines = result.normalized.lines if result.normalized else ()
-    items = ", ".join(f"{line.raw_name} {line.quantity or '?'}{line.unit or '(단위 없음)'}" for line in lines) or "(품목 없음)"
+    items = ", ".join(f"{line.product_name or '?'} {line.quantity or '?'}{line.unit or '(단위 없음)'}" for line in lines) or "(품목 없음)"
     problems = sum(1 for check in result.checks if not check.ok)
     verdict = result.judgement.verdict.value if result.judgement else "-"
     customer = result.customer.status if result.customer else "-"
-    return f"단계={request.ai_stage.value} 판정={verdict} 거래처={customer} 걸린 검증={problems} 질문 초안={'있음' if result.draft else '없음'} | {items}"
+    unclear = [*result.normalized.header_ambiguous_fields, *(f for line in lines for f in line.ambiguous_fields)] if result.normalized else []
+    return (f"단계={request.ai_stage.value} 판정={verdict} 거래처={customer} 걸린 검증={problems} "
+            f"애매한 값={','.join(unclear) or '없음'} 질문 초안={'있음' if result.draft else '없음'} | {items}")
 
 
 def main() -> int:
