@@ -23,6 +23,16 @@ class LlmProviderTest(unittest.TestCase):
         self.assertIsInstance(build_order_model("gemini", "KEY", "gemini-3.5-flash-lite"), GeminiOrderModel)
         self.assertIsInstance(build_order_model("anthropic", "KEY", "claude-haiku-5-5"), AnthropicOrderModel)
 
+    def test_gemini_path_does_not_load_anthropic_library(self):
+        import subprocess
+        import sys
+
+        code = ("import sys\n"
+                "from vibecoding_project.adapters.llm_provider import build_order_model\n"
+                "build_order_model('gemini', 'KEY', 'm')\n"
+                "sys.exit(1 if 'anthropic' in sys.modules else 0)\n")
+        self.assertEqual(subprocess.run([sys.executable, "-c", code], capture_output=True).returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

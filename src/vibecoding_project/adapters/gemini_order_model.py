@@ -1,7 +1,7 @@
-"""OrderTextModel의 Gemini 구현. 스키마와 규칙(시스템 문장)은 Claude 구현과 같은 것을 쓴다."""
+"""OrderTextModel의 Gemini 구현. 스키마와 규칙(시스템 문장)은 Claude 구현과 같은 order_prompt를 쓴다."""
 
-from vibecoding_project.adapters.anthropic_order_model import _SCHEMA, _SYSTEM
 from vibecoding_project.adapters.gemini_client import GeminiClient, GeminiError
+from vibecoding_project.adapters.order_prompt import ORDER_SCHEMA, ORDER_SYSTEM
 from vibecoding_project.domain.order_extraction import ModelUnavailableError
 
 
@@ -12,7 +12,7 @@ class GeminiOrderModel:
     def extract(self, sources: list[tuple[str, str]]) -> dict:
         prompt = "\n".join(f"[{source_id}] {text}" for source_id, text in sources)
         try:
-            answer = self._client.generate_json(_SYSTEM, [("user", prompt)], _SCHEMA)
+            answer = self._client.generate_json(ORDER_SYSTEM, [("user", prompt)], ORDER_SCHEMA)
         except GeminiError as error:
             raise ModelUnavailableError(
                 f"모델 호출에 실패했습니다. 원인: {error} "
