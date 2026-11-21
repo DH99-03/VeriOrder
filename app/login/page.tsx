@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { landingFor, type Role } from "@/web/domain/access";
 import { isMobileClient } from "@/web/infra/device";
@@ -7,6 +8,7 @@ import { GoogleSignIn } from "@/web/features/auth/GoogleSignIn";
 import { supabaseEnv } from "@/web/infra/supabase";
 import { signInAs } from "./actions";
 import "../styles/login.css";
+import "../styles/privacy.css";
 
 // 시연용 임시 버튼은 일반 하나만 둔다.
 const DEMO_ROLES: Role[] = ["general"];
@@ -78,6 +80,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </form>
         )}
         {!googleReady && !isDevLoginEnabled() && <p>로그인이 아직 연결되지 않았어요. 관리자에게 문의하세요.</p>}
+        <p className="login-legal">
+          <Link href="/privacy">개인정보처리방침</Link>
+        </p>
       </section>
     </main>
     </>

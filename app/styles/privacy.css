@@ -1,0 +1,7 @@
+/* 개인정보처리방침: 긴 글을 읽는 화면이라 줄 길이를 좁게 잡는다. 색은 기본 토큰을 그대로 쓴다. */
+.privacy { width: min(680px, calc(100% - 2rem)); margin: 2.5rem auto 4rem; display: grid; gap: 0.75rem; line-height: 1.7; }
+.privacy h2 { margin-top: 1rem; }
+.privacy ul { padding-left: 1.25rem; display: grid; gap: 0.25rem; }
+.privacy a { display: inline-block; min-height: 44px; padding: 0.75rem 0; }
+.login-legal { text-align: center; font-size: var(--fs-sm); }
+.login-legal a { display: inline-block; min-height: 44px; padding: 0.75rem 0.5rem; }
