@@ -1,4 +1,4 @@
-import { getCustomerInfo } from "@/web/data/mockCustomers";
+import { loadCustomerLookup } from "@/web/data/customersSource";
 import { Notice } from "@/web/components/Notice";
 import { LIMIT, loadOrder, loadOrderRequests, loadOrders } from "@/web/data/ordersSource";
 import { ordersTruncationNotice } from "@/web/domain/ordersFromDb";
@@ -19,8 +19,9 @@ export default async function Page({ searchParams }: PageProps<"/orders">) {
   const isRevised = (order: (typeof allOrders)[number]) => order.versions.length > 1;
   const orders = listOrders(allOrders, query).filter((order) => version === "all" || (version === "revised") === isRevised(order));
   const revisedCount = allOrders.filter(isRevised).length;
+  const customerOf = await loadCustomerLookup();
   const customers = Object.fromEntries(
-    allOrders.map((order) => [order.customerName, getCustomerInfo(order.customerName) ?? undefined]),
+    allOrders.map((order) => [order.customerName, customerOf(order.customerName) ?? undefined]),
   );
   // 오른쪽 상세에 열 주문. 고르지 않았으면 첫 주문이 열려 있다(메일함형). 남의 주문이나 없는 id는 열리지 않는다(목록만 보인다).
   const picked = typeof o === "string" ? (await loadOrder(o))?.order : orders[0];
