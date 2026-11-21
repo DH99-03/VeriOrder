@@ -198,6 +198,19 @@ class CompositionTest(unittest.TestCase):
                   "SUPABASE_SERVICE_ROLE_KEY": "s", "LLM_API_KEY": "k", "LLM_MODEL": "m"}
         self.assertTrue(callable(upload_dependencies(values.get).authenticate))
 
+    def test_gemini_provider_builds_and_unknown_provider_is_named(self):
+        from vibecoding_project.entrypoints.composition import chat_dependencies, gmail_process, upload_dependencies
+        values = {"NEXT_PUBLIC_SUPABASE_URL": "https://x.supabase.co", "NEXT_PUBLIC_SUPABASE_ANON_KEY": "a",
+                  "SUPABASE_SERVICE_ROLE_KEY": "s", "LLM_API_KEY": "k", "LLM_MODEL": "m", "LLM_PROVIDER": "gemini"}
+        self.assertTrue(callable(upload_dependencies(values.get).authenticate))
+        self.assertTrue(callable(gmail_process(values.get)))
+        wrong = {**values, "LLM_PROVIDER": "openai"}
+        for build in (upload_dependencies, chat_dependencies, gmail_process):
+            with self.assertRaises(HttpError) as caught:
+                build(wrong.get)
+            self.assertEqual(caught.exception.status, 500)
+            self.assertIn("LLM_PROVIDER", caught.exception.message)
+
 
 if __name__ == "__main__":
     unittest.main()

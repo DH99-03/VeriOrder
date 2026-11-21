@@ -113,9 +113,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not key or not model:
             print("실제 모델 평가를 할 수 없습니다. 원인: 환경변수 LLM_API_KEY 또는 LLM_MODEL이 없습니다. 해결: 강사님 키를 .env에 직접 넣은 뒤 다시 실행해 주세요.")
             return 2
-        from vibecoding_project.adapters.claude_classifier import build_claude_classifier
+        from vibecoding_project.adapters.llm_provider import build_classifier, provider_name
 
-        classifier, mode = build_claude_classifier(key, model), "실제 Claude 분류기"
+        provider = provider_name(read_setting("LLM_PROVIDER", args.env_root))
+        classifier, mode = build_classifier(provider, key, model), f"실제 모델 분류기({provider}, {model})"
     results = run_cases(cases, build_graph(facts, cases, classifier))
     print(render(results, mode))
     return 0 if all(r.passed for r in results) else 1
