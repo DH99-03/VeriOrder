@@ -1,5 +1,5 @@
 import { Icon } from "../../components/Icon";
-import { uploadEml } from "./actions";
+import { uploadEml, uploadSampleEml } from "./actions";
 import { UploadClose } from "./UploadClose";
 
 const NOTICES = {
@@ -25,7 +25,11 @@ export function UploadForm({ result }: { result?: string }) {
             <strong>.eml 올리기</strong>
             <UploadClose />
           </div>
-          <p className="muted small">파일을 고르거나 끌어다 놓으세요. 올리면 자동으로 닫히고 &ldquo;접수했어요&rdquo;가 나와요.</p>
+          <form action={uploadSampleEml} className="upload-sample">
+            <button type="submit" className="button">샘플 주문 메일로 체험</button>
+            <p className="muted small">가상 거래처의 주문 메일 한 통을 만들어 바로 접수해요. 파일이 없어도 돼요.</p>
+          </form>
+          <p className="muted small">또는 파일을 고르거나 끌어다 놓으세요. 올리면 자동으로 닫히고 &ldquo;접수했어요&rdquo;가 나와요.</p>
           <form action={uploadEml}>
             <label htmlFor="eml">주문 메일 파일(.eml)</label>
             <div className="upload-row">

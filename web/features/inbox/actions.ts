@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { MAX_EML_BYTES, parseEmlHeaders } from "../../domain/inbox";
+import { sampleOrderMail } from "../../domain/sampleOrderMail";
 import { uploadResultFor, type UploadResult } from "../../domain/uploadResult";
 import { addUploadedMail } from "../../data/mockInbox";
 import { inboxMode } from "../../data/inboxSource";
@@ -40,6 +41,20 @@ export async function uploadEml(formData: FormData) {
       const mail = parseEmlHeaders(await file.text());
       if (mail) result = addUploadedMail(mail);
     }
+  }
+  redirect(`/inbox?result=${result}`);
+}
+
+// "샘플 주문 메일로 체험": 가상 주문 메일 한 통을 만들어 파일 업로드와 같은 길로 접수한다(심사·시연용, 파일을 내려받지 않아도 된다).
+export async function uploadSampleEml() {
+  await requireAccess("/inbox");
+  const text = sampleOrderMail(crypto.randomUUID(), new Date());
+  let result: UploadResult = "invalid";
+  if ((await inboxMode()) === "db") {
+    result = await uploadToServer(new TextEncoder().encode(text).buffer as ArrayBuffer);
+  } else {
+    const mail = parseEmlHeaders(text);
+    if (mail) result = addUploadedMail(mail);
   }
   redirect(`/inbox?result=${result}`);
 }
