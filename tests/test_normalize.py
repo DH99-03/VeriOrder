@@ -83,6 +83,24 @@ class ParseDateTest(unittest.TestCase):
             with self.subTest(text):
                 self.assertEqual(parse_date(text), date(2026, 10, 30))
 
+    def test_weekday_time_and_until_after_a_full_date_are_read(self):
+        # 시연·실제 메일에서 흔한 "날짜(요일) 시각까지" 꼴. 날짜만 읽고 요일·시각은 버린다(H6)
+        for text in ("2026년 11월 25일(수) 오전 7시", "2026년 11월 25일 수요일 오전 7시 이전", "2026-11-25 (수요일) 07:00까지",
+                     "2026. 11. 25.", "2026. 11. 25.(수)", "2026년 11월 25일 오후 3시 30분까지", "2026/11/25 수"):
+            with self.subTest(text):
+                self.assertEqual(parse_date(text), date(2026, 11, 25))
+
+    def test_weekday_that_does_not_match_the_date_gives_none(self):
+        # 2026-11-25는 수요일이다. 요일이 다르면 날짜나 요일 중 하나가 틀린 것이라 읽지 않고 "확인 필요"로 남긴다
+        for text in ("2026년 11월 25일(목)", "2026-11-25 금요일 오전 7시"):
+            with self.subTest(text):
+                self.assertIsNone(parse_date(text))
+
+    def test_extra_words_or_year_missing_still_give_none(self):
+        for text in ("11월 25일(수) 오전 7시", "2026년 11월 25일 또는 26일", "2026-11-25 아침 일찍", "2026-11-25 25시"):
+            with self.subTest(text):
+                self.assertIsNone(parse_date(text))
+
     def test_dates_without_year_or_invalid_dates_give_none(self):
         for text in (None, "", "5월 14일", "내일", "2026-02-30", "2026-13-01", "26-10-30"):
             with self.subTest(text):
