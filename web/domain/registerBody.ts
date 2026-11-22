@@ -49,12 +49,20 @@ export function priceText(value: string | null, unit: string | null): string | n
 const priceUnit = (value: string) => value.replace(/\s/g, "").split("/")[1] ?? null;
 
 // 납기는 정확한 날짜 모양일 때만 보낸다(2026-05-14, 2026.5.14, 2026년 5월 14일). "5월 14일"처럼 연도가 없으면 보내지 않는다.
+// 연도가 있는 날짜만 읽는다(연도는 추측하지 않는다). 뒤에 요일·시각·"까지/이전/전"이 붙어도 날짜만 읽고(H6),
+// 요일이 적혀 있으면 날짜와 맞을 때만 읽는다. 서버의 parse_date(domain/normalize.py)와 같은 규칙이다.
+const DATE_TEXT =
+  /^\s*(\d{4})\s*(?:[-./]|년)\s*(\d{1,2})\s*(?:[-./]|월)\s*(\d{1,2})\s*(?:일|\.)?\s*(?:\(?\s*([월화수목금토일])(?:요일)?\s*\)?)?\s*(?:(?:오전|오후|새벽|아침|낮|저녁|밤)\s*)?(?:(\d{1,2})\s*시(?:\s*\d{1,2}\s*분|\s*반)?|(\d{1,2}):\d{2})?\s*(?:까지|이전|전)?\s*$/;
+const WEEKDAYS = "일월화수목금토"; // Date.getUTCDay() 순서(일=0)
+
 export function isoDate(value: string | null): string | null {
-  const m = (value ?? "").match(/^\s*(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?\s*$/);
+  const m = (value ?? "").match(DATE_TEXT);
   if (!m) return null;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if ([m[5], m[6]].some((h) => h !== undefined && Number(h) > 24)) return null;
   const date = new Date(Date.UTC(y, mo - 1, d));
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
+  if (m[4] !== undefined && WEEKDAYS[date.getUTCDay()] !== m[4]) return null;
   return `${m[1]}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
@@ -103,5 +111,6 @@ export function decideResultFor(status: number, done: "approved" | "rejected"): 
 // 납기에 연도가 없어 등록 본문에서 빠질 때 담당자에게 미리 알리는 한 줄. 문제가 없으면 null.
 export function desiredDateNote(value: string | null): string | null {
   if (value === null || value.trim() === "" || isoDate(value) !== null) return null;
-  return `납기 "${value}"에 연도가 없어 납기를 비워서 등록해요. 필요하면 연도까지 포함해 직접 입력해 주세요.`;
+  if (!/\d{4}/.test(value)) return `납기 "${value}"에 연도가 없어 납기를 비워서 등록해요. 필요하면 연도까지 포함해 직접 입력해 주세요.`;
+  return `납기 "${value}"를 날짜로 읽지 못해(요일이 날짜와 다르거나 형식이 달라요) 납기를 비워서 등록해요. 연도·월·일을 확인해 직접 입력해 주세요.`;
 }

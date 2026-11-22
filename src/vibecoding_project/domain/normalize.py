@@ -12,8 +12,15 @@ from decimal import Decimal
 from vibecoding_project.domain.extraction import ExtractedLine, ExtractedOrder
 
 _PRICE = re.compile(r"^([$₩€¥]?)\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*([^\d\s,.\-]*)$")
-_DATE_NUMERIC = re.compile(r"^(\d{4})[-./](\d{1,2})[-./](\d{1,2})$")
-_DATE_KOREAN = re.compile(r"^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일$")
+# 연도가 있는 날짜만 읽는다(연도는 추측하지 않는다). 뒤에 요일·시각·"까지/이전/전"이 붙어도 날짜만 읽고(H6),
+# 요일이 적혀 있으면 날짜와 맞을 때만 읽는다. 화면의 isoDate(web/domain/registerBody.ts)와 같은 규칙이다
+_DATE = re.compile(
+    r"^(\d{4})\s*(?:[-./]|년)\s*(\d{1,2})\s*(?:[-./]|월)\s*(\d{1,2})\s*(?:일|\.)?"
+    r"\s*(?:\(?\s*([월화수목금토일])(?:요일)?\s*\)?)?"
+    r"\s*(?:(?:오전|오후|새벽|아침|낮|저녁|밤)\s*)?(?:(\d{1,2})\s*시(?:\s*\d{1,2}\s*분|\s*반)?|(\d{1,2}):\d{2})?"
+    r"\s*(?:까지|이전|전)?\s*$"
+)
+_WEEKDAYS = "월화수목금토일"  # date.weekday() 순서(월=0)
 _CURRENCIES = {
     "원": "KRW", "KRW": "KRW", "₩": "KRW",
     "USD": "USD", "$": "USD", "달러": "USD",
@@ -44,14 +51,19 @@ def normalize_currency(text: str | None) -> str | None:
 def parse_date(text: str | None) -> date | None:
     if not text:
         return None
-    cleaned = text.strip()
-    match = _DATE_NUMERIC.match(cleaned) or _DATE_KOREAN.match(cleaned)
+    match = _DATE.match(text.strip())
     if not match:
         return None
+    year, month, day, weekday, hour, clock_hour = match.groups()
+    if any(h is not None and int(h) > 24 for h in (hour, clock_hour)):
+        return None
     try:
-        return date(*(int(part) for part in match.groups()))
+        parsed = date(int(year), int(month), int(day))
     except ValueError:
         return None
+    if weekday is not None and _WEEKDAYS[parsed.weekday()] != weekday:
+        return None
+    return parsed
 
 
 def _parse_price(text: str | None) -> tuple[Decimal, str | None] | None:
