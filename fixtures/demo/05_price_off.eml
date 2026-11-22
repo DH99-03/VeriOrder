@@ -1,0 +1,24 @@
+From: 가상급식센터 구매담당 <purchase@gasang-cafeteria.example>
+To: orders@veriorder-demo.example
+Subject: 시금치·브로콜리 발주 및 단가 확인 요청
+Date: Fri, 20 Nov 2026 09:05:00 +0900
+Message-ID: <demo-cafeteria-price-{TAG}@gasang-cafeteria.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+안녕하세요, 가상급식센터 이샘플입니다.
+
+아래 품목 발주 요청드립니다.
+발주번호: GC-2026-1202
+납품지: 가상시 샘플구 급식로 22 검수장
+희망 납기: 2026년 12월 2일
+
+- 시금치 20kg / 단가 6,300원(kg당)
+- 브로콜리 15kg / 단가 4,000원(kg당)
+
+시금치 단가는 지난주 유선으로 안내받은 금액으로 적었습니다.
+기존 계약 단가와 차이가 있다면 확인 후 회신 부탁드립니다.
+
+감사합니다.
+이샘플 드림

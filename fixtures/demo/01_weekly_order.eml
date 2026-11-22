@@ -1,0 +1,25 @@
+From: 가상식당 구매팀 <order@gasang-sikdang.example>
+To: orders@veriorder-demo.example
+Subject: [가상식당] 11월 4주차 정기 발주서 송부드립니다 (PO-2026-1123)
+Date: Thu, 19 Nov 2026 08:42:00 +0900
+Message-ID: <demo-weekly-1123-{TAG}@gasang-sikdang.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+안녕하세요, 가상식당 구매팀 김가상 대리입니다.
+항상 좋은 품질로 납품해 주셔서 감사합니다.
+
+11월 4주차 정기 발주 건 아래와 같이 요청드립니다.
+발주번호는 PO-2026-1123이고, 납품지는 가상시 가상구 샘플로 1 본점 주방입니다.
+희망 납기는 2026년 11월 25일입니다. 수요일 오전 7시 이전 입고 부탁드립니다.
+
+1. 양파 20kg, 단가 1,200원/kg
+2. 대파 10kg, 단가 2,800원/kg
+3. 감자 30kg, 단가 1,500원/kg
+
+단가는 지난달 협의드린 계약 단가 기준입니다.
+입고 시 거래명세서 같이 부탁드리며, 품절이나 대체 품목이 있으면 미리 연락 주세요.
+
+감사합니다.
+가상식당 구매팀 김가상 드림
