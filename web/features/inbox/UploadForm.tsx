@@ -10,6 +10,7 @@ const NOTICES = {
   login: { text: "로그인 정보를 확인하지 못했어요. 다시 로그인한 뒤 올려 주세요.", urgent: true },
   forbidden: { text: "메일 올리기는 영업지원팀(일반) 계정만 할 수 있어요. 계정 역할을 확인해 주세요.", urgent: true },
   failed: { text: "메일을 접수하지 못했어요. 잠시 뒤 다시 올려 보세요. 계속되면 관리자에게 알려 주세요.", urgent: true },
+  limited: { text: "샘플 주문 메일은 10분에 3통까지 만들 수 있어요. 잠시 뒤 다시 눌러 주세요.", urgent: false },
 } as const;
 
 // 버튼 아래 작은 팝오버(폭 270px): 버튼을 다시 누르거나 X, Esc로 닫힌다. 올린 결과(접수했어요 등)는 팝오버 밖에 보여서 닫혀도 보인다.
@@ -27,7 +28,7 @@ export function UploadForm({ result }: { result?: string }) {
           </div>
           <form action={uploadSampleEml} className="upload-sample">
             <button type="submit" className="button">샘플 주문 메일로 체험</button>
-            <p className="muted small">가상 거래처의 주문 메일 한 통을 만들어 바로 접수해요. 파일이 없어도 돼요.</p>
+            <p className="muted small">가상 거래처의 주문 메일 한 통을 만들어 바로 접수해요. 파일이 없어도 돼요(10분에 3통까지).</p>
           </form>
           <p className="muted small">또는 파일을 고르거나 끌어다 놓으세요. 올리면 자동으로 닫히고 &ldquo;접수했어요&rdquo;가 나와요.</p>
           <form action={uploadEml}>
