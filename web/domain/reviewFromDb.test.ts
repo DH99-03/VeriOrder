@@ -67,6 +67,13 @@ test("숫자와 날짜: 쉼표는 지우고, 연도 없는 날짜는 보내지 �
   assert.equal(isoDate("2026년 5월 14일"), "2026-05-14");
   assert.equal(isoDate("5월 14일"), null);
   assert.equal(isoDate("2026-02-30"), null);
+  // 요일·시각·까지가 붙어도 날짜만 읽고(H6), 요일이 날짜와 다르거나 연도가 없으면 읽지 않는다(서버 parse_date와 같은 규칙)
+  for (const text of ["2026년 11월 25일(수) 오전 7시", "2026년 11월 25일 수요일 오전 7시 이전", "2026-11-25 (수요일) 07:00까지", "2026. 11. 25.", "2026년 11월 25일 오후 3시 30분까지"]) {
+    assert.equal(isoDate(text), "2026-11-25", text);
+  }
+  for (const text of ["2026년 11월 25일(목)", "11월 25일(수) 오전 7시", "2026년 11월 25일 또는 26일", "2026-11-25 25시"]) {
+    assert.equal(isoDate(text), null, text);
+  }
 });
 
 const detail = toReviewDetail({ id: "r1", senderAddress: "a@b", bodyText: body, customerName: "가상식당", rawJson: raw });
@@ -125,6 +132,8 @@ test("납기에 연도가 없으면 비워서 등록한다는 안내가 나오�
   assert.equal(desiredDateNote("2026-05-14"), null);
   assert.equal(desiredDateNote(null), null);
   assert.equal(desiredDateNote("  "), null);
+  assert.match(desiredDateNote("2026년 11월 25일(목)")!, /날짜로 읽지 못해.*비워서 등록/);
+  assert.equal(desiredDateNote("2026년 11월 25일(수) 오전 7시"), null);
 });
 
 test("추출값에 통화 표시가 붙어도 숫자로 읽고, 다른 글자가 섞이면 읽지 않는다", () => {
